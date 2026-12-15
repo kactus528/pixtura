@@ -9,6 +9,7 @@ import { BF, understoryFor } from './battlefield.js';
 import { UG } from './understory.js';
 import { WIND_DIR } from './ecology.js';
 import { installVis, visSig } from './visbake.js';
+import { buildVector, VEC } from './vecimp.js';
 
 // programs that draw scene geometry get a battlefield twin linked with the instancing vertex shader
 const BF_FS = { depth: SH.DEPTH_FS, gpass: SH.GPASS_FS, forward: SH.FORWARD_FS, conv: SH.CONV_FS, direct: SH.BF_DIRECT_FS, sbake: SH.SBAKE_FS };
@@ -131,10 +132,10 @@ export function installBattlefield(Renderer, Prog, PROGS) {
   // 5..7 clusters at 50 / 25 / 10 % of the card count. g.t is the bark tier.
   const group = (b, list, inst, vary, ids = false) => { // ids: the tree's index + 1 in the last float (tree-id pass) // list of [treeIndex, barkTier, dist, dir, leafCode] -> groups, instance data in group order
     const buckets = new Map();
-    for (const e of list) { const key = (e[1] * 8 + (e[4] ?? e[1])) * 32 + b.trees[e[0]].variant; /* up to 32 prototypes; near tiers first */ if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(e); }
+    for (const e of list) { const key = (e[1] * 16 + (e[4] ?? e[1])) * 32 + b.trees[e[0]].variant; /* up to 32 prototypes; near tiers first */ if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(e); }
     const groups = []; let k = 0;
     for (const key of [...buckets.keys()].sort((a, c) => a - c)) {
-      const es = buckets.get(key); groups.push({ v: key & 31, f: (key >> 5) & 7, t: key >> 8, start: k, n: es.length });
+      const es = buckets.get(key); groups.push({ v: key & 31, f: (key >> 5) & 15, t: key >> 9, start: k, n: es.length });
       for (const e of es) { writeInst(inst, k * 8, b.trees[e[0]], vary, ids ? e[0] + 1 : e[3] || 0); k++; }
     }
     return groups;
@@ -164,7 +165,7 @@ export function installBattlefield(Renderer, Prog, PROGS) {
   P.bfFrame = function (S, views, head) {
     const b = this.scene.bf, R = this.bfR, opt = S.bfOpt || {}; this.bfOpts = opt; this.bfDiag = S.bfDiag || {}; this.bfS = S;
     const n = Math.min(b.population, b.trees.length), vary = opt.vary !== false, cull = opt.cull !== false, lod = opt.lod !== false;
-    const fr = views.map((v) => planes(v.vpm)), list = [], tiers = [0, 0, 0, 0, 0, 0, 0, 0], bark = [0, 0, 0];
+    const fr = views.map((v) => planes(v.vpm)), list = [], tiers = [0, 0, 0, 0, 0, 0, 0, 0, 0], bark = [0, 0, 0];
     const direct = S.mode === 4 && S.arch === 'direct', adaptive = lod && opt.fol !== 'classic';
     // impostors are an optional last level (off by default; direct mode only, once baked)
     const imp = opt.imp === true && lod && this.bfImpReady && direct && b.imp.ok !== false, impD = S.bfImpDist || BF.imp.dist;
@@ -193,8 +194,14 @@ export function installBattlefield(Renderer, Prog, PROGS) {
     const vimp = !!vc && opt.vimp === true && this.vimpReady && direct && adaptive && b.vimp && b.vimp.ok, VI = BF.vimp, vAgg = opt.vimpAgg === true, vth = vAgg ? VI.agg : VI.cons;
     if (!this.vimpPrev || this.vimpPrev.length !== b.trees.length) { this.vimpPrev = new Uint8Array(b.trees.length); this.vimpSeen = new Uint32Array(b.trees.length); }
     const vF = this.vimpFrame = (this.vimpFrame || 0) + 1, vst = { n: 0, swaps: 0, dirSw: 0, geo: 0 };
+    // vector impostors (experiment, bfOpt.vec): a tree drawn as the generator's own painted shapes (leaf code 8, bark tier
+    // 5 + vector level). Auto picks the level by projected size; D.forceVec -1 keeps geometry, 0..3 forces a level.
+    const vecOn = opt.vec === true && this.vecReady && direct && adaptive && !this.bfIds;
+    if (vecOn && (!this.vecPrev || this.vecPrev.length !== b.trees.length)) this.vecPrev = new Int8Array(b.trees.length).fill(-1);
+    const vecSt = vecOn ? [0, 0, 0, 0, 0] : null;
     for (let q = 0; q < cnt; q++) {
       const i = vc ? vc.idx[q] : q, vt = vc ? (opt.visAgg === true ? vc.tier[q] >> 2 : vc.tier[q] & 3) : 3;
+      if (D.onlyTree != null && i !== D.onlyTree) continue; // diagnostics: one tree alone
       const t = b.trees[i], pr = b.protos[t.variant], s = vary ? t.scale : 1;
       const c = [t.pos[0], t.pos[1] + pr.height * 0.5 * s, t.pos[2]], rad = Math.max(pr.radius, pr.height * 0.6) * s;
       if (cull && !fr.some((pl) => pl.every((p) => p[0] * c[0] + p[1] * c[1] + p[2] * c[2] + p[3] >= -rad))) { this.bfLevelPrev[i] = -1; continue; }
@@ -219,6 +226,15 @@ export function installBattlefield(Renderer, Prog, PROGS) {
           if (want) { f = 3; tier = 4; vst.n++; } else vst.geo++;
         }
       }
+      if (D.forceVimp && this.vimpReady && b.vimp && b.vimp.ok && adaptive && direct) { f = 3; tier = 4; } // diagnostics: eye-level sprite
+      if (vecOn && D.forceVec !== -1 && this.vec.ranges[t.variant] && this.vec.ranges[t.variant][0].count) {
+        let vl = -1;
+        if (D.forceVec != null) vl = D.forceVec;
+        else { const ppm = kArt * s / Math.max(dw, 0.1), pv = this.vecPrev[i]; // geometry above VEC.ppm[0]; finer -> coarser below
+          vl = pick(ppm, VEC.ppm, pv < 0 ? -1 : pv) - 1; }
+        this.vecPrev[i] = vl < 0 ? 0 : vl + 1; vecSt[vl + 1]++;
+        if (vl >= 0) { f = 8; tier = 5 + vl; }
+      }
       if (f === 3 && tier === 4) { // eye-level sprite: azimuth only (16 directions), in the prototype's own frame
         const cy = b.vimp.cells[t.variant].cy * s, pd = this.bfImpDirs[i];
         dir = impDir(pd >= 0 && pd < 16 ? pd : -1, [head.pos[0] - t.pos[0], head.pos[1] - t.pos[1] - cy, head.pos[2] - t.pos[2]], t, vary, mirAz) % 16;
@@ -233,7 +249,7 @@ export function installBattlefield(Renderer, Prog, PROGS) {
     this.bfFrameList = list;
     this.bfUploaded = null;
     this.bfStats = { visible: list.length, total: n, tiers, bark, vis: vc ? { listed: cnt, tiers: vt0, cell: this.vis.cur } : null, vimp: vimp ? vst : null };
-    this.vimpStats = vimp ? vst : null;
+    this.vimpStats = vimp ? vst : null; this.vecStats = vecSt;
     if (R.ug && direct && (S.bfOpt || {}).understory !== false) { this.ugEnsure(S); this.ugFrame(S, fr, head, kArt); } else this.ugDraws = null;
   };
 
@@ -415,7 +431,7 @@ export function installBattlefield(Renderer, Prog, PROGS) {
       const bI = frameFix && opt.idxBark === true && inst ? R.barkI || this.bfBuildBarkIdx() : null;
       prog.set('uBfPass', 1); gl.bindVertexArray(bI ? bI.vao : R.barkVao); gl.bindBuffer(gl.ARRAY_BUFFER, R.instBuf);
       for (const g of groups) {
-        if (g.f === 3) continue;
+        if (g.f === 3 || g.f === 8) continue;
         const tr = b.protos[g.v].tiers[g.t]; if (timed && D.barkTiers != null && !(D.barkTiers >> g.t & 1)) continue;
         if (bI) { ptr(g.start); gl.drawElementsInstanced(gl.TRIANGLES, tr.count, gl.UNSIGNED_INT, tr.iFirst * 4, g.n); }
         else if (inst) { ptr(g.start); gl.drawArraysInstanced(gl.TRIANGLES, tr.first, tr.count, g.n); }
@@ -430,7 +446,7 @@ export function installBattlefield(Renderer, Prog, PROGS) {
       gl.bindVertexArray(R.leafVao); gl.bindBuffer(gl.ARRAY_BUFFER, R.instBuf);
       const tightAll = opt.tight === true && !this.bfOnly && !this.bfAll, tightNear = opt.tight !== false && !this.bfOnly && !this.bfAll, tightKAll = opt.tightClu === true;
       for (const g of groups) {
-        if (g.f === 3) continue;
+        if (g.f === 3 || g.f === 8) continue;
         if (timed && D.leafTiers != null && !(D.leafTiers >> g.f & 1)) continue;
         const pr = b.protos[g.v], F = pr.fol;
         if (g.f >= 5) { // clusters
@@ -471,9 +487,49 @@ export function installBattlefield(Renderer, Prog, PROGS) {
       if (vOn) prog.set('uVimp', 0).set('uImpEl', BF.imp.els).set('uImpBox', [0, 0, 0, 0]).tex('uImp', this.bfT.imp.t);
     }
     prog.set('uIdxd', 0);
+    if (groups.some((g) => g.f === 8) && this.vecReady && base === this.prog.direct && !this.bfOnly && !this.bfAll) { if (timed) this.seg('vector'); this.vecDraw(base, groups, ptr); }
     if (spec) gl.useProgram(base.p); // callers continue with the general program
     gl.bindVertexArray(null);
     if (timed) this.seg('scene');
+  };
+
+  // ---- vector impostors (experiment, bfOpt.vec): "bake the painting, not the pixels". The generator's own composition
+  // (limbs, masses, clumps, tufts) becomes flat-toned shapes in a float table; a separate program draws them as camera-facing
+  // discs and limb ribbons, and the pixel grammar (gravity cells, art-texel lattice, shadow, haze) is applied at runtime.
+  P.vecBuild = function (S) {
+    const gl = this.gl, b = this.scene.bf, T = this.bfT, W1 = BF.atlasW >> 1, H1 = b.atlas.h >> 1, t0 = performance.now();
+    const px = new Uint8Array(W1 * H1 * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, T.atlas.fbs[1]); gl.readPixels(0, 0, W1, H1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const V = buildVector(b, px, W1);
+    if (this.vecT) gl.deleteTexture(this.vecT);
+    const t = this.vecT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 4096, V.rows, 0, gl.RGBA, gl.FLOAT, V.data);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    V.buildMs = performance.now() - t0; V.texBytes = 4096 * V.rows * 16;
+    this.vec = V; this.vecReady = true;
+    return V;
+  };
+  P.vecDraw = function (base, groups, ptr) {
+    const gl = this.gl, b = this.scene.bf, R = this.bfR;
+    if (!this.vecProg) { // shared samplers keep the direct program's units (its bound textures stay valid); our own go after them
+      const vp = this.vecProg = new Prog(gl, SH.VEC_VS, SH.VEC_FS, 'vector impostors'); vp.seen = 0;
+      let top = Math.max(-1, ...Object.values(base.units));
+      for (const nm of Object.keys(vp.units)) vp.units[nm] = nm in base.units ? base.units[nm] : ++top;
+    }
+    const vp = this.vecProg;
+    if (!base.rec) { base.startLog(); vp.seen = 0; }
+    gl.useProgram(vp.p);
+    if (vp.logOf !== base.rec) { vp.logOf = base.rec; vp.seen = 0; }
+    for (const [k, [ty, x, sq]] of base.rec) if (sq > vp.seen) { if (ty) vp.tex(k, x); else vp.set(k, x); }
+    vp.seen = base.seq;
+    vp.tex('uVecShapes', this.vecT).set('uVecPush', VEC.push);
+    gl.bindVertexArray(R.leafVao); gl.bindBuffer(gl.ARRAY_BUFFER, R.instBuf);
+    for (const g of groups) {
+      if (g.f !== 8) continue;
+      const rg = this.vec.ranges[g.v] && this.vec.ranges[g.v][g.t - 5]; if (!rg || !rg.count) continue;
+      vp.set('uVecStart', rg.start).set('uVecCount', rg.count).set('uVecMpp', b.protos[g.v].params.leafSize / 16).set('uVecDab', VEC.dab[g.t - 5]);
+      ptr(g.start, rg.count); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, g.n * rg.count); this.tris += 2 * rg.count * g.n;
+    }
+    gl.useProgram(base.p);
   };
 
   // ---- textures for the direct mode
@@ -593,6 +649,8 @@ export function installBattlefield(Renderer, Prog, PROGS) {
     // visibility-driven impostors (experiment): once the atlas is complete, one prototype per frame (16 directions x 3 levels,
     // colour then normal); only while bfOpt.vimp is on, so the other modes bake and draw exactly as before
     if ((opt.vimp === true || S.vimpWarm === true) && K.gi >= gsteps.length && done < per) { if (this.vimpStep(S, sigA)) done++; }
+    // vector impostors (experiment): shapes and tones from the finished atlas, once per atlas signature, only while bfOpt.vec is on
+    if ((opt.vec === true || S.vecWarm === true) && K.i >= K.steps.length && this.vecSig !== sigA && done < per) { this.vecSig = sigA; this.vecReady = false; this.vecBuild(S); done++; }
     // after the bake: the fine layers follow the viewer, refreshing only the strips that came into range
     if (K.gi >= gsteps.length && this.bfClipO && !(this.bfDiag || {}).freezeStrips) {
       for (let k = 0; k < 2; k++) {

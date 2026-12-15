@@ -2875,3 +2875,96 @@ void main(){
   }
   frag = vec4(c, 1.0);
 }`;
+
+// ---- vector impostors (experiment, bfOpt.vec; src/vecimp.js): "bake the painting, not the pixels" ----
+// A separate program drawn after the forest's own passes; the forest's shaders are not changed. Each instance is one shape
+// of one tree: a lobed disc (foliage) facing the head at its front depth, or a tapering ribbon (a limb segment). Outline,
+// light and the art-texel lattice are decided per fragment, at the gravity cell's point, like the real tree's surfaces.
+export const VEC_VS = BF_VS.slice(0, BF_VS.indexOf('void main(){')) + `
+uniform highp sampler2D uVecShapes; uniform int uVecStart; uniform int uVecCount; uniform float uVecPush;
+flat out vec4 vS0; flat out vec4 vS1; flat out vec4 vS2; flat out vec3 vC0; flat out vec3 vC1; flat out vec3 vC2; flat out vec2 vF;
+vec4 shp(int i, int k){ int t = (uVecStart + i) * 6 + k; return texelFetch(uVecShapes, ivec2(t % 4096, t / 4096), 0); }
+void main(){
+  int i = gl_InstanceID % uVecCount; float sc = iTree0.w; vScale = sc; vTint = iTree1.z;
+  vec4 a = shp(i, 0), b = shp(i, 1), c = shp(i, 2), d0 = shp(i, 3), d1 = shp(i, 4), d2 = shp(i, 5);
+  vC0 = d0.rgb; vC1 = d1.rgb; vC2 = d2.rgb; vF = vec2(b.w < 0.5 ? d0.w : b.z, d2.w);
+  vec2 q2 = QC[gl_VertexID % 6];
+  vFace = vec4(0.0); vSlot = S_FOLIAGE; vAO = 1.0; vSeed = 0.0;
+  if (b.w < 0.5) { // foliage shape: a disc in the plane facing the head (both eyes share it), at the crown's front surface
+    vec3 C = iTree0.xyz + xf(a.xyz) * sc; float r = a.w * sc;
+    vec3 q = normalize(uLodOrigin - C), R = normalize(cross(vec3(0.0, 1.0, 0.0), q)), U = cross(q, R);
+    float h = a.w * (1.0 + c.y); vec3 F = C + q * r * uVecPush;
+    vW = F + (R * q2.x + U * q2.y) * h * sc; vN = q; vT = R; vB = U; vUV = q2 * h;
+    vS0 = vec4(C, r); vS1 = vec4(normalize(xf(b.xyz)), c.x); vS2 = vec4(F, float(i) + 0.5 + c.w);
+    vAtlas = vec4(c.y, c.z, 0.0, -7.0);
+  } else { // limb segment: a ribbon along the axis, as wide as the limb, turned toward the head
+    vec3 A = iTree0.xyz + xf(a.xyz) * sc, B = iTree0.xyz + xf(c.xyz) * sc;
+    if (uRootFit == 1) { if (d0.w > 0.0) A.y = mix(A.y, groundMeshY(A.xz) - 0.03 + b.x * sc, d0.w); if (d1.w > 0.0) B.y = mix(B.y, groundMeshY(B.xz) - 0.03 + b.y * sc, d1.w); }
+    float ra = a.w * sc, rb = c.w * sc, len = max(length(B - A), 1e-4); vec3 Ax = (B - A) / len;
+    vec3 q = normalize(uLodOrigin - (A + B) * 0.5), S = cross(Ax, q); float sl = length(S);
+    S = sl > 1e-3 ? S / sl : normalize(cross(Ax, vec3(0.31, 0.0, 0.95)));
+    vec3 Nq = cross(S, Ax); if (dot(Nq, q) < 0.0) Nq = -Nq;
+    float t = q2.y * 0.5 + 0.5, w = max(ra, rb) * 1.05, ext = max(ra, rb);
+    vW = A - Ax * ext + Ax * (len + 2.0 * ext) * t + S * q2.x * w; vN = Nq; vT = S; vB = Ax;
+    vUV = vec2(q2.x * w, (len + 2.0 * ext) * t - ext) / sc;
+    vS0 = vec4(A, ra); vS1 = vec4(B, rb); vS2 = vec4(0.0, 0.0, 0.0, float(i) + 0.5);
+    vAtlas = vec4(0.0, 0.0, 0.0, -8.0);
+  }
+  gl_Position = uVP * vec4(vW, 1.0);
+}`;
+export const VEC_FS = (() => { const f = directFS(true); return f.slice(0, f.lastIndexOf('void main(){')); })() + `
+flat in vec4 vS0; flat in vec4 vS1; flat in vec4 vS2; flat in vec3 vC0; flat in vec3 vC1; flat in vec3 vC2; flat in vec2 vF;
+uniform float uVecMpp; uniform float uVecDab;
+float vecHash(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+// a tone from a light score: the shape's own shares of shadow (vF.x) and light (vF.y) set where the score splits
+vec3 vecTone(float sc){ return sc > 1.0 - vF.y ? vC2 : sc < vF.x ? vC0 : vC1; }
+float vecShadow(vec3 Ws){ vec4 lp = uLightVP * vec4(Ws + uSunDir * 0.08, 1.0); vec3 lc = lp.xyz / lp.w * 0.5 + 0.5;
+  if (all(greaterThan(lc.xy, vec2(0.0))) && all(lessThan(lc.xy, vec2(1.0)))) return lc.z - 0.0015 > texture(uShadowTex, lc.xy).r ? 0.0 : 1.0; return 1.0; }
+void main(){
+  if (uDebug == 30) { frag = vec4(0.0, 0.0, 1.0 / 255.0, 0.0); return; }
+  vec3 W = vW;
+  vec3 Nf = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(Nf, uCam - W) < 0.0) Nf = -Nf;
+  vec3 P = W, cid;
+  if (uAlign == 1) { // the same pixel projection as the forest: the gravity cell's centre direction, met on this plane
+    vec3 dc = dirCell(normalize(W - uHead), uGravWorld == 1, cid); gCid = cid; gPlaced = false;
+    float den = dot(dc, Nf);
+    if (abs(den) > 1e-3) {
+      float t = dot(W - uHead, Nf) / den; vec3 Q = uHead + dc * t;
+      float reach = 3.0 * uArtPix * length(W - uCam) / max(abs(dot(normalize(uCam - W), Nf)), 0.15);
+      if (t > 0.0 && length(Q - W) < reach) { P = Q; gPlaced = true; }
+    }
+  } else gCid = vec3(floor(gl_FragCoord.xy), 4.0);
+  vec3 dP = P - W; vec2 UVp = vUV + vec2(dot(dP, vT), dot(dP, vB)) / vScale;
+  float foot = max(length(W - uLodOrigin), 0.05) * uArtPix / vScale;
+  bool fol = vAtlas.w > -7.5;
+  // art texels: foliage at the leaf sprite's texel for this distance (as the cards pick it), limbs at the bark's
+  float tsz = fol ? uVecMpp * exp2(float(clamp(int(ceil(log2(foot / (uVecMpp * uDetail)) - 0.05)), 0, 3)))
+                  : exp2(float(clamp(int(ceil(log2(foot * 16.0 / uDetail) - 0.05)), -2, 3))) / 16.0;
+  vec2 ti = floor(UVp / tsz), uvc = (ti + 0.5) * tsz;
+  vec3 Wc = P + (vT * (uvc.x - UVp.x) + vB * (uvc.y - UVp.y)) * vScale; // world point of the art texel's centre
+  vec3 col;
+  if (fol) {
+    vec3 off = Wc - vS2.xyz; float r = vS0.w, rr = length(off) / r; vec3 dn = off / max(length(off), 1e-5);
+    float fq = vAtlas.y, sd = fract(vS2.w) * 6.2831;
+    float wob = 0.55 * sin(dot(dn, vec3(1.7, 0.6, -1.1)) * fq * 2.0 + sd) + 0.45 * sin(dot(dn, vec3(-0.5, 1.3, 0.9)) * fq * 3.3 + sd * 2.7);
+    // brush dabs: a value per world cell of about one art texel (anchored in the world, so both eyes and every frame agree)
+    float dab = vecHash(floor(Wc / (tsz * vScale * 1.1)) + floor(vS2.w) * 1.618) - 0.5;
+    if (rr > 1.0 + vAtlas.x * wob + dab * uVecDab * 0.35) discard; // ragged edge: leaves break the outline
+    vec3 n = normalize(off / r + vN * sqrt(max(1.0 - rr * rr, 0.0))), N = normalize(mix(vS1.xyz, n, 0.6));
+    float sv = vecShadow(vS0.xyz + n * r * 0.9), ndl = dot(N, uSunDir);
+    float sc = 0.52 + 0.45 * ndl - 0.15 * (1.0 - sv) - 0.15 * (1.0 - vS1.w) * (1.0 - rr) + dab * uVecDab;
+    col = vecTone(sc);
+  } else {
+    vec3 A = vS0.xyz, B = vS1.xyz, ab = B - A; float t = clamp(dot(Wc - A, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
+    vec3 cl = A + ab * t, dv = Wc - cl; float w = mix(vS0.w, vS1.w, t), s = length(dv) / max(w, 1e-4);
+    if (s > 1.0) discard;
+    float sd = sign(dot(dv, vT)); vec3 n = normalize(vT * sd * s + vN * sqrt(max(1.0 - s * s, 0.0)));
+    float sv = vecShadow(cl + n * w), ndl = dot(n, uSunDir), dab = vecHash(floor(Wc / (tsz * vScale * 1.5)) + floor(vS2.w)) - 0.5;
+    col = vecTone(0.5 + 0.4 * ndl - 0.3 * (1.0 - sv) + dab * uVecDab);
+  }
+  if (uDebug == 31 || uDebug == 32) { frag = vec4(0.0, 0.0, 1.0 / 255.0, 0.0); return; }
+  if (uDebug == 9) { frag = vec4(cellHueD(vec3(ti, floor(vS2.w) * 7.0 + 3333.0)), 1.0); return; }
+  col *= fol ? 1.0 + vTint * vec3(0.06, 0.035, -0.04) : vec3(1.0);
+  frag = vec4(atmos(col, length(P - uCam), P.y), 1.0);
+  if (uDebug == 12) frag = encDist(W); else if (uDebug == 11) frag = vec4(gPlaced ? cellHueD(gCid) : vec3(0.9, 0.05, 0.05), 1.0);
+}`;

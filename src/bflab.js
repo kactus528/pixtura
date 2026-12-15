@@ -1,10 +1,11 @@
 // Battlefield Lab panel (Phase 1): population, component toggles and live cost figures.
 import { BF, BF_PROTOS, BIOMES, SPECIES_KEYS, SPECIES_NAMES, biomeOf } from './battlefield.js';
 
-export const BF_OPTS = { ground: true, bark: true, leaves: true, sky: true, cull: true, lod: true, inst: true, vary: true, interior: true, clusters: true, tight: 'near', tightClu: 'near', leafBrush: true, rootFit: true, understory: true, imp: false, reference: false, skyLast: true, earlyCut: false, cellShade: false, cellDbg: false, fullClear: true, idxCards: true, idxBark: true, spec: true, vis: false, visAgg: false, vimp: false, vimpAgg: false, vimpRelight: false, fol: 'adaptive' };
-const OFF_BY_DEFAULT = new Set(['imp', 'reference', 'earlyCut', 'cellShade', 'cellDbg', 'fullClear', 'idxCards', 'idxBark', 'spec', 'vis', 'visAgg', 'vimp', 'vimpAgg', 'vimpRelight']);
+export const BF_OPTS = { ground: true, bark: true, leaves: true, sky: true, cull: true, lod: true, inst: true, vary: true, interior: true, clusters: true, tight: 'near', tightClu: 'near', leafBrush: true, rootFit: true, understory: true, imp: false, reference: false, skyLast: true, earlyCut: false, cellShade: false, cellDbg: false, fullClear: true, idxCards: true, idxBark: true, spec: true, vis: false, visAgg: false, vimp: false, vimpAgg: false, vimpRelight: false, vec: false, fol: 'adaptive' };
+const OFF_BY_DEFAULT = new Set(['imp', 'reference', 'earlyCut', 'cellShade', 'cellDbg', 'fullClear', 'idxCards', 'idxBark', 'spec', 'vis', 'visAgg', 'vimp', 'vimpAgg', 'vimpRelight', 'vec']);
 export const CONIFER_LOD = [1, 1.25, 1.5, 2];
 const LABELS = {
+  vec: 'Experiment: vector impostors ("bake the painting, not the pixels"). Smaller trees become the generator\'s own limbs and foliage masses as flat-toned shapes, simplified with distance (V0 tufts, V1 clumps, V2 masses, V3 crown); the pixel grid is applied at runtime (direct mode, adaptive foliage)',
   vis: 'Baked visibility ("the forest has eyes", phase 1): each 2 m cell draws only the trees that can be seen from around it, hidden-most trees coarser (Forest Walk, population 500; needs the baked table)',
   visAgg: 'Baked visibility, aggressive: trees less than 15 % exposed also one level coarser (visibly coarser background crowns side by side)',
   vimp: 'Experiment: visibility-driven impostors. With baked visibility on, trees the cell rates as obscured become one eye-level sprite (16 directions per tree type), exposed foreground trees stay geometry; conservative distances',
@@ -97,6 +98,9 @@ export function initBattlefieldLab({ root, S, setPopulation, enter, recommended,
   const force = el(`<div class="ctl"><label for="bfForce">Force foliage level</label><select id="bfForce"><option value="">automatic</option><option value="0">full cards</option><option value="1">clusters 50 %</option><option value="2">clusters 25 %</option><option value="3">clusters 10 %</option><option value="4">impostor</option></select></div>`);
   root.append(force); const forceSel = force.querySelector('select');
   forceSel.addEventListener('change', () => { S.bfDiag.forceLevel = forceSel.value === '' ? null : +forceSel.value; });
+  const vecF = el(`<div class="ctl"><label for="bfVecLv">Vector impostor level</label><select id="bfVecLv"><option value="">automatic</option><option value="-1">real tree</option><option value="0">V0 tufts</option><option value="1">V1 clumps</option><option value="2">V2 masses</option><option value="3">V3 crown</option></select></div>`);
+  root.append(vecF); const vecSel = vecF.querySelector('select');
+  vecSel.addEventListener('change', () => { S.bfDiag.forceVec = vecSel.value === '' ? null : +vecSel.value; });
   for (const [key, label, names] of [['leafTiers', 'Foliage', ['tier 1', 'tier 2', 'tier 3', 'impostor', 'full', '50 %', '25 %', '10 %']], ['barkTiers', 'Bark', ['near', 'mid', 'far']]]) {
     const row = el(`<div class="ctl"><label>${label} levels drawn</label><span></span></div>`), sp = row.querySelector('span');
     names.forEach((n, t) => {

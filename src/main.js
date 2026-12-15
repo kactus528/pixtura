@@ -551,7 +551,8 @@ function xrFrame(now, xf) {
   qtCpu = performance.now() - t0;
   atmoStep({ pose, session, xf });
   if (qt && qt.active && S.bfOpt && S.bfOpt.mvDirect) qt.mvOk = !!R.mvDirectOk;
-  if (qt && qt.active) { qt.seg = lastInfo.segMs; qt.sw = { avail: !!SW.layer, written: !!(S.swSub && R.swOk), why: SW.why }; if (qt.mode === 'imp') { qt.vimpSt = R.vimpStats; qt.impInfo = R.vimpReady ? `96 sprites (6 tree types x 16 directions), ${((R.vimpT && R.vimpT.bytes) / 1048576).toFixed(1)} MB, baked in ${R.vimpK ? Math.round(R.vimpK.ms) : '?'} ms` : 'not baked yet'; qt.visInfo = R.vis ? `${R.vis.stats.baked} cells, ${Math.round(R.vis.stats.meanTrees)} of ${R.vis.nT} trees listed per cell on average` : (R.visStatus || 'not loaded'); } if (qt.mode === 'vis') qt.visInfo = R.vis ? `${R.vis.stats.baked} cells, ${Math.round(R.vis.stats.meanTrees)} of ${R.vis.nT} trees listed per cell on average` : (R.visStatus || 'not loaded'); }
+  if (qt && qt.active) { qt.seg = lastInfo.segMs; qt.sw = { avail: !!SW.layer, written: !!(S.swSub && R.swOk), why: SW.why }; if (qt.mode === 'vec') { qt.vecSt = R.vecStats; qt.vecInfo = R.vecReady && R.vec ? `${R.vec.count} shapes for ${R.vec.stats.filter(Boolean).length} broadleaf types, ${(R.vec.texBytes / 1048576).toFixed(2)} MB, built in ${R.vec.buildMs.toFixed(0)} ms` : 'not built'; }
+    if (qt.mode === 'imp') { qt.vimpSt = R.vimpStats; qt.impInfo = R.vimpReady ? `96 sprites (6 tree types x 16 directions), ${((R.vimpT && R.vimpT.bytes) / 1048576).toFixed(1)} MB, baked in ${R.vimpK ? Math.round(R.vimpK.ms) : '?'} ms` : 'not baked yet'; qt.visInfo = R.vis ? `${R.vis.stats.baked} cells, ${Math.round(R.vis.stats.meanTrees)} of ${R.vis.nT} trees listed per cell on average` : (R.visStatus || 'not loaded'); } if (qt.mode === 'vis') qt.visInfo = R.vis ? `${R.vis.stats.baked} cells, ${Math.round(R.vis.stats.meanTrees)} of ${R.vis.nT} trees listed per cell on average` : (R.visStatus || 'not loaded'); }
   perfFrame(iv, qtCpu, now, true);
 }
 if (navigator.xr && navigator.xr.isSessionSupported) {
@@ -659,6 +660,18 @@ if ($('qtBtn')) {
       $('qtImpBtn').textContent = 'Impostor check (4 min)';
       R.visEnsure(scene.bf); S.vimpWarm = true; // fetch the table and bake the sprites before the first impostor step
       qt = new QuestTest(S, qtPlace, 'imp'); qtStart = now0(); enterVR();
+    });
+  }
+  if ($('qtVecBtn')) { // vector check (experiment): vector impostors against the current default and the texture impostor
+    $('qtVecBtn').disabled = $('vrBtn').disabled;
+    if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtVecBtn').disabled = !ok; }).catch(() => {});
+    $('qtVecBtn').addEventListener('click', () => {
+      if (xrSession) return;
+      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { switchScene('forest'); $('qtVecBtn').textContent = 'Forest Walk loaded: press again'; return; }
+      if (S.population !== 500) setPopulation(500);
+      $('qtVecBtn').textContent = 'Vector check (3 min)';
+      S.vecWarm = true; // build the shapes before the first vector step
+      qt = new QuestTest(S, qtPlace, 'vec'); qtStart = now0(); enterVR();
     });
   }
   if ($('qtResBtn')) { // adaptive pixel density: tier sweep at open / trail / dense spots, then the automatic mode across teleports

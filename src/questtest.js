@@ -113,6 +113,26 @@ export const QT_IMP = [
   { k: 'mvImpA', label: 'moving: impostors, aggr.', apply: IMPA, move: true },
   { k: 'again', label: 'existing (repeat)' },
 ];
+// vector check (experiment, "bake the painting"): the current default (fixes 1-4 on), vector impostors automatic, then every
+// tree forced to one vector level and to the texture impostor (what each representation costs per tree), 90-row steps to
+// separate geometry from fragment cost, a per-pass profile, and movement steps (teleport jumps) for stability and LOD changes
+const VECA = (S) => { FX4(S); S.bfOpt.vec = true; };
+const VECF = (lv) => (S) => { VECA(S); S.bfDiag.forceVec = lv; };
+export const QT_VEC = [
+  { k: 'ref', label: 'current default (fixes on)', apply: FX4 },
+  { k: 'vec', label: 'vector impostors, automatic', apply: VECA },
+  { k: 'v1', label: 'all trees vector V1 clumps', apply: VECF(1) },
+  { k: 'v2', label: 'all trees vector V2 masses', apply: VECF(2) },
+  { k: 'v3', label: 'all trees vector V3 crown', apply: VECF(3) },
+  { k: 'v0', label: 'all trees vector V0 tufts', apply: VECF(0) },
+  { k: 'texAll', label: 'all trees texture impostor', apply: (S) => { FX4(S); S.bfDiag.forceLevel = 4; } },
+  { k: 'refT', label: 'current default, 90 rows', apply: (S) => { FX4(S); TINY(S); }, res: true },
+  { k: 'vecT', label: 'vector automatic, 90 rows', apply: (S) => { VECA(S); TINY(S); }, res: true },
+  { k: 'profVec', label: 'vector automatic, per pass', apply: (S) => { VECA(S); S.profile = true; }, prof: true },
+  { k: 'mvRef', label: 'moving: current default', apply: FX4, move: true },
+  { k: 'mvVec', label: 'moving: vector automatic', apply: VECA, move: true },
+  { k: 'again', label: 'current default (repeat)', apply: FX4 },
+];
 // movement: offsets [forward, right] in metres, one jump every MOVE_DT ms (a 3 m square, back to the start)
 const MOVE_PATH = [[0, 0], [0.75, 0], [1.5, 0], [2.25, 0], [3, 0], [3, 0.75], [3, 1.5], [3, 2.25], [3, 3], [2.25, 3], [1.5, 3], [0.75, 3], [0, 3], [0, 2.25], [0, 1.5], [0, 0.75]];
 const MOVE_DT = 400, MEASURE_MOVE = 6400;
@@ -128,7 +148,7 @@ const f1 = (v) => (v == null || !isFinite(v) ? '–' : v.toFixed(1));
 export class QuestTest {
   constructor(S, place, mode = 'sweep', setStand = null) {
     this.S = S; this.place = place; this.mode = mode; this.setStand = setStand; // place(spotKey): puts the player at a preset spot
-    this.steps = []; this.study = mode === 'ablate' || mode === 'fixes' || mode === 'vis' || mode === 'imp'; this.list = mode === 'fixes' ? QT_FIXES : mode === 'vis' ? QT_VIS : mode === 'imp' ? QT_IMP : QT_ABLATE;
+    this.steps = []; this.study = mode === 'ablate' || mode === 'fixes' || mode === 'vis' || mode === 'imp' || mode === 'vec'; this.list = mode === 'fixes' ? QT_FIXES : mode === 'vis' ? QT_VIS : mode === 'imp' ? QT_IMP : mode === 'vec' ? QT_VEC : QT_ABLATE;
     this.cfgs = mode === 'conifer' ? QT_STANDS : this.study ? this.list : QT_CONFIGS;
     if (mode === 'long') for (let b = 0; b < LONG_BLOCKS; b++) this.steps.push({ s: LONG_SPOT, c: QT_CONFIGS.find((c) => c.k === (b % 2 ? 'swCur' : 'current')), b });
     else if (mode === 'conifer') for (const c of QT_STANDS) for (const s of QT_SPOTS) this.steps.push({ s, c });
@@ -153,11 +173,12 @@ export class QuestTest {
     if (this.i >= this.steps.length) { this.restore(); this.active = false; this.done = true; return; }
     const { s, c } = this.steps[this.i];
     S.artRows = this.study ? 270 : v.artRows; S.alignSS = this.study ? 3 : v.alignSS; S.lodRows = 0; S.sw = false; S.profile = false; S.rtRows = 0; // legacy steps: the manual resolution; the bottleneck study always at the reference 270 art rows
-    S.bfOpt = { ...v.bfOpt, reference: false, earlyCut: false, understory: true, leaves: true, bark: true, ground: true, sky: true, interior: true, imp: false, cellShade: false, cellStop: 0, cellMV: false, cellDbg: false, mvDirect: false, coniferLod: 1, fullClear: false, idxCards: false, idxBark: false, spec: false, vis: false, visAgg: false, vimp: false, vimpAgg: false, vimpRelight: false }; // each step starts from the current build (default performance options)
+    S.bfOpt = { ...v.bfOpt, reference: false, earlyCut: false, understory: true, leaves: true, bark: true, ground: true, sky: true, interior: true, imp: false, cellShade: false, cellStop: 0, cellMV: false, cellDbg: false, mvDirect: false, coniferLod: 1, fullClear: false, idxCards: false, idxBark: false, spec: false, vis: false, visAgg: false, vimp: false, vimpAgg: false, vimpRelight: false, vec: false }; // each step starts from the current build (default performance options)
     this.settle = this.study ? SETTLE_AB : SETTLE;
     if (c.stand && this.setStand) { const key = JSON.stringify(c.stand); if (key !== this.standKey) { this.setStand(c.stand); this.standKey = key; this.settle = SETTLE_STAND; this.place(s); } }
     if (this.i === 0 || this.steps[this.i - 1].s !== s || this.steps[this.i - 1].c.move) this.place(s);
     this.jumpJ = -1; this.vst = { n: 0, f: 0, swaps: 0, dirSw: 0, maxSw: 0 };
+    if (this.mode === 'vec') { S.bfDiag = S.bfDiag || {}; S.bfDiag.forceVec = null; S.bfDiag.forceLevel = null; this.vecN = [0, 0, 0, 0, 0]; this.vecF = 0; }
     (c.apply || base)(S);
   }
   // once per displayed frame, before rendering; iv = interval since the previous frame, cpu = submit + wait time of the previous frame
@@ -167,6 +188,7 @@ export class QuestTest {
     if (this.sw) { this.swSeen.avail = this.sw.avail; this.swSeen.why = this.sw.why; if (c.sw) { this.swN++; if (this.sw.written) this.swW++; } }
     if (el > (this.settle || SETTLE)) {
       if (c.move) { const j = Math.floor((el - this.settle) / MOVE_DT) % MOVE_PATH.length; if (j !== this.jumpJ) { this.jumpJ = j; this.place(s, MOVE_PATH[j]); } }
+      if (this.mode === 'vec' && this.vecSt) { this.vecSt.forEach((n, i) => { this.vecN[i] += n; }); this.vecF++; }
       const v = this.vimpSt; if (this.mode === 'imp' && v) { const t = this.vst; t.n += v.n; t.f++; t.swaps += v.swaps; t.dirSw += v.dirSw; t.maxSw = Math.max(t.maxSw, v.swaps); }
       this.iv.push(iv); this.cpu.push(cpu);
       if (this.seg) for (const [k, ms] of Object.entries(this.seg)) (this.segs[k] = this.segs[k] || []).push(ms);
@@ -180,6 +202,7 @@ export class QuestTest {
       for (const [k, a] of Object.entries(this.segs)) seg[k] = med(a);
       (this.res[key] = this.res[key] || {})[s] = { med: med(this.iv), avg: this.iv.reduce((x, y) => x + y, 0) / this.iv.length, p95: pct(this.iv, 0.95), work: med(this.cpu), n: this.iv.length, seg,
         sw: c.sw ? (this.swN ? this.swW / this.swN : 0) : null };
+      if (this.mode === 'vec') { const r = this.res[key][s]; r.max = Math.max(...this.iv); r.levels = this.vecF ? this.vecN.map((n) => n / this.vecF) : null; }
       if (this.mode === 'imp') { const t = this.vst, r = this.res[key][s]; r.max = Math.max(...this.iv); r.wp95 = pct(this.cpu, 0.95); r.sprites = t.f ? t.n / t.f : 0; r.swaps = t.swaps; r.dirSw = t.dirSw; r.maxSw = t.maxSw; r.jumps = c.move ? Math.floor(MEASURE_MOVE / MOVE_DT) : 0; }
       this.next(now);
     }
@@ -187,9 +210,9 @@ export class QuestTest {
   status(now) { // overlay lines while running
     const { s, c } = this.steps[this.i], el = now - this.t0, long = this.mode === 'long';
     const swl = c.sw ? (this.sw && this.sw.avail ? (this.sw.written ? 'M Space Warp vectors written' : 'E Space Warp: ' + (this.sw.why || '').slice(0, 40)) : 'E Space Warp not available: step skipped') : '';
-    return [`H ${long ? 'SUSTAINED TEST' : this.mode === 'ablate' ? 'BOTTLENECK STUDY' : this.mode === 'fixes' ? 'FIX CHECK' : this.mode === 'vis' ? 'VISIBILITY CHECK' : this.mode === 'imp' ? 'IMPOSTOR CHECK' : 'QUEST TEST'} ${this.i + 1}/${this.steps.length} · ${s} · pop ${this.pop}`, `M ${c.label}`, swl,
+    return [`H ${long ? 'SUSTAINED TEST' : this.mode === 'ablate' ? 'BOTTLENECK STUDY' : this.mode === 'fixes' ? 'FIX CHECK' : this.mode === 'vis' ? 'VISIBILITY CHECK' : this.mode === 'imp' ? 'IMPOSTOR CHECK' : this.mode === 'vec' ? 'VECTOR CHECK' : 'QUEST TEST'} ${this.i + 1}/${this.steps.length} · ${s} · pop ${this.pop}`, `M ${c.label}`, swl,
       el < (this.settle || SETTLE) ? 'E settling…' : `M measuring ${Math.max(0, ((long ? LONG_BLOCK : (this.settle || SETTLE) + (c.move ? MEASURE_MOVE : this.study ? MEASURE_AB : MEASURE)) - el) / 1000).toFixed(0)} s`,
-      c.move ? 'H you will be moved in short jumps: look ahead, watch the trees' : 'H stand still, look straight ahead', long ? 'H 8 minutes in all' : this.mode === 'conifer' ? 'H about 3 minutes in all' : this.mode === 'ablate' ? 'H about 4 minutes in all' : this.mode === 'fixes' ? 'H about 2.5 minutes in all' : this.mode === 'vis' ? 'H about 2 minutes in all' : this.mode === 'imp' ? 'H about 4 minutes in all' : 'H about 2.5 minutes in all', '', ...(long ? this.longTable().slice(-8) : this.table().slice(0, 9))];
+      c.move ? 'H you will be moved in short jumps: look ahead, watch the trees' : 'H stand still, look straight ahead', long ? 'H 8 minutes in all' : this.mode === 'conifer' ? 'H about 3 minutes in all' : this.mode === 'ablate' ? 'H about 4 minutes in all' : this.mode === 'fixes' ? 'H about 2.5 minutes in all' : this.mode === 'vis' ? 'H about 2 minutes in all' : this.mode === 'imp' ? 'H about 4 minutes in all' : this.mode === 'vec' ? 'H about 3 minutes in all' : 'H about 2.5 minutes in all', '', ...(long ? this.longTable().slice(-8) : this.table().slice(0, 9))];
   }
   table() { // median render time per frame (ms), the GPU waited for: not rounded to refresh intervals
     const L = [`H ${'setting'.padEnd(20)}${QT_SPOTS.map((s) => s.padStart(8)).join('')}`];
@@ -208,6 +231,7 @@ export class QuestTest {
     if (this.mode === 'long') return [`H DONE sustained · pop ${this.pop} · ms`, ...this.longTable().slice(-12), 'H results also on the page'];
     if (this.mode === 'conifer') return ['H DONE conifer study · render ms / frame ms', ...this.table(), 'H left grip hides this · results also on the page'];
     if (this.mode === 'imp') return ['H DONE impostor check · render ms (median)', `H ${'setting'.padEnd(26)}${QT_SPOTS.map((s) => s.padStart(7)).join('')}`, ...QT_IMP.filter((c) => this.res[c.k] && !c.prof).map((c) => `M ${c.label.slice(0, 26).padEnd(26)}${QT_SPOTS.map((s) => f1((this.res[c.k][s] || {}).work).padStart(7)).join('')}`), 'H left grip hides this · results sent / on the page'];
+    if (this.mode === 'vec') return ['H DONE vector check · render ms (median)', `H ${'setting'.padEnd(26)}${QT_SPOTS.map((s) => s.padStart(7)).join('')}`, ...QT_VEC.filter((c) => this.res[c.k] && !c.prof).map((c) => `M ${c.label.slice(0, 26).padEnd(26)}${QT_SPOTS.map((s) => f1((this.res[c.k][s] || {}).work).padStart(7)).join('')}`), 'H left grip hides this · results sent / on the page'];
     if (this.mode === 'vis') return ['H DONE visibility check · render ms (median)', `H ${'setting'.padEnd(26)}${QT_SPOTS.map((s) => s.padStart(7)).join('')}`, ...QT_VIS.filter((c) => this.res[c.k] && !c.prof).map((c) => `M ${c.label.slice(0, 26).padEnd(26)}${QT_SPOTS.map((s) => f1((this.res[c.k][s] || {}).work).padStart(7)).join('')}`), this.visInfo ? `M table: ${this.visInfo.slice(0, 40)}` : '', 'H left grip hides this · results sent / on the page'];
     if (this.mode === 'fixes') return ['H DONE fix check · render ms (median)', `H ${'setting'.padEnd(26)}${QT_SPOTS.map((s) => s.padStart(7)).join('')}`, ...QT_FIXES.filter((c) => this.res[c.k] && !c.prof).map((c) => `M ${c.label.slice(0, 26).padEnd(26)}${QT_SPOTS.map((s) => f1((this.res[c.k][s] || {}).work).padStart(7)).join('')}`), 'H left grip hides this · results sent / on the page'];
     if (this.mode === 'ablate') return ['H DONE bottleneck study · saved ms when removed', ...this.rank().slice(0, 9).map((r) => `M ${r.label.slice(0, 26).padEnd(26)}${QT_SPOTS.map((s) => f1(r.save[s]).padStart(7)).join('')}`), 'H left grip hides this · results also on the page'];
@@ -222,24 +246,31 @@ export class QuestTest {
   }
   ablateText() {
     const fps = (ms) => (isFinite(ms) && ms > 0 ? 1000 / ms : NaN), mile = (ms) => { const m = MILE.filter(([, t]) => ms <= t).pop(); return m ? `${m[0]}` : '<36'; };
-    const fx = this.mode === 'fixes', vs = this.mode === 'vis';
-    const rows = [`Pixtura ${fx ? 'fix check' : vs ? 'visibility check (the forest has eyes, phase 1)' : 'bottleneck study'} · population ${this.pop} · art rows 270 (reference) · each cell: render work with the GPU waited for (median ms) / frame interval (median ms) / milestone reached`,
+    const fx = this.mode === 'fixes', vs = this.mode === 'vis', vc = this.mode === 'vec';
+    const rows = [`Pixtura ${fx ? 'fix check' : vs ? 'visibility check (the forest has eyes, phase 1)' : vc ? 'vector check (vector impostors, experiment: bake the painting, not the pixels)' : 'bottleneck study'} · population ${this.pop} · art rows 270 (reference) · each cell: render work with the GPU waited for (median ms) / frame interval (median ms) / milestone reached`,
       'Milestones (render work): 36 fps = 27.8 ms · 48 fps = 20.8 ms · 72 fps = 13.9 ms', ''];
     rows.push(['setting', ...QT_SPOTS].map((x, i) => (i ? x.padStart(20) : x.padEnd(30))).join(''));
     for (const c of this.list) { const r = this.res[c.k]; if (!r) continue;
       rows.push([this.lab(c).padEnd(30), ...QT_SPOTS.map((s) => (r[s] ? `${f1(r[s].work)} / ${f1(r[s].med)} / ${mile(r[s].work)}` : '–').padStart(20))].join('')); }
-    rows.push('', fx ? 'Savings against the reference (ms of render work, positive = faster):' : 'Removal savings against the reference (ms of render work; the bottleneck ranking):');
+    rows.push('', fx || vc ? 'Savings against the reference (ms of render work, positive = faster):' : 'Removal savings against the reference (ms of render work; the bottleneck ranking):');
     for (const r of this.rank()) rows.push(['  ' + r.label.padEnd(28), ...QT_SPOTS.map((s) => f1(r.save[s]).padStart(20))].join(''));
     const ref = this.res.ref || {}, e = this.res.empty || {};
     if (ref.trail && e.trail) rows.push('', `Fixed cost (empty frame) is ${QT_SPOTS.map((s) => (e[s] && ref[s] ? Math.round(100 * e[s].work / ref[s].work) + ' %' : '–')).join(' / ')} of the reference; equivalent fps of the reference: ${QT_SPOTS.map((s) => (ref[s] ? fps(ref[s].work).toFixed(0) : '–')).join(' / ')}.`);
     if (fx) { const a = this.res.all || {}, aR = this.res.allR || {}, aT = this.res.allT || {}, rT = this.res.refT || {};
       rows.push('', `Resolution-independent remainder (90 rows): reference ${QT_SPOTS.map((s) => f1((rT[s] || {}).work)).join(' / ')} ms · with fixes ${QT_SPOTS.map((s) => f1((aT[s] || {}).work)).join(' / ')} ms`);
       rows.push(`With fixes 1-4: ${QT_SPOTS.map((s) => (a[s] ? `${s} ${f1(a[s].work)} ms (${mile(a[s].work)})` : '')).join(' · ')}; at 270 rows ${QT_SPOTS.map((s) => (aR[s] ? `${f1(aR[s].work)} (${mile(aR[s].work)})` : '–')).join(' / ')}`); }
-    const p = this.res[fx ? 'profAll' : vs ? 'profVis' : 'profRef']; if (p) {
+    const p = this.res[fx ? 'profAll' : vs ? 'profVis' : vc ? 'profVec' : 'profRef']; if (p) {
       const names = [...new Set(QT_SPOTS.flatMap((s) => Object.keys((p[s] || {}).seg || {})))];
-      if (names.length) { rows.push('', (fx ? 'Per pass, fixes 1-4' : vs ? 'Per pass, visibility + fixes' : 'Per pass, reference') + ' (ms, median; each pass waited for, so the sum is above the frame):'); for (const n of names) rows.push(['  ' + n.padEnd(28), ...QT_SPOTS.map((s) => f1(((p[s] || {}).seg || {})[n]).padStart(20))].join('')); }
+      if (names.length) { rows.push('', (fx ? 'Per pass, fixes 1-4' : vs ? 'Per pass, visibility + fixes' : vc ? 'Per pass, vector automatic + fixes' : 'Per pass, reference') + ' (ms, median; each pass waited for, so the sum is above the frame):'); for (const n of names) rows.push(['  ' + n.padEnd(28), ...QT_SPOTS.map((s) => f1(((p[s] || {}).seg || {})[n]).padStart(20))].join('')); }
     }
     if (vs) { rows.push('', `Baked table: ${this.visInfo || 'not reported'}`, 'Baked visibility changes which trees are drawn and how finely; fixes 1-4 keep the image. Trees hidden from everywhere around the cell are skipped; trees seen by 16 art pixels or fewer are drawn as foliage masses; up to about 160, one level coarser. Aggressive: also trees less than 15 % exposed one level coarser.'); return rows.join('\n'); }
+    if (vc) {
+      rows.push('', 'Trees per vector level (mean per frame; real / V0 / V1 / V2 / V3):');
+      for (const k of ['vec', 'mvVec']) { const r = this.res[k]; if (!r) continue; rows.push(['  ' + QT_VEC.find((x) => x.k === k).label.padEnd(28), ...QT_SPOTS.map((s) => (r[s] && r[s].levels ? r[s].levels.map((n) => n.toFixed(0)).join('/') : '–').padStart(20))].join('')); }
+      rows.push('Worst frame interval while moving (ms):'); for (const k of ['mvRef', 'mvVec']) { const r = this.res[k]; if (r) rows.push(['  ' + QT_VEC.find((x) => x.k === k).label.padEnd(28), ...QT_SPOTS.map((s) => f1((r[s] || {}).max).padStart(20))].join('')); }
+      rows.push('', `Shapes: ${this.vecInfo || 'not reported'}`, 'Vector impostors change the image on purpose: smaller trees become the generator\'s own limbs and foliage masses as flat-toned shapes, with the pixel grid applied at runtime. Compare by eye in the movement steps (level changes, stereo depth, haze).');
+      return rows.join('\n');
+    }
     if (fx) { rows.push('', 'Fixes 1-4 render the reference\'s exact pixels (checked in SwiftShader: 0 differing pixels at all three spots). 90 and 270 rows and the LOD row change the image; they only show what remains.'); return rows.join('\n'); }
     rows.push('', `multiview: ${this.mvOk === true ? 'drawn' : this.mvOk === false ? 'not available (per-eye fallback, so its rows equal the reference)' : 'not measured'}`);
     rows.push('Removing a feature changes the image; those rows only locate the cost. The rows that keep the image are: multiview, cut-out before projection, impostors (far trees only), and the reference at 270 rows (resolution).');

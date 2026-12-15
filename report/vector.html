@@ -1,0 +1,197 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Vector impostors: bake the painting, not the pixels (experiment)</title><style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:14px}
+th,td{padding:6px 12px;border-bottom:1px solid var(--line);text-align:right}th{text-align:left;font-weight:600}thead th{color:var(--mute);font-weight:600;text-align:right}thead th:first-child{text-align:left}
+.bar{grid-template-columns:minmax(0,20em) minmax(0,1fr)}
+.tw{overflow-x:auto}
+</style></head><body>
+<header><div class="wrap">
+<h1>Vector impostors: bake the painting, not the pixels</h1>
+<p class="lede">An experiment, off by default. A smaller tree is drawn as the generator's own composition (limbs, foliage masses, clumps, tufts) as flat-toned shapes. The pixel grid is applied at runtime, so the impostor and the real tree follow the same pixel grammar. As distance grows, the shapes simplify the way a painter would simplify the same tree.</p>
+<div class="hero"><img src="vec_grid.jpg" alt="One tree at 12, 24 and 48 m: real tree, texture impostor, eye-level sprite, and vector levels V0 to V3">
+<div class="kpis">
+<div class="kpi"><b>0.62 MB</b><span>all four vector levels for every broadleaf type, against 17.4 MB for the texture impostors and 23.0 MB for the eye-level sprites</span></div>
+<div class="kpi"><b>−13 to −23 %</b><span>frame time with vector impostors chosen automatically, 500 trees, at the trail, the dense woods and the glade (SwiftShader: relative, not Quest)</span></div>
+<div class="kpi"><b>2–4× steadier</b><span>while walking at 12 m: pixels of the tree that change between 3 cm steps, vector levels against the real tree</span></div>
+</div></div>
+<nav class="scroll"><a href="#source">Where the shapes come from</a><a href="#levels">Levels</a><a href="#fidelity">Fidelity</a><a href="#cost">Cost</a><a href="#motion">Walking and stereo</a><a href="#forest">In the forest</a><a href="#limits">Limits</a><a href="#try">Try it</a></nav>
+</div></header><main class="wrap">
+
+<h2 id="source">Where the shapes come from<small>No image reconstruction: the generator already holds the painting</small></h2>
+<p>Pixtura's botanical generator grows each tree as a hierarchy: limbs, then foliage masses on the primary limbs, then clumps, then tufts. Each part has a centre, a radius, an outward direction and an occlusion value. That is already the composition a painter would block in, so the vector shapes are built straight from it. Nothing is traced from rendered images.</p>
+<ul>
+<li><b>Limbs</b> become tapered capsules along each branch polyline, simplified (Douglas–Peucker) more strongly at each level. Roots keep their ground fit.</li>
+<li><b>Foliage</b> becomes discs facing the viewer, one per tuft, clump or mass. Each disc sits at the front of its volume, with a lobed outline that follows world directions.</li>
+<li><b>Tones</b> come from the tree's own baked art. Each shape reads its leaf cards in the shared atlas: its commonest colour is the mid tone, and the commonest darker and lighter colours are its shadow and light. It keeps how much of each it showed. Merged shapes take their tones from the exposed tufts only, because buried leaves never show on the real tree.</li>
+<li><b>Light</b> picks the tone at each art texel: sun direction, the shadow map and the generator's occlusion, split at the shape's own shares. A brush-dab value anchored in the world breaks tone boundaries and edges. It is strongest at V0 and calmest at V3.</li>
+<li><b>The pixel grammar</b> is the forest's own: the gravity-cell projection, the art-texel lattice (leaf texel size for foliage, bark texel size for limbs), the shadow map and the haze. Nothing is baked into pixels; the shapes are a float table of 6438 shapes.</li>
+</ul>
+
+<h2 id="levels">Levels<small>What a painter keeps at each distance</small></h2>
+<div class="tw"><table><thead><tr><th>level</th><th>foliage</th><th>limbs</th><th>shapes (this tree)</th><th>triangles</th></tr></thead><tbody>
+<tr><th>real tree</th><td>2593 leaf cards</td><td>full bark mesh</td><td>–</td><td>34,528</td></tr>
+<tr><th>V0 tufts</th><td>one shape per tuft</td><td>every branch</td><td>1133</td><td>4,532</td></tr>
+<tr><th>V1 clumps</th><td>one per clump, stray tufts kept (broken outline)</td><td>levels 0–2</td><td>280</td><td>1,120</td></tr>
+<tr><th>V2 masses</th><td>a few sub-masses per primary limb</td><td>trunk and primaries</td><td>32</td><td>128</td></tr>
+<tr><th>V3 crown</th><td>four crown masses</td><td>trunk</td><td>5</td><td>20</td></tr>
+</tbody></table></div>
+<p>Automatic choice uses projected size (art pixels per metre at the tree), with hysteresis. Above 7.6 the real tree is drawn; below that V1, then V2 below 3.0 and V3 below 1.5. <b>V0 is never chosen automatically.</b> It costs as much as the real tree (see Cost), so it stays as a forced level for comparison.</p>
+
+<h2 id="fidelity">Fidelity<small>One tree alone, two viewing directions, measured against the real tree</small></h2>
+<figure><img src="vec_grid.jpg" alt="comparison grid"><figcaption>One tree (8.6 m), drawn alone with the forest's pixel grammar at 12, 24 and 48 m, left eye. Columns: the real tree, the existing texture impostor (48 directions), the eye-level sprite from the impostor experiment, and vector levels V0–V3.</figcaption></figure>
+<div class="tw"><table><thead><tr><th>vs the real tree</th><th colspan="3">12 m</th><th colspan="3">24 m</th><th colspan="3">48 m</th></tr>
+<tr><th></th><th>silhouette IoU</th><th>area</th><th>colour diff.</th><th>silhouette IoU</th><th>area</th><th>colour diff.</th><th>silhouette IoU</th><th>area</th><th>colour diff.</th></tr></thead><tbody>
+<tr><th>texture impostor</th><td>0.76</td><td>1.01</td><td>0.10</td><td>0.78</td><td>1.09</td><td>0.07</td><td>0.76</td><td>1.09</td><td>0.15</td></tr>
+<tr><th>eye-level sprite</th><td>0.76</td><td>1.08</td><td>0.08</td><td>0.79</td><td>1.09</td><td>0.06</td><td>0.76</td><td>1.07</td><td>0.12</td></tr>
+<tr><th>V0 tufts</th><td>0.77</td><td>1.24</td><td>0.14</td><td>0.77</td><td>1.20</td><td>0.21</td><td>0.74</td><td>1.23</td><td>0.26</td></tr>
+<tr><th>V1 clumps</th><td>0.77</td><td>1.24</td><td>0.13</td><td>0.77</td><td>1.20</td><td>0.18</td><td>0.75</td><td>1.20</td><td>0.25</td></tr>
+<tr><th>V2 masses</th><td>0.75</td><td>1.09</td><td>0.26</td><td>0.76</td><td>1.09</td><td>0.27</td><td>0.73</td><td>1.14</td><td>0.32</td></tr>
+<tr><th>V3 crown</th><td>0.74</td><td>1.01</td><td>0.27</td><td>0.75</td><td>0.98</td><td>0.30</td><td>0.75</td><td>1.07</td><td>0.33</td></tr>
+</tbody></table></div>
+<p>Silhouette IoU is the overlap of the tree's pixels with the real tree's (1 = identical). Area is the tree's pixel count relative to the real tree's. Colour difference is the share of pixels whose colour would have to change to match the real tree's colour mix (0 = same mix). Each is the mean of two viewing directions.</p>
+<ul>
+<li><b>Silhouette:</b> vector levels come close to the texture impostors (0.73–0.77 against 0.76–0.79), with no baked views.</li>
+<li><b>Area:</b> V0 and V1 crowns are still about 20 % fuller than the real tree, V2 and V3 up to 14 %. The real crown is perforated, with sky showing through between tufts. The vector discs close most of those holes.</li>
+<li><b>Colour:</b> V0 and V1 keep the tree's colour relationships (0.13–0.26 against 0.06–0.15 for the texture impostors, which copy the real pixels). V2 and V3 drift further (0.26–0.33): as with a painter's distant tree, the light side becomes one area of light instead of scattered highlights.</li>
+</ul>
+
+<h2 id="cost">Cost<small>Measured, not assumed: 500 trees, Forest Walk, SwiftShader</small></h2>
+<p>Every row was measured in one session, except that the default and automatic rows come from a second session run back to back (same build and settings). These timings come from software rendering (SwiftShader) at the Quest 2 eye size (1440 × 1584 per eye, 270 art rows). They rank the options; they are not Quest frame times. The <b>Vector check</b> button measures the same settings on the headset.</p>
+<div class="tw"><table><thead><tr><th>ms per stereo frame</th><th>trail</th><th>dense</th><th>glade</th><th>triangles</th></tr></thead><tbody>
+<tr><th>current default</th><td>704</td><td>906</td><td>827</td><td>1037k</td></tr>
+<tr><th>vector, automatic</th><td>615</td><td>768</td><td>634</td><td>669k</td></tr>
+<tr><th>every tree real, coarsest clusters (10 %)</th><td>393</td><td>510</td><td>528</td><td>582k</td></tr>
+<tr><th>every tree V0 tufts</th><td>712</td><td>887</td><td>988</td><td>611k</td></tr>
+<tr><th>every tree V1 clumps</th><td>359</td><td>477</td><td>464</td><td>186k</td></tr>
+<tr><th>every tree V2 masses</th><td>201</td><td>291</td><td>250</td><td>60k</td></tr>
+<tr><th>every tree V3 crown</th><td>180</td><td>233</td><td>200</td><td>47k</td></tr>
+<tr><th>every tree texture impostor</th><td>204</td><td>225</td><td>232</td><td>44k</td></tr>
+</tbody></table></div>
+<div class="bars"><div class="bar" title="current default: 812 ms mean of trail / dense / glade"><span>current default</span><div class="track"><i style="width:95.3%"></i><em>812 ms</em></div></div>
+<div class="bar" title="vector, automatic: 672 ms mean of trail / dense / glade"><span>vector, automatic</span><div class="track"><i style="width:78.0%"></i><em>672 ms</em></div></div>
+<div class="bar" title="every tree real, coarsest clusters (10 %): 477 ms mean of trail / dense / glade"><span>every tree real, coarsest clusters (10 %)</span><div class="track"><i style="width:55.3%"></i><em>477 ms</em></div></div>
+<div class="bar" title="every tree V0 tufts: 862 ms mean of trail / dense / glade"><span>every tree V0 tufts</span><div class="track"><i style="width:100.0%"></i><em>862 ms</em></div></div>
+<div class="bar" title="every tree V1 clumps: 433 ms mean of trail / dense / glade"><span>every tree V1 clumps</span><div class="track"><i style="width:50.3%"></i><em>433 ms</em></div></div>
+<div class="bar" title="every tree V2 masses: 248 ms mean of trail / dense / glade"><span>every tree V2 masses</span><div class="track"><i style="width:28.7%"></i><em>248 ms</em></div></div>
+<div class="bar" title="every tree V3 crown: 204 ms mean of trail / dense / glade"><span>every tree V3 crown</span><div class="track"><i style="width:23.7%"></i><em>204 ms</em></div></div>
+<div class="bar" title="every tree texture impostor: 220 ms mean of trail / dense / glade"><span>every tree texture impostor</span><div class="track"><i style="width:25.5%"></i><em>220 ms</em></div></div>
+</div>
+<ul>
+<li><b>Fewer polygons did not mean faster.</b> V0 on every tree has half the triangles of the default (≈ 600k against ≈ 1 million) and costs the same or more. The forest is fragment-bound: V0's overlapping discs shade as many pixels as the leaf cards.</li>
+<li>From V1 down, the cost follows the covered pixels. V2 and V3 cost about the same as one texture-impostor quad per tree (180–290 ms against 204–232 ms), with slightly more triangles and a 28th of its memory.</li>
+<li>Automatic mode keeps the near trees real and moves the smaller ones to V1/V2:</li>
+</ul>
+<div class="tw"><table><thead><tr><th>automatic</th><th>default ms</th><th>vector ms</th><th>change</th><th>vector pass ms</th></tr></thead><tbody>
+<tr><th>trail</th><td>704</td><td>615</td><td>-13 %</td><td>64</td></tr>
+<tr><th>dense</th><td>906</td><td>768</td><td>-15 %</td><td>69</td></tr>
+<tr><th>glade</th><td>827</td><td>634</td><td>-23 %</td><td>98</td></tr>
+</tbody></table></div>
+<p>Memory: 640 KB of shape table (RGBA32F, 6 texels per shape) for all levels of every broadleaf type, built from the atlas in about 0.2 s once the bake ends. The texture impostors take 17.4 MB and the eye-level sprites 23.0 MB.</p>
+
+<h2 id="motion">Walking and stereo<small>Stability, level changes, both eyes</small></h2>
+<div class="two"><div class="tw"><table><thead><tr><th>pixels changing per 3 cm step</th><th>12 m</th><th>30 m</th></tr></thead><tbody>
+<tr><th>real tree</th><td>14.5 %</td><td>3.6 %</td></tr>
+<tr><th>texture impostor</th><td>9.5 %</td><td>2.4 %</td></tr>
+<tr><th>eye-level sprite</th><td>9.3 %</td><td>2.3 %</td></tr>
+<tr><th>V0 tufts</th><td>7.2 %</td><td>2.2 %</td></tr>
+<tr><th>V1 clumps</th><td>6.0 %</td><td>1.9 %</td></tr>
+<tr><th>V2 masses</th><td>4.6 %</td><td>1.5 %</td></tr>
+<tr><th>V3 crown</th><td>3.5 %</td><td>1.1 %</td></tr>
+</tbody></table></div>
+<div class="tw"><table><thead><tr><th>level change (walking in from 70 m)</th><th>at</th><th>pixels changed</th></tr></thead><tbody>
+<tr><th>V2 → V1</th><td>43.5 m</td><td>56 %</td></tr>
+<tr><th>V1 → real tree</th><td>17.0 m</td><td>73 %</td></tr>
+<tr><th>ordinary 25 cm step</th><td></td><td>24 % (90th pct 53 %)</td></tr>
+</tbody></table></div></div>
+<ul>
+<li><b>Steadier than the real tree.</b> The shapes are few and large, and their dabs are anchored in the world, so they shimmer less than 2593 leaf cards: 3.5–7 % of pixels change per step against 14.5 % for the real tree.</li>
+<li><b>V2 → V1</b> changes about as much as an ordinary step. <b>V1 → real tree</b> is a visible pop (73 % of the tree's pixels against a 24 % median). It is the one transition that needs work, for example by moving it farther out or by bringing V1's broken texture closer to the leaf cards.</li>
+<li><b>Stereo:</b> both eyes share one disc orientation and one dab pattern, so left and right agree. Matching the left-eye silhouette to the right after the best horizontal shift:</li>
+</ul>
+<div class="tw"><table><thead><tr><th>left/right silhouette agreement</th><th>12 m</th><th>24 m</th><th>48 m</th></tr></thead><tbody>
+<tr><th>real tree</th><td>0.985</td><td>0.994</td><td>0.925</td></tr>
+<tr><th>texture impostor</th><td>0.994</td><td>0.998</td><td>0.969</td></tr>
+<tr><th>eye-level sprite</th><td>0.991</td><td>0.995</td><td>0.960</td></tr>
+<tr><th>V0 tufts</th><td>0.994</td><td>0.998</td><td>0.960</td></tr>
+<tr><th>V1 clumps</th><td>0.992</td><td>0.997</td><td>0.959</td></tr>
+<tr><th>V2 masses</th><td>0.994</td><td>0.997</td><td>0.961</td></tr>
+<tr><th>V3 crown</th><td>0.995</td><td>0.997</td><td>0.960</td></tr>
+</tbody></table></div>
+<p>The disparity (the best shift) is the same as the real tree's at every distance, so the vector tree sits at the same depth. The shapes sit at the front surface of their volumes, layered by depth, which keeps the crown's parallax.</p>
+
+<h2 id="forest">In the forest<small>Default (left) and vector impostors, automatic (right)</small></h2>
+<figure><img src="vec_scene_glade.jpg" alt="glade"><figcaption>Glade: 17 real trees, 79 at V1, 138 at V2, 3 at V3.</figcaption></figure>
+<figure><img src="vec_scene_dense.jpg" alt="dense"><figcaption>Dense woods: 22 real, 70 V1, 55 V2.</figcaption></figure>
+<figure><img src="vec_scene_trail.jpg" alt="trail"><figcaption>Trail: 19 real, 65 V1, 41 V2.</figcaption></figure>
+<p>The forest look holds: near trees are untouched, and background crowns become calmer painted masses in the same palette and light.</p>
+
+<h2 id="limits">Limits and next steps</h2>
+<ul>
+<li>Broadleaf only. Conifers keep their existing levels; their needle plates would need their own shape grammar.</li>
+<li>The direct (per-eye) path only. The Space Warp multiview path and the per-art-cell experiment skip vector trees.</li>
+<li>The V1 → real-tree pop, and crowns still fuller than the real ones: negative space (gaps between clumps) is the next thing to paint in.</li>
+<li>The approach generalises: rocks, buildings and terrain already come from procedural parts, so the same idea (composition from the generator, tones from the bake, the pixel grid at runtime) would apply.</li>
+</ul>
+
+<h2 id="try">Try it</h2>
+<ul>
+<li>Forest Walk → panel → Battlefield components → <i>Experiment: vector impostors</i>. Diagnostics → <i>Vector impostor level</i> forces real, V0, V1, V2 or V3 on every tree.</li>
+<li><b>Vector check (3 min)</b> on the headset: current default, vector automatic, each level on every tree, the texture impostor on every tree, 90-row steps, a per-pass profile and two movement steps. Run it from the claude.ai page so the results come back automatically.</li>
+<li>The default renderer is unchanged: with the toggle off, frames are bit-identical to before at the trail, the dense woods and the glade (after the same view history: tree levels keep a little hysteresis from earlier frames).</li>
+</ul>
+</main><footer class="wrap" style="color:var(--mute);font-size:13px;padding:40px 20px">Pixtura · vector impostors experiment · SwiftShader measurements at 1440 × 1584 per eye, 270 art rows, population 500.</footer></body></html>

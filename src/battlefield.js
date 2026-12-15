@@ -217,7 +217,8 @@ function buildPrototypes(set = BF_PROTOS.map((p) => ({ p, species: 'broadleaf', 
     const folL = nC ? buildFoliage(allCards.slice(cardStart * 16), cardStart, nC, p.leafSize, p.seed) // logs have no foliage
       : { keep: [], order: [], nBuried: 0, vis: [], clu: [[], [], []], mpp: p.leafSize / 16, mpp1: p.leafSize / 8, crownC: [0, 0, 0] };
     protos.push({ params: p, cardStart, cards: nC, tiers, height: top + p.leafSize, radius: rad + p.leafSize * (p.form === 'conifer' ? 1 : 2) + 0.5, fol: folL,
-      species: set[v].species, age: set[v].age, palOvr: set[v].palOvr || null, form: p.form || 'broadleaf' });
+      species: set[v].species, age: set[v].age, palOvr: set[v].palOvr || null, form: p.form || 'broadleaf',
+      gen: { sk, fol, order, g0, brRect } }); // the generator's own composition, kept for the vector-impostor experiment (data only)
   }
   const foliage = foliageTables(protos);
   // shared atlas: leaf cells first (cell = global card index), then all branch rectangles shelf-packed
