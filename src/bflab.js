@@ -1,7 +1,7 @@
 // Battlefield Lab panel (Phase 1): population, component toggles and live cost figures.
 import { BF, BF_PROTOS, BIOMES, SPECIES_KEYS, SPECIES_NAMES, biomeOf } from './battlefield.js';
 
-export const BF_OPTS = { ground: true, bark: true, leaves: true, sky: true, cull: true, lod: true, inst: true, vary: true, interior: true, clusters: true, tight: 'near', tightClu: 'near', leafBrush: true, rootFit: true, understory: true, imp: false, reference: false, skyLast: true, earlyCut: false, cellShade: false, cellDbg: false, fullClear: false, idxCards: false, idxBark: false, spec: false, vis: false, visAgg: false, vimp: false, vimpAgg: false, vimpRelight: false, fol: 'adaptive' };
+export const BF_OPTS = { ground: true, bark: true, leaves: true, sky: true, cull: true, lod: true, inst: true, vary: true, interior: true, clusters: true, tight: 'near', tightClu: 'near', leafBrush: true, rootFit: true, understory: true, imp: false, reference: false, skyLast: true, earlyCut: false, cellShade: false, cellDbg: false, fullClear: true, idxCards: true, idxBark: true, spec: true, vis: false, visAgg: false, vimp: false, vimpAgg: false, vimpRelight: false, fol: 'adaptive' };
 const OFF_BY_DEFAULT = new Set(['imp', 'reference', 'earlyCut', 'cellShade', 'cellDbg', 'fullClear', 'idxCards', 'idxBark', 'spec', 'vis', 'visAgg', 'vimp', 'vimpAgg', 'vimpRelight']);
 export const CONIFER_LOD = [1, 1.25, 1.5, 2];
 const LABELS = {
