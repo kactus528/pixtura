@@ -1,0 +1,586 @@
+[
+ {
+  "pop": 500,
+  "pose": "trail",
+  "v": "head",
+  "ms": 431.3,
+  "seg": {
+   "setup": 0.8,
+   "bake": 0.6,
+   "sky": 3.8,
+   "scene": 1.6,
+   "ground": 9.3,
+   "bark": 72.4,
+   "leaves": 325.5,
+   "impostors": 0.9,
+   "present": 26.8
+  },
+  "tris": 933228,
+  "vis": 125,
+  "tiers": "0/0/0/0/19/17/64/25"
+ },
+ {
+  "pop": 500,
+  "pose": "trail",
+  "v": "gravW",
+  "ms": 820.8,
+  "seg": {
+   "setup": 1,
+   "bake": 1.5,
+   "sky": 27.6,
+   "scene": 2,
+   "ground": 37.5,
+   "bark": 191.8,
+   "leaves": 545.8,
+   "impostors": 1.1,
+   "present": 27.4
+  },
+  "tris": 933228,
+  "vis": 125,
+  "tiers": "0/0/0/0/19/17/64/25"
+ },
+ {
+  "pop": 500,
+  "pose": "trail",
+  "v": "gravA",
+  "ms": 821.7,
+  "seg": {
+   "setup": 0.8,
+   "bake": 1.4,
+   "sky": 26.9,
+   "scene": 1.6,
+   "ground": 37.5,
+   "bark": 189.6,
+   "leaves": 550.1,
+   "impostors": 0.9,
+   "present": 27.2
+  },
+  "tris": 933228,
+  "vis": 125,
+  "tiers": "0/0/0/0/19/17/64/25"
+ },
+ {
+  "pop": 500,
+  "pose": "trail",
+  "v": "gravAclassic",
+  "ms": 834.6,
+  "seg": {
+   "setup": 1.1,
+   "bake": 1.2,
+   "sky": 26.8,
+   "scene": 1.6,
+   "ground": 36.8,
+   "bark": 180.7,
+   "leaves": 561.6,
+   "impostors": 0.8,
+   "present": 27.2
+  },
+  "tris": 705220,
+  "vis": 125,
+  "tiers": "19/70/36/0/0/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "trail",
+  "v": "gravD",
+  "ms": 970.8,
+  "seg": {
+   "setup": 5,
+   "ground": 62.2,
+   "bark": 175.3,
+   "leaves": 491.9,
+   "impostors": 0.8,
+   "scene": 235.2,
+   "present": 27.3
+  },
+  "tris": 853872,
+  "vis": 125,
+  "tiers": "0/17/89/0/19/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "trail",
+  "v": "vol",
+  "ms": 975.7,
+  "seg": {
+   "setup": 4.6,
+   "ground": 60.8,
+   "bark": 174.4,
+   "leaves": 486.4,
+   "impostors": 0.8,
+   "scene": 221.2,
+   "present": 28
+  },
+  "tris": 853872,
+  "vis": 125,
+  "tiers": "0/17/89/0/19/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "dense",
+  "v": "head",
+  "ms": 476.3,
+  "seg": {
+   "setup": 1.5,
+   "bake": 0.6,
+   "sky": 3.7,
+   "scene": 1.6,
+   "ground": 10,
+   "bark": 79.8,
+   "leaves": 355.4,
+   "impostors": 1.1,
+   "present": 27.4
+  },
+  "tris": 1047308,
+  "vis": 147,
+  "tiers": "0/0/0/0/22/5/68/52"
+ },
+ {
+  "pop": 500,
+  "pose": "dense",
+  "v": "gravW",
+  "ms": 976.1,
+  "seg": {
+   "setup": 0.8,
+   "bake": 1.3,
+   "sky": 27.1,
+   "scene": 1.6,
+   "ground": 40.6,
+   "bark": 219.4,
+   "leaves": 664.8,
+   "impostors": 0.9,
+   "present": 27
+  },
+  "tris": 1047308,
+  "vis": 147,
+  "tiers": "0/0/0/0/22/5/68/52"
+ },
+ {
+  "pop": 500,
+  "pose": "dense",
+  "v": "gravA",
+  "ms": 962.9,
+  "seg": {
+   "setup": 0.8,
+   "bake": 0.7,
+   "sky": 26.6,
+   "scene": 1.3,
+   "ground": 39,
+   "bark": 212.6,
+   "leaves": 661.5,
+   "impostors": 0.7,
+   "present": 26.1
+  },
+  "tris": 1047308,
+  "vis": 147,
+  "tiers": "0/0/0/0/22/5/68/52"
+ },
+ {
+  "pop": 500,
+  "pose": "dense",
+  "v": "gravAclassic",
+  "ms": 1047.1,
+  "seg": {
+   "setup": 0.4,
+   "bake": 1,
+   "sky": 27,
+   "scene": 1,
+   "ground": 38.1,
+   "bark": 212.7,
+   "leaves": 753.6,
+   "impostors": 0.6,
+   "present": 26.2
+  },
+  "tris": 807396,
+  "vis": 147,
+  "tiers": "22/73/52/0/0/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "dense",
+  "v": "gravD",
+  "ms": 1125.7,
+  "seg": {
+   "setup": 2.6,
+   "ground": 60.1,
+   "bark": 191.2,
+   "leaves": 589.3,
+   "impostors": 0.7,
+   "scene": 247.6,
+   "present": 26
+  },
+  "tris": 982200,
+  "vis": 147,
+  "tiers": "0/5/120/0/22/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "dense",
+  "v": "vol",
+  "ms": 1130.3,
+  "seg": {
+   "setup": 3.9,
+   "ground": 64.2,
+   "bark": 201.1,
+   "leaves": 598.5,
+   "impostors": 0.9,
+   "scene": 248.8,
+   "present": 26.8
+  },
+  "tris": 982200,
+  "vis": 147,
+  "tiers": "0/5/120/0/22/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "canopy",
+  "v": "head",
+  "ms": 489.7,
+  "seg": {
+   "setup": 0.6,
+   "bake": 0.5,
+   "sky": 3.3,
+   "scene": 1.3,
+   "ground": 8.9,
+   "bark": 75.3,
+   "leaves": 374.5,
+   "impostors": 0.8,
+   "present": 27.4
+  },
+  "tris": 1071504,
+  "vis": 206,
+  "tiers": "0/0/0/0/20/8/76/102"
+ },
+ {
+  "pop": 500,
+  "pose": "canopy",
+  "v": "gravW",
+  "ms": 917.5,
+  "seg": {
+   "setup": 0.5,
+   "bake": 0.9,
+   "sky": 26.9,
+   "scene": 1.2,
+   "ground": 27.2,
+   "bark": 188.5,
+   "leaves": 650.4,
+   "impostors": 0.6,
+   "present": 27
+  },
+  "tris": 1071504,
+  "vis": 206,
+  "tiers": "0/0/0/0/20/8/76/102"
+ },
+ {
+  "pop": 500,
+  "pose": "canopy",
+  "v": "gravA",
+  "ms": 909,
+  "seg": {
+   "setup": 1.2,
+   "bake": 0.8,
+   "sky": 26.8,
+   "scene": 1.6,
+   "ground": 27.3,
+   "bark": 187.6,
+   "leaves": 639.6,
+   "impostors": 0.8,
+   "present": 26.2
+  },
+  "tris": 1071504,
+  "vis": 206,
+  "tiers": "0/0/0/0/20/8/76/102"
+ },
+ {
+  "pop": 500,
+  "pose": "canopy",
+  "v": "gravAclassic",
+  "ms": 1003.6,
+  "seg": {
+   "setup": 0.7,
+   "bake": 0.9,
+   "sky": 26.8,
+   "scene": 1.3,
+   "ground": 27.1,
+   "bark": 189.6,
+   "leaves": 731.6,
+   "impostors": 0.6,
+   "present": 27
+  },
+  "tris": 882628,
+  "vis": 206,
+  "tiers": "20/84/102/0/0/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "canopy",
+  "v": "gravD",
+  "ms": 1016,
+  "seg": {
+   "setup": 2.9,
+   "ground": 43.7,
+   "bark": 162.6,
+   "leaves": 611.8,
+   "impostors": 0.5,
+   "scene": 189.4,
+   "present": 27.3
+  },
+  "tris": 1000948,
+  "vis": 206,
+  "tiers": "0/8/178/0/20/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "canopy",
+  "v": "vol",
+  "ms": 1034.6,
+  "seg": {
+   "setup": 2.8,
+   "ground": 43.6,
+   "bark": 157.6,
+   "leaves": 603.8,
+   "impostors": 0.7,
+   "scene": 185.3,
+   "present": 26.3
+  },
+  "tris": 1000948,
+  "vis": 206,
+  "tiers": "0/8/178/0/20/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "glade",
+  "v": "head",
+  "ms": 510.7,
+  "seg": {
+   "setup": 0.7,
+   "bake": 0.6,
+   "sky": 2.9,
+   "scene": 1.1,
+   "ground": 9.5,
+   "bark": 83.9,
+   "leaves": 393.3,
+   "impostors": 0.7,
+   "present": 27.5
+  },
+  "tris": 1111672,
+  "vis": 237,
+  "tiers": "0/0/0/0/17/7/86/127"
+ },
+ {
+  "pop": 500,
+  "pose": "glade",
+  "v": "gravW",
+  "ms": 955.5,
+  "seg": {
+   "setup": 0.8,
+   "bake": 1,
+   "sky": 26.3,
+   "scene": 1.2,
+   "ground": 38.7,
+   "bark": 218.7,
+   "leaves": 631.6,
+   "impostors": 0.9,
+   "present": 27
+  },
+  "tris": 1111672,
+  "vis": 237,
+  "tiers": "0/0/0/0/17/7/86/127"
+ },
+ {
+  "pop": 500,
+  "pose": "glade",
+  "v": "gravA",
+  "ms": 955.2,
+  "seg": {
+   "setup": 0.7,
+   "bake": 1.1,
+   "sky": 26.6,
+   "scene": 1.6,
+   "ground": 39.4,
+   "bark": 229.1,
+   "leaves": 638.8,
+   "impostors": 0.6,
+   "present": 27.5
+  },
+  "tris": 1111672,
+  "vis": 237,
+  "tiers": "0/0/0/0/17/7/86/127"
+ },
+ {
+  "pop": 500,
+  "pose": "glade",
+  "v": "gravAclassic",
+  "ms": 1107.9,
+  "seg": {
+   "setup": 0.7,
+   "bake": 1,
+   "sky": 26.4,
+   "scene": 1.3,
+   "ground": 38.5,
+   "bark": 214,
+   "leaves": 689.2,
+   "impostors": 0.6,
+   "present": 27.2
+  },
+  "tris": 930356,
+  "vis": 237,
+  "tiers": "17/87/133/0/0/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "glade",
+  "v": "gravD",
+  "ms": 1155.5,
+  "seg": {
+   "setup": 4.3,
+   "ground": 64.6,
+   "bark": 188.5,
+   "leaves": 589.7,
+   "impostors": 1,
+   "scene": 275.6,
+   "present": 27
+  },
+  "tris": 1038244,
+  "vis": 237,
+  "tiers": "0/7/213/0/17/0/0/0"
+ },
+ {
+  "pop": 500,
+  "pose": "glade",
+  "v": "vol",
+  "ms": 1110.8,
+  "seg": {
+   "setup": 4.6,
+   "ground": 80.9,
+   "bark": 243.7,
+   "leaves": 703.9,
+   "impostors": 0.7,
+   "scene": 259.9,
+   "present": 26.5
+  },
+  "tris": 1038244,
+  "vis": 237,
+  "tiers": "0/7/213/0/17/0/0/0"
+ },
+ {
+  "pop": 1000,
+  "pose": "trail",
+  "v": "head",
+  "ms": 906.3,
+  "seg": {
+   "setup": 1,
+   "bake": 0.5,
+   "sky": 3.5,
+   "scene": 1.1,
+   "ground": 8.9,
+   "bark": 151.7,
+   "leaves": 706.4,
+   "impostors": 0.8,
+   "present": 27
+  },
+  "tris": 2143732,
+  "vis": 256,
+  "tiers": "0/0/0/0/51/25/130/50"
+ },
+ {
+  "pop": 1000,
+  "pose": "trail",
+  "v": "gravA",
+  "ms": 1553.5,
+  "seg": {
+   "setup": 0.8,
+   "bake": 1.4,
+   "sky": 27.6,
+   "scene": 1.7,
+   "ground": 38,
+   "bark": 376.3,
+   "leaves": 1032.3,
+   "impostors": 0.8,
+   "present": 27.3
+  },
+  "tris": 2143732,
+  "vis": 256,
+  "tiers": "0/0/0/0/51/25/130/50"
+ },
+ {
+  "pop": 1000,
+  "pose": "trail",
+  "v": "gravAclassic",
+  "ms": 1465.4,
+  "seg": {
+   "setup": 0.7,
+   "bake": 1.3,
+   "sky": 27.9,
+   "scene": 1.4,
+   "ground": 39.5,
+   "bark": 363.9,
+   "leaves": 1034.9,
+   "impostors": 0.8,
+   "present": 27.3
+  },
+  "tris": 1524068,
+  "vis": 256,
+  "tiers": "48/141/67/0/0/0/0/0"
+ },
+ {
+  "pop": 1000,
+  "pose": "dense",
+  "v": "head",
+  "ms": 905.4,
+  "seg": {
+   "setup": 0.9,
+   "bake": 0.5,
+   "sky": 3.2,
+   "scene": 1.3,
+   "ground": 9.7,
+   "bark": 153.4,
+   "leaves": 696.7,
+   "impostors": 0.9,
+   "present": 26.9
+  },
+  "tris": 2086716,
+  "vis": 293,
+  "tiers": "0/0/0/0/44/16/127/106"
+ },
+ {
+  "pop": 1000,
+  "pose": "dense",
+  "v": "gravA",
+  "ms": 1605.9,
+  "seg": {
+   "setup": 0.7,
+   "bake": 1,
+   "sky": 27.2,
+   "scene": 1.4,
+   "ground": 39.9,
+   "bark": 406.5,
+   "leaves": 1094.8,
+   "impostors": 0.9,
+   "present": 25.9
+  },
+  "tris": 2086716,
+  "vis": 293,
+  "tiers": "0/0/0/0/44/16/127/106"
+ },
+ {
+  "pop": 1000,
+  "pose": "dense",
+  "v": "gravAclassic",
+  "ms": 1674.1,
+  "seg": {
+   "setup": 0.7,
+   "bake": 1,
+   "sky": 26.9,
+   "scene": 1.1,
+   "ground": 38.7,
+   "bark": 411.3,
+   "leaves": 1182.1,
+   "impostors": 0.9,
+   "present": 26.4
+  },
+  "tris": 1598436,
+  "vis": 293,
+  "tiers": "44/143/106/0/0/0/0/0"
+ }
+]

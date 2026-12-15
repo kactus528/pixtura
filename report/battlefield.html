@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Battlefield Lab, Phase 1</title>
+<meta name="claude:search" content="Phase 1 of the Battlefield Lab for the Pixtura pixel-art renderer: rolling terrain with paths and clearings, 1 to 500 trees instanced from six prototypes that share one baked texture atlas, distance tiers, frustum culling and per-component cost measurements in direct, conventional and deferred gravity modes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:100%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:100%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+ul{max-width:72ch}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Battlefield Lab, Phase 1: many trees from one atlas</h1>
+<nav class="scroll"><a href="#what">What was built</a><a href="#cost">Cost by population</a><a href="#parts">What the cost is made of</a><a href="#quality">Images</a><a href="#memory">Memory and bake</a><a href="#quest">Quest 2 outlook</a><a href="#try">Trying it</a><a href="#limits">Limits</a><a href="#next">Next</a><a href="direct.html">Direct surface textures</a><a href="baked.html">Paged bake</a></nav>
+<div class="hero">
+<img src="bf_hero.jpg" alt="Elevated view over rolling hills with dirt paths and 500 pixel-art trees, rendered with direct surface textures">
+<div class="kpis">
+<div class="kpi"><b>53 MB</b><span>baked art for all 500 trees: one shared 4096×1536 atlas plus the ground (one unshared atlas per tree would need about 2.8 GB)</span></div>
+<div class="kpi"><b>62–78</b><span>draw calls per stereo frame at any population (1,620 without instancing)</span></div>
+<div class="kpi"><b>~1.0 M</b><span>triangles per stereo frame for 500 trees in the elevated view, against 6.9 M without distance tiers</span></div>
+</div></div>
+</div></header>
+<main class="wrap">
+
+<div class="warn"><b>Measured in SwiftShader, not on a Quest 2.</b> SwiftShader is a software GPU. Its timings only compare configurations within one run, and its costs are not distributed the way a mobile GPU's are (draw calls are nearly free here, pixel work is very expensive). Frame rate on the headset must come from the in-headset meter.</div>
+
+<h2 id="what">What was built<small>A new scene next to Castle, Spire and Tree Lab; every existing mode and scene is unchanged</small></h2>
+<ul>
+<li><b>Terrain:</b> 96 × 96 m of rolling ground with two hills, three dirt paths and four open clearings. The paths sink slightly; the clearings are flattened. The mesh is a 96 × 96 grid (18,432 triangles).</li>
+<li><b>Tree populations:</b> 1, 10, 25, 50, 100, 250 or 500 trees, chosen from the panel or, in VR, by clicking the left stick. The placement is fixed (seeded): trees keep clear of paths, clearings, steep slopes and each other, and a smaller population is the start of the larger one.</li>
+<li><b>Six prototypes, one atlas.</b> Three tree shapes (broad, tall and narrow, small and low), two seeds each, built with the Tree Lab grower. Every branch segment and leaf card of all six gets a fixed address in one shared 4096 × 1536 atlas with 6 mip levels, as in the direct surface-texture experiment. 11,660 leaf cards and all six trees' bark use 5.65 M of the 6.3 M texels.</li>
+<li><b>Variation without new textures.</b> Each tree instance reads its prototype's texels unchanged but gets its own scale (0.82–1.22), a mirror image, a turn of up to ±29° and a small foliage tint. The mirror is taken across the vertical plane that contains the sun, so the baked light still falls from the right side.</li>
+<li><b>Distance tiers.</b> Each prototype has three geometry tiers, chosen per tree from the distance to the head divided by the tree's scale:
+  <ul>
+  <li>within 16 m: everything;</li>
+  <li>to 42 m: branch levels 0–2, 60 % of the tube sides, a third of the leaf cards (enlarged to keep the crown's coverage);</li>
+  <li>beyond: levels 0–1, 45 % of the sides, 12 % of the cards, no roots.</li>
+  </ul>
+  The cards are shuffled once, so every tier is an even thinning of the crown. All tiers read the same texels, so a tier change never changes a colour.</li>
+<li><b>Frustum culling</b> per tree against both eyes, once per frame. <b>Instancing:</b> one draw per prototype and tier for bark and one for leaves (each leaf-card instance reads its card from a data texture). Trees are drawn nearest first.</li>
+<li><b>Ground:</b> baked once per population into a 1536² static chain (16 texels per metre at the finest level) plus two finer 1024² layers that follow the viewer and are refreshed in thin strips as you move. The ground bake includes the shadows of the whole population.</li>
+<li><b>Components toggle independently:</b> ground, bark, leaves, sky, culling, tiers, instancing and variation. The panel shows frame rate, draw calls, triangles, trees drawn per tier, texture memory, bake progress, and GPU time where the browser exposes a timer (it does not in this test browser, so the panel says so).</li>
+</ul>
+<figure><img class="pix" src="bf_atlas.jpg" alt="The shared atlas: bark rectangles of six trees packed in rows above, thousands of small leaf-card cells below"><figcaption>The shared atlas at mip 0, reduced. Top: bark rectangles of all six prototypes, shelf-packed (trunks are the large tapered shapes). Bottom: 11,660 leaf cards, one 16 × 16 cell each.</figcaption></figure>
+
+<h2 id="cost">Cost by population<small>Milliseconds per stereo frame, 720 × 720 px per eye, 270 art rows with 3× aligned supersampling, gravity-aligned cells (lower is better)</small></h2>
+<div class="chart" id="chart"><div class="ctitle">Elevated view, ms per stereo frame <small>· direct surface textures, conventional, deferred gravity</small></div>
+<div class="legend"><span><i style="background:#338ced"></i>Direct (gravity cells)</span><span><i style="background:#e76624"></i>Conventional</span><span><i style="background:#00a888"></i>Deferred gravity</span></div>
+<svg id="cs" viewBox="0 0 760 300" role="img" aria-label="Line chart of frame cost against tree population for three modes; the table below has the values"></svg>
+<div id="tip" style="position:absolute;pointer-events:none;display:none;background:#14121a;border:1px solid #2e2a38;border-radius:6px;padding:6px 9px;font-size:13px"></div></div>
+<div class="tw"><table>
+<tr><th>Trees</th><th>Drawn, elevated view (near / mid / far)</th><th>Draw calls</th><th>Triangles</th><th>Direct ms<br>edge / forest / elevated</th><th>Conventional ms</th><th>Deferred gravity ms</th></tr>
+<tr><td>1</td><td>1 (0 / 0 / 1)</td><td>10</td><td>38,344</td><td>73 / 68 / 86</td><td>63 / 60 / 81</td><td>274 / 278 / 264</td></tr>
+<tr><td>10</td><td>8 (0 / 1 / 7)</td><td>30</td><td>53,500</td><td>93 / 82 / 106</td><td>89 / 77 / 103</td><td>304 / 307 / 297</td></tr>
+<tr><td>25</td><td>19 (0 / 6 / 13)</td><td>46</td><td>88,988</td><td>114 / 185 / 162</td><td>103 / 168 / 152</td><td>332 / 437 / 371</td></tr>
+<tr><td>50</td><td>41 (1 / 8 / 32)</td><td>50</td><td>143,332</td><td>154 / 244 / 216</td><td>138 / 218 / 205</td><td>382 / 508 / 430</td></tr>
+<tr><td>100</td><td>84 (2 / 22 / 60)</td><td>62</td><td>267,508</td><td>190 / 392 / 384</td><td>169 / 356 / 362</td><td>423 / 694 / 619</td></tr>
+<tr><td>250</td><td>204 (2 / 60 / 142)</td><td>62</td><td>574,332</td><td>321 / 624 / 724</td><td>293 / 595 / 676</td><td>586 / 969 / 1033</td></tr>
+<tr><td>500</td><td>404 (3 / 101 / 300)</td><td>62</td><td>1,004,488</td><td>515 / 871 / 1064</td><td>467 / 791 / 977</td><td>808 / 1240 / 1433</td></tr>
+
+</table></div>
+<ul>
+<li><b>Direct costs about what conventional rendering costs:</b> typically 5–9 % more (3–16 % across all runs), while giving gravity-aligned pixels and the full baked artistic shading. The deferred gravity mode costs 1.3–3.8× as much as direct.</li>
+<li><b>Cost grows with what is on screen, not with the population.</b> From the clearing edge, 500 trees cost 7× one tree; the elevated view sees 404 of them and costs 12×.</li>
+<li>Draw calls stay between 10 and 78 because instancing groups trees by prototype and tier. Triangle counts are for both eyes together.</li>
+</ul>
+
+<h2 id="parts">What the cost is made of<small>Each component switched off on its own, direct mode, 500 trees (ms per stereo frame)</small></h2>
+<div class="tw"><table>
+<tr><th>Configuration</th><th>Edge view</th><th>Elevated view</th><th>Triangles (elevated)</th><th>Draw calls (elevated)</th></tr>
+<tr><td>Everything on</td><td>534</td><td>1057</td><td>1,004,488</td><td>62</td></tr>
+<tr><td>Leaf cards off</td><td class="g">144</td><td class="g">238</td><td>420,480</td><td>34</td></tr>
+<tr><td>Bark off</td><td>468</td><td>926</td><td>620,872</td><td>34</td></tr>
+<tr><td>Ground off</td><td>501</td><td>1026</td><td>967,624</td><td>60</td></tr>
+<tr><td>Variation off</td><td>506</td><td>1046</td><td>916,420</td><td>54</td></tr>
+<tr><td>Front-to-back order off</td><td>538</td><td>1115</td><td>1,004,488</td><td>62</td></tr>
+<tr><td>Frustum culling off</td><td class="r">1017</td><td class="r">1191</td><td>1,355,476</td><td>74</td></tr>
+<tr><td>Distance tiers off</td><td class="r">1767</td><td class="r">3559</td><td class="r">6,936,312</td><td>30</td></tr>
+<tr><td>Instancing off (one draw per tree)</td><td>529</td><td>1062</td><td>1,004,488</td><td class="r">1,622</td></tr>
+</table></div>
+<ul>
+<li><b>Leaf cards are about three quarters of the frame.</b> Hundreds of overlapping, cut-out cards per crown mean many pixels are shaded several times. Bark is about 12 %, the ground 3–6 %.</li>
+<li><b>Distance tiers are the biggest single saving</b> (3.4× here, 6.9× fewer triangles). Culling halves the cost when most trees are behind you.</li>
+<li><b>Instancing shows no gain in SwiftShader</b>, because issuing a draw call costs almost nothing in a software renderer. On the Quest 2, 1,622 draw calls per frame from JavaScript would be a serious CPU cost; 62 is not.</li>
+<li>Variation costs nothing measurable. Its triangle difference only reflects trees changing tier because their scale changed.</li>
+</ul>
+
+<h2 id="quality">Images<small>500 trees. Left: direct surface textures. Middle: conventional. Right: deferred gravity (the live artistic renderer)</small></h2>
+<figure><img src="bf_cmp_edge.jpg" alt="Clearing edge in three modes"><figcaption>Clearing edge.</figcaption></figure>
+<figure><img src="bf_cmp_path.jpg" alt="Dirt path through the woods in three modes"><figcaption>On the dirt path. Trunks in the direct image are lit where the live renderer has them in the shade of neighbouring trees (see Limits).</figcaption></figure>
+<figure><img src="bf_cmp_forest.jpg" alt="Among the trees in three modes"><figcaption>Among the trees.</figcaption></figure>
+<figure><img src="bf_pop.jpg" alt="The elevated view with 10, 100 and 500 trees"><figcaption>The elevated view with 10, 100 and 500 trees (direct). Beyond the map's 48 m edge the view shows the sky's horizon haze.</figcaption></figure>
+
+<h2 id="memory">Memory and bake</h2>
+<ul>
+<li><b>Shared atlas:</b> 4096 × 1536 RGBA8 with mips, 34 MB, for all six prototypes and therefore all 500 trees.</li>
+<li><b>Ground:</b> static chain 13 MB, two moving fine layers 8 MB. <b>Card table and heightmap:</b> under 1 MB.</li>
+<li><b>Total baked art: 53 MB.</b> The sky panorama (8 MB) and render targets come on top; the panel's estimate for everything was 79–89 MB on desktop.</li>
+<li>While baking, a 34 MB scratch chain and a 17 MB shadow map exist; both are freed when the atlas is done.</li>
+<li><b>Bake time in SwiftShader:</b> 16–21 s for the atlas (36 steps: six prototypes × six levels) and the ground (6 steps). Changing the population re-bakes only the ground, 0.5–1.5 s. The bake runs one step per frame (<code>S.surfPerFrame</code>), so expect a few seconds of hitches on the headset when the scene opens.</li>
+</ul>
+
+<h2 id="quest">Quest 2 outlook<small>What these numbers suggest, pending headset measurements</small></h2>
+<ul>
+<li><b>Draw calls are solved:</b> 62–78 per stereo frame at any population.</li>
+<li><b>Texture memory is solved:</b> 53 MB is constant from 1 to 500 trees.</li>
+<li><b>Triangles are the open question:</b> about 1.0–1.1 M per stereo frame at 500 trees in the wooded and elevated views, 0.15–0.3 M at 100. A Quest 2 can handle on the order of a million triangles per frame, but not with much else.</li>
+<li><b>Leaf overdraw is the real risk.</b> On a tiled mobile GPU, cut-out leaf cards are especially costly, and they are about three quarters of the frame here.</li>
+<li><b>Rough expectation:</b> 100–250 trees should be comfortable; 500 will depend on the view.</li>
+<li><b>Suggested headset test:</b> elevated view, step the population with the left stick, read the meter, then turn leaf cards off in the panel before entering VR to see how much of the frame they take.</li>
+</ul>
+
+<h2 id="try">Trying it</h2>
+<ul>
+<li>Scene menu → <b>Battlefield Lab</b>, or open the <b>Battlefield</b> tab and press <b>Open Battlefield Lab</b>. The URL parameter <code>?scene=battlefield</code> also works.</li>
+<li>It opens in material grammar mode with <b>Direct</b> selected. <b>Direct + gravity (recommended)</b> also sets gravity-aligned cells.</li>
+<li>Viewpoints: clearing edge, dirt path, in the woods, elevated overview.</li>
+<li><b>In VR:</b>
+  <ul>
+  <li>Left stick click steps the population (1 → 10 → … → 500 → 1). The number of pulses gives the step: one pulse for 1 tree, seven for 500.</li>
+  <li>Right grip cycles deferred → direct → paged bake as before (the paged bake falls back to deferred in this scene).</li>
+  <li>Left grip shows the frame-rate meter.</li>
+  </ul></li>
+<li>Nothing moves or turns on its own. Locomotion is unchanged and can be switched off as before.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Timings come from SwiftShader only (see the warning above).</li>
+<li><b>No tree-to-tree shadows on trees.</b> Each prototype is baked alone, so its trunk and crown are lit as if it stood alone. The ground does get every tree's shadow, and the deferred mode shades trees in each other's shade.</li>
+<li><b>Fixed sun.</b> Baked light limits the turn to ±29° plus mirroring. Changing the time of day re-bakes everything.</li>
+<li><b>Tier switches can pop</b>, because a tree's silhouette changes when cards are removed. The colours do not change.</li>
+<li>No wind, outlines, grass blades or brush strokes in direct mode, as in Tree Lab direct.</li>
+<li>The map ends at 48 m; beyond it there is only the sky's horizon haze.</li>
+<li>The paged bake mode is not offered in this scene.</li>
+</ul>
+
+<h2 id="next">Possible next step within Phase 1</h2>
+<ul>
+<li>A fourth tier for distant trees: one or two crossed cards per tree, baked from the same prototype in the same atlas. This would cut the far trees' leaf overdraw, the largest remaining cost.</li>
+<li>Not started: it waits for your headset numbers and go-ahead.</li>
+<li>Phases 2–5 (sun and wind, soldiers, fortress, cameras) are not started.</li>
+</ul>
+<footer>Pixtura · Battlefield Lab Phase 1 · measured in SwiftShader</footer>
+</main>
+<script>
+(() => {
+  const D = {"pops": [1, 10, 25, 50, 100, 250, 500], "series": {"direct": [86.3, 106.1, 162.3, 216.3, 383.5, 723.6, 1064.3], "conv": [81.1, 103, 151.8, 204.9, 362, 675.6, 976.6], "deferred": [263.5, 296.9, 371.4, 430.3, 619.3, 1033.4, 1433.1]}}, svg = document.getElementById('cs'), tip = document.getElementById('tip'), box = document.getElementById('chart');
+  const C = { direct: ['#338ced', 'Direct'], conv: ['#e76624', 'Conventional'], deferred: ['#00a888', 'Deferred gravity'] };
+  const L = 56, Rt = 640, T = 16, Bm = 264, ymax = 1500, x = (i) => L + i * (Rt - L) / (D.pops.length - 1), y = (v) => Bm - v / ymax * (Bm - T);
+  let h = '';
+  for (let v = 0; v <= ymax; v += 300) h += `<line class="gl" x1="${L}" x2="${Rt}" y1="${y(v)}" y2="${y(v)}"/><text class="yl" x="${L - 8}" y="${y(v) + 3}">${v}</text>`;
+  D.pops.forEach((p, i) => { h += `<text class="bl" x="${x(i)}" y="${Bm + 16}">${p}</text>`; });
+  h += `<text class="bl" x="${(L + Rt) / 2}" y="${Bm + 32}">trees</text>`;
+  for (const [k, [col, name]] of Object.entries(C)) {
+    const s = D.series[k]; h += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${s.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>`;
+    s.forEach((v, i) => { h += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${col}" stroke="#1d1a25" stroke-width="2"/>`; });
+    const last = s[s.length - 1]; h += `<text x="${Rt + 10}" y="${y(last) + (k === 'conv' ? 12 : k === 'direct' ? -4 : 4)}" fill="#ece6da" font-size="12">${name}</text>`;
+  }
+  h += `<line id="xh" class="gl" x1="0" x2="0" y1="${T}" y2="${Bm}" style="display:none;stroke:#a69fb3"/>`;
+  svg.innerHTML = h; box.style.position = 'relative';
+  svg.addEventListener('pointermove', (e) => {
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 760;
+    const i = Math.max(0, Math.min(D.pops.length - 1, Math.round((sx - L) / ((Rt - L) / (D.pops.length - 1)))));
+    const xh = document.getElementById('xh'); xh.style.display = ''; xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i));
+    tip.style.display = 'block'; tip.innerHTML = `<b>${D.pops[i]} trees</b><br>` + Object.entries(C).map(([k, [col, n]]) => `<span style="color:${col}">■</span> ${n}: ${Math.round(D.series[k][i])} ms`).join('<br>');
+    const br = box.getBoundingClientRect(); let tx = e.clientX - br.left + 14; if (tx > br.width - 190) tx -= 210; tip.style.left = tx + 'px'; tip.style.top = (e.clientY - br.top - 10) + 'px';
+  });
+  svg.addEventListener('pointerleave', () => { tip.style.display = 'none'; document.getElementById('xh').style.display = 'none'; });
+})();
+</script>
+</body>
+</html>

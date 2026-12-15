@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Baked surface textures (experiment)</title>
+<meta name="claude:search" content="Experiment for the Pixtura pixel-art renderer: the Tree Lab tree's artistic shading is baked once into surface textures and drawn by a forward shader that reproduces gravity-aligned pixels. Compares cost and quality with the conventional, deferred gravity and cached gravity modes, and isolates the cost of pixel projection.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:100%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:100%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+ul{max-width:72ch}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Baked surface textures: gravity pixels from a forward shader</h1>
+<nav class="scroll"><a href="#what">What it does</a><a href="#cost">Cost</a><a href="#projection">Projection cost</a><a href="#fidelity">Quality</a><a href="#motion">Movement</a><a href="#memory">Memory and bake</a><a href="#verdict">Verdict</a><a href="#try">Headset</a><a href="#limits">Limits</a><a href="cache.html">Shading cache</a><a href="alignment.html">Pixel alignment</a><a href="direct.html">Direct textures (follow-up)</a></nav>
+<div class="hero">
+<img src="baked_cmp.jpg" alt="Four panels: the tree in deferred gravity mode, the same view in baked mode, a difference mask and a hit/miss mask">
+<div class="kpis">
+<div class="kpi"><b>+40 to +95 ms</b><span>cost of gravity pixel projection alone over plain rasterising (far / near view, SwiftShader)</span></div>
+<div class="kpi"><b>180 vs 170 ms</b><span>far view: projection with a single direct texture read compared with conventional rendering at the same rows</span></div>
+<div class="kpi"><b>8.1 %</b><span>pixels that differ from deferred gravity mode (1.9 % fall back to a flat colour)</span></div>
+</div></div>
+</div></header>
+<main class="wrap">
+
+<div class="warn"><b>Measured in SwiftShader, not on a Quest 2.</b> All timings are from a software GPU on a CPU and are only useful for comparing modes with each other. Texture reads and shader loops cost far more there than on the Quest's GPU. The real numbers must come from the in-headset meter.</div>
+
+<h2 id="what">What it does<small>A conventional forward renderer that reads baked art instead of computing it</small></h2>
+<ul>
+<li><b>Bake once.</b> When the mode starts, the Tree Lab scene is rendered from 288 fixed viewpoints around the tree (6 distances × 12 directions × 2 heights × looking in and out). Each view runs the full material grammar and artistic shading once, and writes each art texel's final colour into a surface texture atlas. Lighting is fixed and wind is off.</li>
+<li><b>Surface texture layout.</b> Art texels are grouped into 8×8 pages that sit on the surface. A small table maps each page (surface, detail level, position) to its slot in a 2560×2560 atlas. Leaf cards keep their shared sprite shapes; only the colours are baked.</li>
+<li><b>Draw every frame.</b> The tree and ground are drawn with one forward pass, without the G-buffer. For each fragment the shader:
+<ol>
+<li>finds the gravity-aligned pixel cell's direction from the head (the same cell grid as gravity mode);</li>
+<li>intersects that direction with the fragment's own surface plane, to get the point the cell samples;</li>
+<li>works out which art texel that point falls in;</li>
+<li>reads the baked colour from the atlas, then applies distance haze.</li>
+</ol>
+The sky is baked once into a panorama and read at the cell's direction.</li>
+<li><b>Nothing artistic is calculated per frame.</b> No material evaluation, lighting, palette or brush logic runs in the draw shader. Only geometry, the cell projection, texel addressing and the texture lookup remain.</li>
+<li>The existing modes are unchanged: their output is identical pixel for pixel (0.0 % difference) to the version before this experiment.</li>
+</ul>
+
+<h2 id="cost">Cost<small>Milliseconds per stereo frame, 900 px wide per eye, 810 rows (lower is better)</small></h2>
+<div class="tw"><table>
+<tr><th>Mode</th><th>Far view</th><th>Near view</th><th>Per-frame artistic shading</th></tr>
+<tr><td>Conventional at 810 rows</td><td>170</td><td>907</td><td>none</td></tr>
+<tr><td>Conventional at native rows</td><td>185</td><td>1043</td><td>none</td></tr>
+<tr><td>Deferred gravity (per-pixel shading)</td><td>460</td><td>1173</td><td>full</td></tr>
+<tr><td>Cached gravity (previous experiment)</td><td>433</td><td>1175</td><td>material gather still runs</td></tr>
+<tr><td>Baked gravity (as shipped, paged lookup)</td><td class="r">570</td><td class="r">2577</td><td>none</td></tr>
+<tr><td>Baked, head-locked cells</td><td>673</td><td>2536</td><td>none</td></tr>
+</table></div>
+<p>As shipped, the baked mode is <b>not</b> faster than the deferred gravity mode in SwiftShader, and the near view is clearly slower. The profile below shows why: almost all of its cost is finding the baked texel in the page table, not the pixel projection and not the art.</p>
+
+<h2 id="projection">Isolating the cost of pixel projection<small>The baked shader cut down step by step (far / near, ms per stereo frame)</small></h2>
+<div class="tw"><table>
+<tr><th>Shader stops after…</th><th>Far</th><th>Near</th><th>Added over previous step</th></tr>
+<tr><td>Rasterise, flat colour from head-locked cells</td><td>83</td><td>194</td><td>floor</td></tr>
+<tr><td>+ gravity cell projection onto the surface plane</td><td>126</td><td>289</td><td class="r">+43 / +95 (the projection itself)</td></tr>
+<tr><td>+ art texel coordinates at the projected point</td><td>153</td><td>438</td><td>+27 / +149</td></tr>
+<tr><td>+ one direct atlas read (leaf shape included)</td><td class="g">180</td><td class="g">641</td><td>+27 / +203</td></tr>
+<tr><td>Same as above, head-locked cells</td><td>141</td><td>509</td><td>compare: −39 / −132</td></tr>
+<tr><td>+ hashed page lookup (one pass, no retry)</td><td>301</td><td>1269</td><td>+121 / +628</td></tr>
+<tr><td>Full shader (retries, neighbour borrow, fallback)</td><td>570</td><td>2577</td><td>+269 / +1308</td></tr>
+</table></div>
+<ul>
+<li><b>Pixel projection costs about 40 ms far and 95 ms near</b> over a plain raster pass, around +50 % of that floor. Head-locked against gravity cells at the same stage of the shader gives a similar gap (39 / 132 ms).</li>
+<li>With a <b>single direct texture read</b>, baked gravity pixels cost about the same as conventional rendering far away (180 vs 170 ms) and less near (641 vs 907 ms).</li>
+<li>What makes the shipped mode slow is the <b>hash lookup</b>: up to 8 table probes per page, plus retries at a coarser or finer level when a texel was never baked. In this experiment the art itself is free.</li>
+</ul>
+
+<h2 id="fidelity">Quality<small>Far view, 600 rows, wind off, compared with deferred gravity mode</small></h2>
+<figure><img src="baked_cmp.jpg" alt="Deferred gravity, baked gravity, difference mask and hit/miss mask of the tree"><figcaption>Top: deferred gravity (left) and baked (right). Bottom left: pixels that differ, in red. Bottom right: baked texels found (green) and missing (red). The misses sit inside the shaded canopy, where few bake views can see.</figcaption></figure>
+<ul>
+<li>8.1 % of pixels differ. The overall look (palette, leaf clusters, bark, cast shadow, clouds) is kept.</li>
+<li>Missing by design: outlines and the per-frame grass blades. The sky dither phase also differs slightly.</li>
+<li>Rim light and other view-dependent foliage terms are frozen at the bake views.</li>
+<li>1.9 % of pixels have no baked texel and use a flat palette colour. These are mostly deep inside the canopy.</li>
+</ul>
+
+<h2 id="motion">Movement and stereo<small>% of pixels stable between the two eyes and under small head movements (higher is better)</small></h2>
+<div class="tw"><table>
+<tr><th>Mode (600 rows unless noted)</th><th>Stereo</th><th>Roll</th><th>Yaw</th><th>Strafe</th><th>Dolly</th></tr>
+<tr><td>Head-locked (270 rows)</td><td>97.2</td><td>92.3</td><td>92.4</td><td>96.0</td><td>96.1</td></tr>
+<tr><td>Deferred gravity</td><td>96.9</td><td>93.9</td><td>94.1</td><td>94.9</td><td>94.9</td></tr>
+<tr><td>Baked gravity</td><td class="g">98.9</td><td class="g">97.5</td><td class="g">97.6</td><td>96.6</td><td>96.6</td></tr>
+<tr><td>Baked gravity, silhouette from projected point</td><td>98.5</td><td>97.2</td><td>97.4</td><td>95.1</td><td>95.8</td></tr>
+</table></div>
+<p>Baked colours are pinned to the surface, so the image is steadier than deferred gravity mode in both stereo and head movement.</p>
+
+<h2 id="memory">Memory and bake time</h2>
+<ul>
+<li>Atlas 2560×2560 RGBA8: 26 MB. Page table 320×320: 0.8 MB. Sky panorama 2048×1024: 8 MB. About 46 MB in total, which suits a single tree but not a large scene.</li>
+<li>About 44,000 pages are used out of 102,400 slots.</li>
+<li>The bake runs in the background at 4 views per frame. In SwiftShader the 288 views take 70–90 s; on a GPU this should be a few seconds. Until it finishes, missing texels show the flat fallback colour.</li>
+</ul>
+
+<h2 id="verdict">Verdict</h2>
+<ul>
+<li><b>Projecting gravity-aligned pixels is affordable.</b> On its own it adds about half a raster pass, and with a direct texture read the whole mode lands at conventional cost.</li>
+<li><b>Baking the art works.</b> It removes all per-frame artistic shading and gives steadier stereo and motion than the deferred modes, at 8 % pixel difference.</li>
+<li><b>The weak point is addressing.</b> A hash table discovered at bake time is the expensive part. The next step is to give each surface (branch segment, leaf card, ground tile) its own fixed region of the atlas, chosen when the mesh is built. Each texel can then be found with one read, as in the 180 / 641 ms probe.</li>
+</ul>
+
+<h2 id="try">Trying it in the headset</h2>
+<ul>
+<li>Open Tree Lab and choose <b>Material grammar</b>, then <b>Baked</b> next to Deferred G-buffer and Forward, or press the <b>right grip</b> in VR to switch between baked and deferred. A short pulse confirms the change.</li>
+<li>Wait for the HUD to stop showing "baking i/n" (desktop) before measuring.</li>
+<li><b>Left grip</b> shows the frame-rate meter. A magenta square means baked mode is active.</li>
+<li>Compare the meter with conventional mode and with the cache (left stick click) at the same spot.</li>
+<li>Debug view 15 (desktop) shows baked hits in green and misses in red.</li>
+<li>Nothing moves on its own. Locomotion stays under your control as before.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>All timings come from SwiftShader. Quest 2 numbers must come from the headset meter.</li>
+<li>Tree Lab only. Fixed lighting and no wind: changing either restarts the bake.</li>
+<li>No outlines or grass blades. View-dependent terms are frozen.</li>
+<li>The atlas size is fixed and nothing is evicted.</li>
+</ul>
+</main>
+</body></html>

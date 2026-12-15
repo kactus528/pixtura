@@ -1,0 +1,362 @@
+[
+ {
+  "proto": 0,
+  "cards": 2146,
+  "tufts": 128,
+  "crownPx": 23559,
+  "frag": 8.75,
+  "pass": 3.25,
+  "k": {
+   "0": {
+    "dropCards": 0,
+    "frag": 8.75,
+    "fragEarlyZ": 8.75,
+    "passEarlyZ": 3.25,
+    "holesFilledPct": 0,
+    "firstLeafChangedPct": 0,
+    "shellLayers": 0,
+    "depthErrCm": 0
+   },
+   "0.3": {
+    "dropCards": 7,
+    "frag": 8.13,
+    "fragEarlyZ": 5.92,
+    "passEarlyZ": 2.21,
+    "holesFilledPct": 3.1,
+    "firstLeafChangedPct": 12.6,
+    "shellLayers": 0.62,
+    "depthErrCm": 9.6
+   },
+   "0.4": {
+    "dropCards": 16,
+    "frag": 7.33,
+    "fragEarlyZ": 4.65,
+    "passEarlyZ": 1.74,
+    "holesFilledPct": 4.8,
+    "firstLeafChangedPct": 21.9,
+    "shellLayers": 1.12,
+    "depthErrCm": 16.3
+   },
+   "0.5": {
+    "dropCards": 28,
+    "frag": 6.28,
+    "fragEarlyZ": 3.65,
+    "passEarlyZ": 1.36,
+    "holesFilledPct": 6.6,
+    "firstLeafChangedPct": 31.1,
+    "shellLayers": 1.72,
+    "depthErrCm": 23.5
+   },
+   "0.6": {
+    "dropCards": 41,
+    "frag": 5.15,
+    "fragEarlyZ": 2.76,
+    "passEarlyZ": 1.03,
+    "holesFilledPct": 8.2,
+    "firstLeafChangedPct": 41.9,
+    "shellLayers": 2.48,
+    "depthErrCm": 32.4
+   }
+  }
+ },
+ {
+  "proto": 1,
+  "cards": 2850,
+  "tufts": 170,
+  "crownPx": 26740,
+  "frag": 9.84,
+  "pass": 3.65,
+  "k": {
+   "0": {
+    "dropCards": 0,
+    "frag": 9.84,
+    "fragEarlyZ": 9.84,
+    "passEarlyZ": 3.65,
+    "holesFilledPct": 0,
+    "firstLeafChangedPct": 0,
+    "shellLayers": 0,
+    "depthErrCm": 0
+   },
+   "0.3": {
+    "dropCards": 8,
+    "frag": 9.08,
+    "fragEarlyZ": 6.3,
+    "passEarlyZ": 2.34,
+    "holesFilledPct": 1.8,
+    "firstLeafChangedPct": 12.2,
+    "shellLayers": 0.7,
+    "depthErrCm": 8.4
+   },
+   "0.4": {
+    "dropCards": 18,
+    "frag": 8.12,
+    "fragEarlyZ": 4.94,
+    "passEarlyZ": 1.84,
+    "holesFilledPct": 3.1,
+    "firstLeafChangedPct": 20.4,
+    "shellLayers": 1.25,
+    "depthErrCm": 13.8
+   },
+   "0.5": {
+    "dropCards": 29,
+    "frag": 6.96,
+    "fragEarlyZ": 3.82,
+    "passEarlyZ": 1.43,
+    "holesFilledPct": 4.3,
+    "firstLeafChangedPct": 29.4,
+    "shellLayers": 1.96,
+    "depthErrCm": 20.8
+   },
+   "0.6": {
+    "dropCards": 43,
+    "frag": 5.55,
+    "fragEarlyZ": 2.89,
+    "passEarlyZ": 1.08,
+    "holesFilledPct": 5.6,
+    "firstLeafChangedPct": 39.7,
+    "shellLayers": 2.82,
+    "depthErrCm": 28.9
+   }
+  }
+ },
+ {
+  "proto": 2,
+  "cards": 1928,
+  "tufts": 148,
+  "crownPx": 30258,
+  "frag": 13.3,
+  "pass": 4.9,
+  "k": {
+   "0": {
+    "dropCards": 0,
+    "frag": 13.3,
+    "fragEarlyZ": 13.3,
+    "passEarlyZ": 4.9,
+    "holesFilledPct": 0,
+    "firstLeafChangedPct": 0,
+    "shellLayers": 0,
+    "depthErrCm": 0
+   },
+   "0.3": {
+    "dropCards": 10,
+    "frag": 11.92,
+    "fragEarlyZ": 7.88,
+    "passEarlyZ": 2.91,
+    "holesFilledPct": 0.5,
+    "firstLeafChangedPct": 9.5,
+    "shellLayers": 1.23,
+    "depthErrCm": 5
+   },
+   "0.4": {
+    "dropCards": 20,
+    "frag": 10.67,
+    "fragEarlyZ": 6.37,
+    "passEarlyZ": 2.35,
+    "holesFilledPct": 0.9,
+    "firstLeafChangedPct": 15.5,
+    "shellLayers": 2.18,
+    "depthErrCm": 7.9
+   },
+   "0.5": {
+    "dropCards": 33,
+    "frag": 8.97,
+    "fragEarlyZ": 5.05,
+    "passEarlyZ": 1.87,
+    "holesFilledPct": 1.3,
+    "firstLeafChangedPct": 22.9,
+    "shellLayers": 3.41,
+    "depthErrCm": 11.2
+   },
+   "0.6": {
+    "dropCards": 46,
+    "frag": 7.19,
+    "fragEarlyZ": 3.85,
+    "passEarlyZ": 1.43,
+    "holesFilledPct": 1.9,
+    "firstLeafChangedPct": 32.1,
+    "shellLayers": 4.9,
+    "depthErrCm": 15.6
+   }
+  }
+ },
+ {
+  "proto": 3,
+  "cards": 1757,
+  "tufts": 123,
+  "crownPx": 26822,
+  "frag": 12.66,
+  "pass": 4.67,
+  "k": {
+   "0": {
+    "dropCards": 0,
+    "frag": 12.66,
+    "fragEarlyZ": 12.66,
+    "passEarlyZ": 4.67,
+    "holesFilledPct": 0,
+    "firstLeafChangedPct": 0,
+    "shellLayers": 0,
+    "depthErrCm": 0
+   },
+   "0.3": {
+    "dropCards": 9,
+    "frag": 11.52,
+    "fragEarlyZ": 7.73,
+    "passEarlyZ": 2.86,
+    "holesFilledPct": 0.7,
+    "firstLeafChangedPct": 11,
+    "shellLayers": 1.07,
+    "depthErrCm": 5.9
+   },
+   "0.4": {
+    "dropCards": 18,
+    "frag": 10.31,
+    "fragEarlyZ": 6.28,
+    "passEarlyZ": 2.33,
+    "holesFilledPct": 1.2,
+    "firstLeafChangedPct": 17.3,
+    "shellLayers": 1.89,
+    "depthErrCm": 9.5
+   },
+   "0.5": {
+    "dropCards": 30,
+    "frag": 8.89,
+    "fragEarlyZ": 5.02,
+    "passEarlyZ": 1.86,
+    "holesFilledPct": 1.8,
+    "firstLeafChangedPct": 24.6,
+    "shellLayers": 2.97,
+    "depthErrCm": 13.9
+   },
+   "0.6": {
+    "dropCards": 45,
+    "frag": 7.04,
+    "fragEarlyZ": 3.8,
+    "passEarlyZ": 1.41,
+    "holesFilledPct": 2.4,
+    "firstLeafChangedPct": 34.1,
+    "shellLayers": 4.26,
+    "depthErrCm": 19.1
+   }
+  }
+ },
+ {
+  "proto": 4,
+  "cards": 654,
+  "tufts": 39,
+  "crownPx": 23706,
+  "frag": 6.97,
+  "pass": 2.58,
+  "k": {
+   "0": {
+    "dropCards": 0,
+    "frag": 6.97,
+    "fragEarlyZ": 6.97,
+    "passEarlyZ": 2.58,
+    "holesFilledPct": 0,
+    "firstLeafChangedPct": 0,
+    "shellLayers": 0,
+    "depthErrCm": 0
+   },
+   "0.3": {
+    "dropCards": 8,
+    "frag": 6.42,
+    "fragEarlyZ": 4.9,
+    "passEarlyZ": 1.82,
+    "holesFilledPct": 3.7,
+    "firstLeafChangedPct": 13.7,
+    "shellLayers": 0.5,
+    "depthErrCm": 8.3
+   },
+   "0.4": {
+    "dropCards": 17,
+    "frag": 5.8,
+    "fragEarlyZ": 3.95,
+    "passEarlyZ": 1.47,
+    "holesFilledPct": 5.9,
+    "firstLeafChangedPct": 22.5,
+    "shellLayers": 0.89,
+    "depthErrCm": 14.2
+   },
+   "0.5": {
+    "dropCards": 28,
+    "frag": 4.97,
+    "fragEarlyZ": 3.11,
+    "passEarlyZ": 1.16,
+    "holesFilledPct": 7.9,
+    "firstLeafChangedPct": 32.4,
+    "shellLayers": 1.39,
+    "depthErrCm": 21.3
+   },
+   "0.6": {
+    "dropCards": 41,
+    "frag": 4.09,
+    "fragEarlyZ": 2.38,
+    "passEarlyZ": 0.88,
+    "holesFilledPct": 10,
+    "firstLeafChangedPct": 42.9,
+    "shellLayers": 1.98,
+    "depthErrCm": 29
+   }
+  }
+ },
+ {
+  "proto": 5,
+  "cards": 1152,
+  "tufts": 51,
+  "crownPx": 21715,
+  "frag": 7.89,
+  "pass": 2.9,
+  "k": {
+   "0": {
+    "dropCards": 0,
+    "frag": 7.89,
+    "fragEarlyZ": 7.89,
+    "passEarlyZ": 2.9,
+    "holesFilledPct": 0,
+    "firstLeafChangedPct": 0,
+    "shellLayers": 0,
+    "depthErrCm": 0
+   },
+   "0.3": {
+    "dropCards": 7,
+    "frag": 7.37,
+    "fragEarlyZ": 5.7,
+    "passEarlyZ": 2.1,
+    "holesFilledPct": 2.9,
+    "firstLeafChangedPct": 11.3,
+    "shellLayers": 0.47,
+    "depthErrCm": 7.5
+   },
+   "0.4": {
+    "dropCards": 15,
+    "frag": 6.76,
+    "fragEarlyZ": 4.6,
+    "passEarlyZ": 1.7,
+    "holesFilledPct": 4.7,
+    "firstLeafChangedPct": 19.9,
+    "shellLayers": 0.86,
+    "depthErrCm": 13.3
+   },
+   "0.5": {
+    "dropCards": 26,
+    "frag": 5.9,
+    "fragEarlyZ": 3.66,
+    "passEarlyZ": 1.35,
+    "holesFilledPct": 6.5,
+    "firstLeafChangedPct": 28.9,
+    "shellLayers": 1.31,
+    "depthErrCm": 19.8
+   },
+   "0.6": {
+    "dropCards": 36,
+    "frag": 5.04,
+    "fragEarlyZ": 2.87,
+    "passEarlyZ": 1.06,
+    "holesFilledPct": 8.6,
+    "firstLeafChangedPct": 38.4,
+    "shellLayers": 1.91,
+    "depthErrCm": 27.2
+   }
+  }
+ }
+]

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Space Warp prototype and headset profiling</title>
+<meta name="claude:search" content="Pixtura Forest Walk: optional WebXR Application Space Warp prototype (motion vectors and depth, Quest Browser flag, runtime detection), offline emulation of Space Warp artifacts on the pixel grid, multiview for the whole frame, Quest test 6 with per-pass GPU profile, sustained thermal test, OVR Metrics Tool and ovrgpuprofiler instructions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}ul,ol{max-width:78ch}li{margin:5px 0}.tag{display:inline-block;font:600 12px Inter;padding:1px 7px;border-radius:9px;margin-right:6px}.m{background:#3a3546}.e{background:#5a4318}code{background:#262230;padding:1px 5px;border-radius:4px;font-size:14px}pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:13px;max-width:90ch}</style>
+</head><body>
+<header><div class="wrap">
+<h1>Forest Walk · Space Warp prototype and headset profiling</h1>
+<p class="lede">Space Warp is now built in as an option you can switch on and off, and the existing rendering path is unchanged. There are two new headset tests: one profiles every pass, the other runs for eight minutes to show throttling. Multiview now covers the whole frame. Every result on this page comes from SwiftShader or offline emulation. None of it is a Quest measurement: the headset tests are what produce those.</p>
+<div class="kpis two" style="padding-bottom:28px">
+<div class="kpi"><b>0 bytes</b><span>colour change when the motion-vector pass is on (measured: the image with it on equals the image with it off)</span></div>
+<div class="kpi"><b>0.6 %</b><span>median error of the motion vectors against exact camera reprojection under head rotation; 100 % of pixels covered, sky included (measured, SwiftShader)</span></div>
+<div class="kpi"><b>5 % vs 9 %</b><span>pixels wrong in the in-between frame while walking: emulated Space Warp vs a repeated frame. But the warp bends the art-cell grid (emulation, not Meta's algorithm)</span></div>
+<div class="kpi"><b>≤ 0.0006 %</b><span>pixels that differ when the whole frame is drawn with multiview, both eyes in one pass (measured)</span></div>
+</div></div></header>
+<main class="wrap">
+<nav class="scroll"><a href="#support">Quest 2 support</a><a href="#how">How it works</a><a href="#eval">Artifact evaluation</a><a href="#test">Headset tests</a><a href="#tools">Profiling tools</a><a href="#intrinsic">Intrinsic workload</a></nav>
+
+<h2 id="support">Does Quest 2 support it?<small>Unconfirmed. The app checks when it starts and reports what it finds.</small></h2>
+<ul>
+<li>Quest Browser exposes Application Space Warp to WebXR as an <b>experimental</b> feature (Meta's documentation; Quest Browser 24.2 or later). You have to enable it in <code>chrome://flags</code>: search "WebXR Space Warp" and set it to Enabled, then restart the browser.</li>
+<li>Meta's pages don't say whether the browser offers it on Quest 2. Native Space Warp does run on Quest 2. So the app doesn't assume either way: tick <b>Space Warp</b> beside Enter VR, and the session asks for <code>layers</code> and <code>space-warp</code> as optional features.</li>
+<li>Space Warp is used only if every check passes:
+<ul>
+<li>the browser grants the feature;</li>
+<li><code>XRWebGLBinding</code> exists;</li>
+<li>OVR_multiview2 is available;</li>
+<li>half-float render targets are supported;</li>
+<li>a texture-array projection layer can be created.</li>
+</ul>
+If any check fails, VR starts on the usual <code>XRWebGLLayer</code> path, unchanged, and the overlay names the reason (for example "browser did not grant space-warp").</li>
+<li>Untick the box and nothing new runs: same session request, same layer, same shaders.</li>
+</ul>
+
+<h2 id="how">How it works<small>One extra pass of draws for both eyes, after the frame</small></h2>
+<ul>
+<li><b>Motion vectors and depth.</b> One multiview pass draws both eyes into the two textures the browser provides each frame: an RGBA16F motion-vector texture and a depth texture.
+<ul>
+<li>Each vector is the current position minus the previous one, both in normalised device coordinates, as the WebXR Layers draft and Meta's sample specify.</li>
+<li>The pass uses the visibility pass's cut-outs, so its depth matches the leaves actually drawn, not their cards.</li>
+<li>No colour shading runs in this pass.</li>
+</ul></li>
+<li><b>Previous positions.</b> For every surface, the previous frame's view-projection matrix for each eye. For understory plants, the wind sway is evaluated again at the previous time, so swaying plants carry their own motion. Trees and ground are static.</li>
+<li><b>Sky.</b> Where nothing was drawn, a full-screen triangle writes the motion of the far plane, so the background moves correctly when you turn your head.</li>
+<li><b>Locomotion.</b> The thumbstick and snap turns move the world, not the head, so each frame the app reports that change to the compositor as the layer's <code>deltaPose</code>. The sign convention can only be checked on the headset. If walking with Space Warp on shows a doubled or swimming image, open the page with <code>?swdelta=inv</code> (flips the sign) or <code>?swdelta=off</code> (sends nothing).</li>
+<li><b>In VR.</b> The right trigger switches the motion vectors on (2 pulses) or off (1 pulse). With them off, the browser treats each frame as Space Warp off. That gives a direct A/B in the same session.</li>
+</ul>
+
+<h2 id="eval">Artifact evaluation<small>Emulated offline: Meta's synthesis algorithm is not public</small></h2>
+<p><span class="tag e">emulation</span>The app renders at 36 Hz. I predicted the in-between 72 Hz frame by pushing the latest frame's pixels half a frame along its motion vectors. Vectors are at half resolution, as a projection layer provides them. Where two pixels land in the same place, the faster-moving one (the nearer one) wins, and empty pixels count as disocclusion holes. Each prediction is compared with a true render at that moment, and with simply repeating the last frame. It shows the kind of artifact to expect, not exactly what the headset will show.</p>
+<figure><img src="sw_emu.jpg" alt="Four scenarios, each as the true frame, emulated Space Warp frame and repeated frame"><figcaption>Left eye crops, magnified 2× (nearest neighbour). Walking: the trunk's art cells come out wavy and sheared in the warped frame. Head turn: cell edges break up along the trunk. Standing still with wind: all three look the same.</figcaption></figure>
+<div class="tw"><table><tr><th>Scenario</th><th>Pixels wrong: emulated SW (left / right eye)</th><th>Pixels wrong: repeated frame</th><th>Disocclusion holes</th><th>Art-cell edges in the right place: SW · repeat</th></tr>
+<tr><td>Walking 1.4 m/s, trail</td><td>5.0 / 5.1 %</td><td>9.2 / 9.2 %</td><td>2.5 %</td><td>38 % · 45 %</td></tr>
+<tr><td>Head turn 60°/s, dense</td><td>8.3 / 8.3 %</td><td>31.9 / 32.1 %*</td><td>2.9 %</td><td>27 % · 17 %</td></tr>
+<tr><td>Slow walk through foliage + wind</td><td>5.4 / 5.4 %</td><td>8.6 / 8.5 %</td><td>2.1 %</td><td>44 % · 54 %</td></tr>
+<tr><td>Standing still, wind</td><td>0.6 / 0.6 %</td><td>0.5 / 0.5 %</td><td>0.1 %</td><td>96 % · 97 %</td></tr></table></div>
+<p style="color:var(--mute);font-size:14px">"Wrong" means any colour channel differs by more than 24 from the true frame. "Edges in the right place" is the share of the true frame's cell edges that appear at the same pixel. *For head turns, the headset's ordinary timewarp already corrects rotation, so a repeated frame is a pessimistic baseline there.</p>
+<ul>
+<li><b>Gravity-aligned pixel grid.</b> This is the main risk. Every true frame snaps surfaces onto whole art cells. The warp moves each pixel by its own fractional vector, so the in-between frame carries cells that are bent, sheared and partly shifted. With every other frame synthesised, cell edges could shimmer at 36 Hz while you move. The warp gets more pixels right than a repeated frame, but leaves fewer cell edges where they belong while walking (38 % against 45 %). On the headset, judge this first, walking past a trunk.</li>
+<li><b>Foliage and disocclusion.</b> 2–3 % of pixels are uncovered between frames, mostly along leaf and trunk silhouettes against the sky and distant trees. The leaves' hard cut-out edges are the worst case for filling those holes. In the wind, plants carry correct vectors (10 % of pixels move when standing still), and the result is nearly perfect.</li>
+<li><b>Stereo and depth.</b> The errors are the same in both eyes to within 0.1 percentage points, so the emulation shows no bias between eyes. The depth the compositor receives is the real cut-out depth for each eye. Whether its own per-eye fill stays consistent has to be judged in the headset.</li>
+<li><b>Head rotation and walking.</b> Rotation vectors are exact to within 0.6 % (median). Walking depends on <code>deltaPose</code> being right (see above).</li>
+<li><b>Moving characters, particles, animated water.</b> The Forest Walk has none, so none could be measured. The shaders can carry the motion of one moving tree (<code>uMoverNow</code> / <code>uMoverPrev</code>), but nothing moves a tree yet. Two constraints matter for later: Space Warp can't represent translucency, so particles or water drawn with blending would smear. And every animated surface must write its own previous position, as the understory now does.</li>
+<li><b>Sustained performance and throttling.</b> Only the headset can answer this. The sustained test below records it.</li>
+</ul>
+
+<h2 id="test">Headset tests<small>Results appear in the headset and on the page, with a Copy button</small></h2>
+<p><b>Quest performance test (test 6, about 2.5 min).</b> Three spots, nine settings each. Each cell is render time with the GPU waited for (median) and frame interval:</p>
+<ul>
+<li>current build;</li>
+<li>current, per pass;</li>
+<li>current with multiview for the whole frame;</li>
+<li>multiview, per pass;</li>
+<li>per-cell, per pass;</li>
+<li>current + Space Warp vectors;</li>
+<li>per-cell + Space Warp vectors;</li>
+<li>current + Space Warp, per pass;</li>
+<li>current repeated.</li>
+</ul>
+<p>In the "per pass" steps the GPU is waited for after every pass and every subsystem: ground, bark, understory, leaves, impostors, sky, present, and per-cell visibility and shading. That gives the time of each pass on the Quest itself. Each wait splits the tiled GPU's render passes, so the sum runs higher than the unprofiled frame. Tick Space Warp before starting so the Space Warp steps can run; otherwise they show n/a. With Space Warp engaged, the frame interval should read about 27.8 ms (36 Hz rendered, 72 Hz shown).</p>
+<p><b>Sustained test (8 min).</b> One spot (dense), with eight one-minute blocks alternating vectors off and on. Render time and frame interval are recorded every 10 seconds. If render time rises at the same spot with the same settings, the clocks are dropping (throttling). Run OVR Metrics Tool at the same time to see the GPU level, clock and temperature beside it.</p>
+
+<h2 id="tools">Profiling tools on the headset<small>Measurements from the device itself</small></h2>
+<p><b>OVR Metrics Tool</b> (Meta Horizon Store, free; no PC needed):</p>
+<ol><li>Install it, open it, and turn on <b>Enable Persistent Overlay</b>. Choose the <b>Advanced</b> preset, or add these stats:
+<ul>
+<li>GPU level, GPU frequency (MHz), GPU utilisation (%);</li>
+<li>app GPU time (µs);</li>
+<li>Space Warped frames per second;</li>
+<li>stale frames;</li>
+<li>battery temperature.</li>
+</ul></li>
+<li>Turn on <b>Record all captured metrics to CSV files</b>. Files are written to <code>/sdcard/Android/data/com.oculus.ovrmonitormetricsservice/files/CapturedMetrics/</code>.</li>
+<li>Run the sustained test with the overlay visible, then send the CSV and a video. Space Warped frames per second shows directly whether Space Warp actually engaged.</li></ol>
+<p><b>ovrgpuprofiler</b> (needs a PC with adb and developer mode). It gives per-render-stage GPU time from the Adreno counters:</p>
+<pre>adb shell ovrgpuprofiler -m              # list the available metrics
+adb shell ovrgpuprofiler -r"4,5"         # read chosen metrics live
+adb shell am force-stop com.oculus.browser
+adb shell ovrgpuprofiler -e              # detailed (trace) mode on; relaunch the browser and the page
+adb shell ovrgpuprofiler -t              # one frame's render stages: binning, render, load/store colour…
+adb shell ovrgpuprofiler -t1 -v          # more detail
+adb shell ovrgpuprofiler -h              # help: lists the switch that turns detailed mode off (or reboot)</pre>
+<p>Detailed mode adds about 10 % overhead. The per-stage split shows how much time goes to tile load/store, which per-pass app timings can't separate.</p>
+
+<h2 id="intrinsic">Intrinsic workload<small>Space Warp is headroom, not the fix</small></h2>
+<ul>
+<li><b>Multiview for the whole frame</b> is now an option (<code>bfOpt.mvDirect</code>, a step in test 6). It uses the current build's shaders with only the view-projection and eye position made per-eye. One pass of draws covers both eyes, the sky is drawn last in each layer, and each layer is then copied into its half of the frame. The images match the per-eye path (at most 0.0006 % of pixels differ). In test 5, multiview saved 4–16 ms on the visibility pass alone. Test 6 measures it on the full frame.</li>
+<li><b>Per-art-cell shading</b>: the per-pass profile now separates its visibility and shading subsystems (<code>vis:</code> and <code>shade:</code> rows). That shows whether the 62–83 ms shading pass is spent in leaves, bark or ground, and so whether an equal-depth, discard-free shading pass is worth building.</li>
+<li><b>Geometry and redundant fragments</b>: the per-pass rows split ground, bark, understory, leaves and impostors on the Quest itself. Earlier ablations measured leaves as 50–60 % of the frame, but only in software. The headset split decides where the next reduction goes.</li>
+<li>Even at half rate, Space Warp needs the app frame under 27.8 ms. Test 5 measured 108–141 ms for the current build, so Space Warp alone is nowhere near enough. Reducing the workload remains the main task.</li>
+</ul>
+<p style="color:var(--mute);font-size:14px;margin:40px 0">Tools: <code>tools/sw/sw_t.js</code> (vector validation), <code>tools/sw/asw_emu.js</code> (emulation and figure), <code>tools/sw/mvd_t.js</code> (multiview identity), <code>tools/sw/qt6_t.js</code> (simulated headset tests).</p>
+</main></body></html>

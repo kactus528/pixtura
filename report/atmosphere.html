@@ -1,0 +1,193 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Atmospheric sound grammar (experiment)</title><style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left}th{color:var(--mute);font-weight:600}ul{max-width:75ch}li{margin:4px 0}</style>
+<style>
+.clips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:14px}
+.clip{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.clip b{display:block;color:var(--acc)}.clip p{font-size:14px;color:#d8d1c4;margin:4px 0 8px}
+.clip audio{width:100%;margin:6px 0}.clip img{width:100%;border-radius:4px;display:block}
+.clip small{color:var(--mute);font-size:12px}
+pre.log{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px;overflow-x:auto;line-height:1.5}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.flow span{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px}
+.flow i{color:var(--mute);font-style:normal}
+@media(max-width:800px){.clips{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div class="wrap"><h1>Atmospheric sound grammar</h1>
+<p class="lede">A first version of Pixtura's sound, built for the Forest Walk. Nothing is a looping ambience track: every sound has a source in the world, a cause, a place and a consequence. Wind follows the same waves that sway the trees, birds sing by species and hour, your footsteps depend on what you step on, and the creatures hear you. Snap a branch and nearby birds take off and call alarms, the insects near you fall quiet, and a walker far off in the trees may turn toward the noise. Silence then means something.</p>
+<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));display:grid;gap:14px;padding:18px 0 30px">
+<div class="kpi"><b>Off</b><span>by default. When off, no audio context exists and nothing runs. Benchmarks pause it completely.</span></div>
+<div class="kpi"><b>0.03–0.05 ms</b><span>of script per frame on average (desktop Chromium; the Quest is unmeasured)</span></div>
+<div class="kpi"><b>8 voices</b><span>by default (4 to 16 selectable), plus 4 ambience beds. Quieter sounds are virtualised.</span></div>
+<div class="kpi"><b>0 pixels</b><span>changed: the frames are identical with sound on and off. No rendering code was touched.</span></div>
+</div>
+<nav class="scroll"><a href="#listen">Listen</a><a href="#cause">Cause and effect</a><a href="#how">How it works</a><a href="#cost">Cost</a><a href="#iso">Isolation</a><a href="#check">Atmosphere check</a><a href="#try">How to try it</a><a href="#limits">Limits</a><a href="#next">Next</a></nav>
+</div></header>
+<main class="wrap">
+<div class="warn" style="margin-top:28px"><b>Where these numbers come from.</b> Everything below was measured in headless Chromium on a cloud machine, with the audio rendered offline. None of it is a Quest 2 measurement, and the sounds have not been judged by a human ear yet. The Atmosphere check is there to measure the headset.</div>
+
+<h2 id="listen">Listen<small>Six clips rendered by the real engine, with HRTF; use headphones</small></h2>
+<p>Each clip was rendered offline from the actual Forest Walk acoustics with a fixed seed. Under each is its spectrogram (time left to right, pitch bottom to top). All sounds are synthesised in the browser from code; there are no recordings.</p>
+<div class="clips"><div class="clip"><b>Trail walk, 15:30, light wind</b><p>Your steps on the packed trail, then the leaf litter beside it. Birds in the trees around you; wind in the canopy rises and falls as gusts pass.</p><audio controls preload="none" src="atmo/1_trail_walk.mp3"></audio><img src="atmo/1_trail_walk.jpg" alt="Spectrogram of the clip Trail walk, 15:30, light wind" loading="lazy"><small>34 sounds played, 3 virtualised · RMS −32 dBFS</small></div><div class="clip"><b>Dawn chorus, dense woods, 05:50</b><p>Standing still. Warblers, thrushes, wrens and doves answering each other; the canopy closes the space in, so the reverb is darker and wetter.</p><audio controls preload="none" src="atmo/2_dawn_dense.mp3"></audio><img src="atmo/2_dawn_dense.jpg" alt="Spectrogram of the clip Dawn chorus, dense woods, 05:50" loading="lazy"><small>103 sounds played · RMS −27 dBFS</small></div><div class="clip"><b>Night in the glade, 23:00</b><p>No birdsong. Crickets on every side, their chirp rate set by the modelled temperature; an owl. The open glade gives a drier, brighter space.</p><audio controls preload="none" src="atmo/3_night_glade.mp3"></audio><img src="atmo/3_night_glade.jpg" alt="Spectrogram of the clip Night in the glade, 23:00" loading="lazy"><small>210 cricket and owl sounds, 109 of them virtualised (too quiet to need a voice)</small></div><div class="clip"><b>A branch snaps, 09:30, the walker 35 m away</b><p>At 10 s a branch breaks under you. Birds nearby take off and call alarms, the insects near you stop, the forest goes quiet, the walker's groans come closer. Over about 25 s the birds settle and the forest comes back.</p><audio controls preload="none" src="atmo/4_snap_walker.mp3"></audio><img src="atmo/4_snap_walker.jpg" alt="Spectrogram of the clip A branch snaps, 09:30, the walker 35 m away" loading="lazy"><small>Life around you 100 % → 5 % → 83 % · RMS −39 dBFS (most of it is the silence)</small></div><div class="clip"><b>Wind rising to a gale, then rain</b><p>The wind roar and leaf rustle build, trunks begin to creak, then rain arrives on the leaves and the ground and drips keep falling after it eases.</p><audio controls preload="none" src="atmo/5_gale_rain.mp3"></audio><img src="atmo/5_gale_rain.jpg" alt="Spectrogram of the clip Wind rising to a gale, then rain" loading="lazy"><small>Rain is sound only: nothing changes on screen</small></div><div class="clip"><b>From dense woods out into the glade</b><p>As you walk out of the trees the space opens: the reverb gets drier and brighter, the birds you leave behind are muffled by foliage, the wind is heard more from the open side.</p><audio controls preload="none" src="atmo/6_dense_to_glade.mp3"></audio><img src="atmo/6_dense_to_glade.jpg" alt="Spectrogram of the clip From dense woods out into the glade" loading="lazy"><small>Reverb send 0.28 in the woods → 0.20 in the glade</small></div></div>
+
+<h2 id="cause">Cause and effect<small>One branch snap, followed through the forest</small></h2>
+<div class="flow"><span>A branch snaps underfoot (76 dB)</span><i>→</i><span>birds within earshot are startled, take off, call alarms</span><i>→</i><span>alarms spread to other birds, damped</span><i>→</i><span>insects within 9 m stop</span><i>→</i><span>the walker hears the snap, then the alarms, and moves</span><i>→</i><span>quiet, then a gradual return</span></div>
+<p>Nothing is scripted. Each creature hears an event only if it reaches it loud enough, after the sound's travel time plus a reaction time, through the foliage and terrain between them. What it does next is itself a sound that others may hear. Every event in the log carries the id of the event that caused it. This is the cause-and-effect step of the check, in the dense woods with the walker on:</p>
+<pre class="log">  0.0 s  you snap a branch (76 dB)
+  0.4 s  jay 39 startled (52 dB at 13 m): flies off
+  0.4 s  thrush 21 startled (53 dB at 13 m): flies off
+  0.5 s  woodpecker 37 startled (54 dB at 11 m): flies off
+  0.7 s  walker hears the snap (42 dB at 35 m): starts toward it
+  0.7 s  jay 39 alarm call
+  0.9 s  warbler 11, woodpecker 37, warbler 13 alarm calls
+  1.7 s  walker hears the alarm (53 dB at 12 m): turns toward it
+  6.0 s  wren 24 startled (52 dB at 6 m): flies off
+ 19.9 s  dove 33 calm again … and the others over the next 13 s
+
+reactions: 16 birds alerted, 3 fled, the walker, 4 insect patches silenced
+life around you (% of what the hour should bring), per second from the snap:
+  97 54 31 31 31 … 32 36 41 47 54 64 76 83 88
+walker distance (m): 35 → 30 at its closest, then it follows the alarms away to 48</pre>
+<p>The walker followed the snap first, then turned toward louder bird alarms nearer to it. That is the intended behaviour: it chases whatever is loudest, with a memory that fades at 1.5 dB per second, and ignores everyday sounds (song, calls, drumming, creaks). It is an invisible placeholder with a groan and footsteps; there is no creature geometry.</p>
+
+<h2 id="how">How it works</h2>
+<div class="keys">
+<div><b>Prebaked acoustics</b>A 48×48 grid of 2 m cells is baked from the forest's own ecology data in about 80 ms: canopy, foliage density, ground cover, trail wear, zone (clearing, trail, forest, dense), moisture, and per-cell habitat for crickets and grasshoppers. Sound between two points walks this grid every 1.5 m once per sound, adding foliage loss and a terrain-blocking loss and choosing a low-pass cutoff. No raycasting.</div>
+<div><b>Wind tied to the picture</b>The wind roar and leaf rustle follow the same sine waves the shaders use to sway the trees and understory, plus slow gusts that travel downwind across the map. Creaks come from trees near you when the wind is strong.</div>
+<div><b>Ecosystem</b>About 45 birds of seven species (warbler, thrush, wren, dove, woodpecker, jay as sentinel, owl), each with activity curves by hour: a dawn chorus, a midday lull, a dusk revival, an owl at night. Crickets chirp at a rate set by temperature (Dolbear's law), grasshoppers in the warm open by day. Events are kept in a time-wheel, so only creatures with something due do any work.</div>
+<div><b>Player</b>Footsteps by surface (litter, dirt, moss, grass, needles) and pace, brush when you walk through understory, breath that grows with exertion, cloth. These are sounds the creatures hear like any other.</div>
+<div><b>Audio graph</b>A pool of HRTF-panned voices (source → gain → low-pass → panner → category bus) with distance roll-off. Quiet sounds are virtualised when they fall below the wind masking; when the pool is full the least important voice is stolen. Ambience comes from four world-anchored beds 12 m north, east, south and west of you, so they turn with your head. One convolution reverb, its wetness and brightness set by the cell you stand in.</div>
+<div><b>Update rates</b>The listener's position every frame; your footsteps, the ecosystem's due events and moving sounds at 20 Hz; wind, beds, insects and zone at 5 Hz. No source is updated every frame.</div>
+<div><b>Synthesis</b>About 112 sound variants are synthesised from seeded noise and oscillators in a Web Worker on first enable: about 0.75 s, 26 MB of buffers. Each is normalised so levels are written in dB SPL at 1 m.</div>
+<div><b>Off means off</b>The AudioContext is created only when you turn sound on (inside the click, as browsers require) and closed when you turn it off; the ecosystem is discarded with it. During any benchmark or the Fix, Visibility and Impostor checks the context is suspended and no sound code runs.</div>
+</div>
+
+<h2 id="cost">Cost<small>Desktop Chromium, not the headset</small></h2>
+<div class="tw"><table>
+<tr><th>Measure</th><th>Result</th></tr>
+<tr><td>Sound script per frame, mean</td><td>0.03–0.05 ms</td></tr>
+<tr><td>20 Hz update, 95th percentile</td><td>0.1–0.3 ms</td></tr>
+<tr><td>5 Hz update, 95th percentile / longest</td><td>0.3 ms / 2 ms</td></tr>
+<tr><td>Render work with sound off / on / under stress (16 voices, rain, walker, dawn, strong wind, a flood of test calls)</td><td>8.5 / 8.5 / 8.5 ms median, all three places</td></tr>
+<tr><td>Audio graph, offline render time per second of audio</td><td>29 ms idle graph · 81–132 ms with 8–16 voices</td></tr>
+<tr><td>Synthesis on first enable (worker) / acoustic bake</td><td>0.75 s / 76–85 ms</td></tr>
+<tr><td>Buffer memory</td><td>26 MB</td></tr>
+</table></div>
+<p>Audio runs on its own thread, so its cost does not show in frame time directly; on the Quest it competes for the CPU. The offline render figure is the one to watch: 132 ms per audio second is 13 % of one desktop core with 16 voices. The Quest 2's cores are slower, which is why 8 voices is the default. The check reports the browser's render capacity where the browser offers it, plus any audio clock drift.</p>
+
+<h2 id="iso">Isolation from the existing tests</h2>
+<ul>
+<li><b>Same frames.</b> The trail, dense and glade views render pixel-identical frames with sound on and off.</li>
+<li><b>Benchmarks pause it.</b> In a test that started a benchmark with sound on, the audio context was suspended and the sound tick ran 0 times until the benchmark ended, then resumed.</li>
+<li><b>Only one existing source file changed.</b> <code>main.js</code> gained the hooks (import, a per-frame call that returns at once when sound is off, the Sound tab and the check button). <code>questtest.js</code>, which holds the Fix, Visibility and Impostor checks, and all renderers and shaders are byte-identical to before.</li>
+<li><b>In VR</b> the right trigger's Space Warp toggle is left alone, except during the Atmosphere check, which uses the trigger to point.</li>
+</ul>
+
+<h2 id="check">The Atmosphere check<small>A separate button, about 5 minutes in the headset</small></h2>
+<p>It turns sound on (and off again at the end if it was off), teleports between places, and reports to the page and the results store like the other checks. 28 steps:</p>
+<ol>
+<li><b>Cost:</b> trail, dense woods and glade, each with sound off, on, and under stress. Frame timing, sound script time, voices, virtualised sounds, audio clock drift.</li>
+<li><b>Direction:</b> in the glade with other birds and insects off, a single bird calls every 2.2 s from eight directions (including behind you, above and below). Point at it with the right controller and pull the trigger. It records your error and any front/back confusion. <i>You need to take part in this step.</i></li>
+<li><b>Places:</b> dense, trail, glade: zone, running beds, life, wind masking, reverb.</li>
+<li><b>Time of day:</b> dawn, midday, dusk and night as sound-only overrides (the picture does not change): songs per minute, crickets, grasshoppers.</li>
+<li><b>Wind and rain:</b> calm to gale, then rain arriving and stopping.</li>
+<li><b>Cause and effect:</b> the snap above, with the walker, 45 s.</li>
+</ol>
+<p>In the simulated run every step completed and all settings were restored. The direction step was answered by a simulated pointer, so its 9.7° is not a real result.</p>
+
+<h2 id="try">How to try it</h2>
+<ul>
+<li>Open the Forest Walk. In the panel, the new <b>Sound</b> tab has the switch (off by default), volume for environment, creatures and player, rain, toggles for birds, insects, wind, steps, reverb and the walker, the voice count, <b>Snap a branch underfoot</b> and <b>Reset the creatures</b>.</li>
+<li>The tab's map shows birds by species (hollow when alert), insects, the walker and its track, the sounds playing, and rings for events. Below it, “What happened” lists each cause and its effects.</li>
+<li>In the headset: turn sound on in the panel first, then enter VR; or press <b>Atmosphere check (5 min)</b>. Use headphones or the Quest's speakers.</li>
+<li>Sound exists only in the Forest Walk; switching scenes turns it off.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Nothing here was measured on a Quest 2, and the synthesised sounds have not been listened to by a person. Some will need tuning by ear.</li>
+<li>Front and back are told apart only by the HRTF's spectral cues and by turning your head. In the offline test the left/right cues were right (13 dB and 0.73 ms at 90°), but front and back produce the same interaural cues, as they do in reality.</li>
+<li>The Forest Walk has no water, so there are no water sounds yet; the bake has room for them. Cave and structure zones, with their own reverbs, are reserved but unused.</li>
+<li>Rain is sound only; the picture shows no rain. The visible sway has no long gusts, while the sound does.</li>
+<li>In short time-of-day sweeps, dusk came out a little quieter than midday because of scheduling carried over from the previous hour.</li>
+</ul>
+
+<h2 id="next">Next</h2>
+<ul>
+<li>Run the Atmosphere check on the Quest next to the Fix, Visibility and Impostor checks. If the audio thread costs frames, lower the default to 4–6 voices or drop the reverb on the Quest.</li>
+<li>Tune the levels and timbres by ear, especially footsteps, the walker and the alarm calls.</li>
+<li>Give the walker a body once creature geometry exists; the behaviour already supplies its position and intent.</li>
+<li>Add water and structure acoustics where the scenes have them.</li>
+</ul>
+<footer>Pixtura · Dragon Mystic Tactics · atmospheric sound experiment. <a href="../index.html">Open the renderer</a> · <a href="impostors.html">Tree impostors</a></footer>
+</main></body></html>

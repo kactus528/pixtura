@@ -1,0 +1,454 @@
+{
+ "trail": {
+  "all": {
+   "treesDrawn": 125,
+   "treesHidden": 70,
+   "treesOneEyeOnly": 2,
+   "treeTris": 896364,
+   "hiddenTreeTris": 173640,
+   "leafTris": 552460,
+   "hiddenLeafTris": 158596,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 250,
+     "tris": 343904,
+     "visDraws": 98,
+     "visTris": 188914
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 3732,
+     "visDraws": 4,
+     "visTris": 3132
+    },
+    "leaves": {
+     "draws": 74,
+     "tris": 552460,
+     "visDraws": 44,
+     "visTris": 393864
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  },
+  "terrain+trunks": {
+   "treesDrawn": 125,
+   "treesHidden": 27,
+   "treesOneEyeOnly": 1,
+   "treeTris": 896364,
+   "hiddenTreeTris": 77544,
+   "leafTris": 552460,
+   "hiddenLeafTris": 28932,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 250,
+     "tris": 343904,
+     "visDraws": 183,
+     "visTris": 275304
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 3732,
+     "visDraws": 4,
+     "visTris": 3132
+    },
+    "leaves": {
+     "draws": 74,
+     "tris": 552460,
+     "visDraws": 70,
+     "visTris": 523528
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  },
+  "terrain": {
+   "treesDrawn": 125,
+   "treesHidden": 10,
+   "treesOneEyeOnly": 0,
+   "treeTris": 896364,
+   "hiddenTreeTris": 53808,
+   "leafTris": 552460,
+   "hiddenLeafTris": 28932,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 250,
+     "tris": 343904,
+     "visDraws": 222,
+     "visTris": 299996
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 3732,
+     "visDraws": 4,
+     "visTris": 3132
+    },
+    "leaves": {
+     "draws": 74,
+     "tris": 552460,
+     "visDraws": 70,
+     "visTris": 523528
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  }
+ },
+ "dense": {
+  "all": {
+   "treesDrawn": 147,
+   "treesHidden": 97,
+   "treesOneEyeOnly": 4,
+   "treeTris": 1010444,
+   "hiddenTreeTris": 292224,
+   "leafTris": 635624,
+   "hiddenLeafTris": 164844,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 294,
+     "tris": 374820,
+     "visDraws": 83,
+     "visTris": 191656
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 5112,
+     "visDraws": 4,
+     "visTris": 4656
+    },
+    "leaves": {
+     "draws": 76,
+     "tris": 635624,
+     "visDraws": 54,
+     "visTris": 470780
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  },
+  "terrain+trunks": {
+   "treesDrawn": 147,
+   "treesHidden": 28,
+   "treesOneEyeOnly": 2,
+   "treeTris": 1010444,
+   "hiddenTreeTris": 191832,
+   "leafTris": 635624,
+   "hiddenLeafTris": 134436,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 294,
+     "tris": 374820,
+     "visDraws": 226,
+     "visTris": 280388
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 5112,
+     "visDraws": 4,
+     "visTris": 4656
+    },
+    "leaves": {
+     "draws": 76,
+     "tris": 635624,
+     "visDraws": 64,
+     "visTris": 501188
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  },
+  "terrain": {
+   "treesDrawn": 147,
+   "treesHidden": 11,
+   "treesOneEyeOnly": 0,
+   "treeTris": 1010444,
+   "hiddenTreeTris": 130052,
+   "leafTris": 635624,
+   "hiddenLeafTris": 108684,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 294,
+     "tris": 374820,
+     "visDraws": 264,
+     "visTris": 312052
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 5112,
+     "visDraws": 4,
+     "visTris": 4656
+    },
+    "leaves": {
+     "draws": 76,
+     "tris": 635624,
+     "visDraws": 66,
+     "visTris": 526940
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  }
+ },
+ "canopy": {
+  "all": {
+   "treesDrawn": 206,
+   "treesHidden": 141,
+   "treesOneEyeOnly": 7,
+   "treeTris": 1034640,
+   "hiddenTreeTris": 380156,
+   "leafTris": 643428,
+   "hiddenLeafTris": 180484,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 412,
+     "tris": 391212,
+     "visDraws": 108,
+     "visTris": 170920
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 5496,
+     "visDraws": 4,
+     "visTris": 5040
+    },
+    "leaves": {
+     "draws": 74,
+     "tris": 643428,
+     "visDraws": 52,
+     "visTris": 462944
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  },
+  "terrain+trunks": {
+   "treesDrawn": 206,
+   "treesHidden": 66,
+   "treesOneEyeOnly": 6,
+   "treeTris": 1034640,
+   "hiddenTreeTris": 245168,
+   "leafTris": 643428,
+   "hiddenLeafTris": 135564,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 412,
+     "tris": 391212,
+     "visDraws": 269,
+     "visTris": 277144
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 5496,
+     "visDraws": 4,
+     "visTris": 5040
+    },
+    "leaves": {
+     "draws": 74,
+     "tris": 643428,
+     "visDraws": 58,
+     "visTris": 507864
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  },
+  "terrain": {
+   "treesDrawn": 206,
+   "treesHidden": 23,
+   "treesOneEyeOnly": 0,
+   "treeTris": 1034640,
+   "hiddenTreeTris": 218552,
+   "leafTris": 643428,
+   "hiddenLeafTris": 135564,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 412,
+     "tris": 391212,
+     "visDraws": 364,
+     "visTris": 305600
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 5496,
+     "visDraws": 4,
+     "visTris": 5040
+    },
+    "leaves": {
+     "draws": 74,
+     "tris": 643428,
+     "visDraws": 58,
+     "visTris": 507864
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  }
+ },
+ "glade": {
+  "all": {
+   "treesDrawn": 204,
+   "treesHidden": 126,
+   "treesOneEyeOnly": 5,
+   "treeTris": 1074808,
+   "hiddenTreeTris": 240336,
+   "leafTris": 660116,
+   "hiddenLeafTris": 122520,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 474,
+     "tris": 414692,
+     "visDraws": 139,
+     "visTris": 222674
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 10404,
+     "visDraws": 6,
+     "visTris": 10404
+    },
+    "leaves": {
+     "draws": 68,
+     "tris": 660116,
+     "visDraws": 54,
+     "visTris": 537596
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  },
+  "terrain+trunks": {
+   "treesDrawn": 204,
+   "treesHidden": 46,
+   "treesOneEyeOnly": 13,
+   "treeTris": 1074808,
+   "hiddenTreeTris": 114436,
+   "leafTris": 660116,
+   "hiddenLeafTris": 51504,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 474,
+     "tris": 414692,
+     "visDraws": 323,
+     "visTris": 332952
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 10404,
+     "visDraws": 6,
+     "visTris": 10404
+    },
+    "leaves": {
+     "draws": 68,
+     "tris": 660116,
+     "visDraws": 64,
+     "visTris": 608612
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  },
+  "terrain": {
+   "treesDrawn": 204,
+   "treesHidden": 13,
+   "treesOneEyeOnly": 0,
+   "treeTris": 1074808,
+   "hiddenTreeTris": 89904,
+   "leafTris": 660116,
+   "hiddenLeafTris": 51504,
+   "segs": {
+    "ground": {
+     "draws": 2,
+     "tris": 36864,
+     "visDraws": 2,
+     "visTris": 36864
+    },
+    "bark": {
+     "draws": 474,
+     "tris": 414692,
+     "visDraws": 440,
+     "visTris": 369814
+    },
+    "understory": {
+     "draws": 6,
+     "tris": 10404,
+     "visDraws": 6,
+     "visTris": 10404
+    },
+    "leaves": {
+     "draws": 68,
+     "tris": 660116,
+     "visDraws": 64,
+     "visTris": 608612
+    }
+   },
+   "total": 500,
+   "inFrustum": 171
+  }
+ }
+}

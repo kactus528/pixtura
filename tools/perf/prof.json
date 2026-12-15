@@ -1,0 +1,4062 @@
+{
+ "poses": {
+  "trail": {
+   "variants": {
+    "warm-up (discarded)": {
+     "ms": 830.8,
+     "cpu": 1.4,
+     "bfFrameMs": 0.3,
+     "seg": {
+      "setup": 0.8,
+      "bake": 1.2,
+      "sky": 28.6,
+      "scene": 2.2,
+      "ground": 40.9,
+      "bark": 147.4,
+      "understory": 5.3,
+      "leaves": 589.2,
+      "impostors": 0.9,
+      "present": 27
+     },
+     "dc": 108,
+     "tris": 936960,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -358.6666666666667,
+       "tris": -3576389
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.19999999995343387
+    },
+    "reference": {
+     "ms": 815.5,
+     "cpu": 1,
+     "bfFrameMs": 0,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.2,
+      "sky": 29.8,
+      "scene": 1.4,
+      "ground": 44.3,
+      "bark": 156.9,
+      "understory": 5,
+      "leaves": 571,
+      "impostors": 0.8,
+      "present": 26.5
+     },
+     "dc": 108,
+     "tris": 936960,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -358.6666666666667,
+       "tris": -3576389
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "head-aligned cells, same resolution": {
+     "ms": 681.5,
+     "cpu": 0.6,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.3,
+      "sky": 16.5,
+      "scene": 1.7,
+      "ground": 29,
+      "bark": 124.9,
+      "understory": 4.9,
+      "leaves": 494.7,
+      "impostors": 1.1,
+      "present": 27.2
+     },
+     "dc": 108,
+     "tris": 936960,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -358.6666666666667,
+       "tris": -3576389
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "wind on (0.6)": {
+     "ms": 913.4,
+     "cpu": 0.5,
+     "bfFrameMs": 0.3,
+     "seg": {
+      "setup": 0.9,
+      "bake": 1.2,
+      "sky": 26.9,
+      "scene": 1.6,
+      "ground": 39.8,
+      "bark": 166.7,
+      "understory": 6.1,
+      "leaves": 620.5,
+      "impostors": 0.9,
+      "present": 26.5
+     },
+     "dc": 108,
+     "tris": 936960,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -358.6666666666667,
+       "tris": -3576389
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "internal 540 rows (alignSS 2)": {
+     "ms": 664.9,
+     "cpu": 0.9,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.8,
+      "bake": 0.9,
+      "sky": 13,
+      "scene": 1.4,
+      "ground": 22,
+      "bark": 107.9,
+      "understory": 4.7,
+      "leaves": 463.5,
+      "impostors": 0.9,
+      "present": 26.5
+     },
+     "dc": 108,
+     "tris": 936960,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "982x540",
+     "segCount": {
+      "setup": {
+       "dc": -358.6666666666667,
+       "tris": -3576389
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "no leaves": {
+     "ms": 241.3,
+     "cpu": 0.4,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.6,
+      "bake": 1.3,
+      "sky": 27.2,
+      "scene": 1.6,
+      "ground": 43,
+      "bark": 148.6,
+      "understory": 5.8,
+      "leaves": 0.7,
+      "impostors": 0.4,
+      "present": 28.2
+     },
+     "dc": 60,
+     "tris": 384500,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -214.66666666666666,
+       "tris": -1919009
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 15.333333333333334,
+       "tris": 493632
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.19999999995343387
+    },
+    "no bark": {
+     "ms": 735.5,
+     "cpu": 0.5,
+     "bfFrameMs": 1.2,
+     "seg": {
+      "setup": 0.8,
+      "bake": 1.1,
+      "sky": 27.5,
+      "scene": 1.7,
+      "ground": 41.1,
+      "bark": 0.6,
+      "understory": 5.7,
+      "leaves": 628.1,
+      "impostors": 0.9,
+      "present": 27.6
+     },
+     "dc": 60,
+     "tris": 593056,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -214.66666666666666,
+       "tris": -2544677
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 15.333333333333334,
+       "tris": 255189
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.09999999986030161
+    },
+    "no understory": {
+     "ms": 804.5,
+     "cpu": 0.7,
+     "bfFrameMs": 0.1,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.4,
+      "sky": 27.2,
+      "scene": 1.9,
+      "ground": 39.9,
+      "bark": 146,
+      "understory": 0.9,
+      "leaves": 576.9,
+      "impostors": 0.9,
+      "present": 26.5
+     },
+     "dc": 102,
+     "tris": 933228,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -342.6666666666667,
+       "tris": -3565193
+      },
+      "bake": {
+       "dc": 4,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 2,
+       "tris": 4400
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "no ground": {
+     "ms": 794.1,
+     "cpu": 0.6,
+     "bfFrameMs": 0.4,
+     "seg": {
+      "setup": 1.4,
+      "bake": 1.3,
+      "sky": 28.1,
+      "scene": 1.8,
+      "ground": 0.5,
+      "bark": 154.3,
+      "understory": 5.5,
+      "leaves": 578.4,
+      "impostors": 1,
+      "present": 27.7
+     },
+     "dc": 106,
+     "tris": 900096,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -352.6666666666667,
+       "tris": -3465797
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 0.6666666666666666,
+       "tris": 12288
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "no sky": {
+     "ms": 805.7,
+     "cpu": 0.8,
+     "bfFrameMs": 0.1,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.3,
+      "sky": 1.8,
+      "scene": 1.3,
+      "ground": 37.5,
+      "bark": 147.8,
+      "understory": 5,
+      "leaves": 584.5,
+      "impostors": 0.8,
+      "present": 25.4
+     },
+     "dc": 106,
+     "tris": 936960,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -352.6666666666667,
+       "tris": -3576389
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 0.6666666666666666,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.09999999986030161
+    },
+    "reference (again)": {
+     "ms": 814.7,
+     "cpu": 0.8,
+     "bfFrameMs": 0.3,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.2,
+      "sky": 26.7,
+      "scene": 1.8,
+      "ground": 40.2,
+      "bark": 144.1,
+      "understory": 5,
+      "leaves": 569,
+      "impostors": 0.8,
+      "present": 26.5
+     },
+     "dc": 108,
+     "tris": 936960,
+     "vis": 125,
+     "tiers": "0/0/0/0/19/17/64/25",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -358.6666666666667,
+       "tris": -3576389
+      },
+      "bake": {
+       "dc": 0,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 159.33333333333334,
+       "tris": 1286901
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 15596
+      },
+      "leaves": {
+       "dc": 159.33333333333334,
+       "tris": 2151012
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       61,
+       18,
+       84,
+       8
+      ],
+      "bark": [
+       61,
+       102,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    }
+   },
+   "mono": {
+    "ms": 407.6,
+    "dc": 54,
+    "tris": 468480
+   },
+   "frag": {
+    "pixels": 1192320,
+    "covered": 0.916,
+    "ground": {
+     "raster": 0.478,
+     "survive": 0.478,
+     "out": 0.475
+    },
+    "bark": {
+     "raster": 1.365,
+     "survive": 1.365,
+     "out": 0.481
+    },
+    "leaves": {
+     "raster": 12.344,
+     "survive": 5.239,
+     "out": 0.925
+    },
+    "understory": {
+     "raster": 0.023,
+     "survive": 0.015,
+     "out": 0.008
+    }
+   }
+  },
+  "dense": {
+   "variants": {
+    "warm-up (discarded)": {
+     "ms": 988.2,
+     "cpu": 0.7,
+     "bfFrameMs": 0.3,
+     "seg": {
+      "setup": 1.3,
+      "bake": 1.6,
+      "sky": 27.1,
+      "scene": 1.5,
+      "ground": 41.3,
+      "bark": 162.3,
+      "understory": 33.3,
+      "leaves": 681.9,
+      "impostors": 0.7,
+      "present": 27.1
+     },
+     "dc": 100,
+     "tris": 1052420,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -335.3333333333333,
+       "tris": -3922769
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1385937
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2419847
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.09999999986030161
+    },
+    "reference": {
+     "ms": 1073.3,
+     "cpu": 1,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.8,
+      "bake": 1.3,
+      "sky": 28.5,
+      "scene": 1.9,
+      "ground": 43.9,
+      "bark": 173.1,
+      "understory": 36.1,
+      "leaves": 703.5,
+      "impostors": 1.1,
+      "present": 27.2
+     },
+     "dc": 100,
+     "tris": 1052420,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -335.3333333333333,
+       "tris": -3974031
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "head-aligned cells, same resolution": {
+     "ms": 818.6,
+     "cpu": 1.1,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.1,
+      "sky": 17.4,
+      "scene": 1.6,
+      "ground": 37.1,
+      "bark": 157.2,
+      "understory": 29.8,
+      "leaves": 597.4,
+      "impostors": 0.8,
+      "present": 26.9
+     },
+     "dc": 100,
+     "tris": 1052420,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -335.3333333333333,
+       "tris": -3974031
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "wind on (0.6)": {
+     "ms": 974.5,
+     "cpu": 0.4,
+     "bfFrameMs": 0.6,
+     "seg": {
+      "setup": 0.9,
+      "bake": 1.4,
+      "sky": 27.5,
+      "scene": 1.2,
+      "ground": 40.9,
+      "bark": 164.4,
+      "understory": 32.8,
+      "leaves": 679.9,
+      "impostors": 0.8,
+      "present": 26.2
+     },
+     "dc": 100,
+     "tris": 1052420,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -335.3333333333333,
+       "tris": -3974031
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.19999999995343387
+    },
+    "internal 540 rows (alignSS 2)": {
+     "ms": 722.7,
+     "cpu": 0.4,
+     "bfFrameMs": 0.4,
+     "seg": {
+      "setup": 1,
+      "bake": 1,
+      "sky": 13.3,
+      "scene": 1.6,
+      "ground": 23.3,
+      "bark": 116.9,
+      "understory": 19.3,
+      "leaves": 523.6,
+      "impostors": 0.7,
+      "present": 26.9
+     },
+     "dc": 100,
+     "tris": 1052420,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "982x540",
+     "segCount": {
+      "setup": {
+       "dc": -335.3333333333333,
+       "tris": -3974031
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "no leaves": {
+     "ms": 283.8,
+     "cpu": 0.5,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.1,
+      "sky": 26.6,
+      "scene": 1.4,
+      "ground": 40.3,
+      "bark": 161.9,
+      "understory": 33.8,
+      "leaves": 0.7,
+      "impostors": 0.3,
+      "present": 26.1
+     },
+     "dc": 56,
+     "tris": 416796,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -203.33333333333334,
+       "tris": -2067159
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 15.333333333333334,
+       "tris": 532317
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.09999999986030161
+    },
+    "no bark": {
+     "ms": 933.7,
+     "cpu": 0.5,
+     "bfFrameMs": 0.1,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.3,
+      "sky": 26.7,
+      "scene": 1.5,
+      "ground": 42.5,
+      "bark": 0.6,
+      "understory": 35.5,
+      "leaves": 805.6,
+      "impostors": 0.8,
+      "present": 26.5
+     },
+     "dc": 56,
+     "tris": 677600,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -203.33333333333334,
+       "tris": -2849571
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 15.333333333333334,
+       "tris": 267765
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "no understory": {
+     "ms": 966.6,
+     "cpu": 0.4,
+     "bfFrameMs": 0.5,
+     "seg": {
+      "setup": 0.6,
+      "bake": 1.1,
+      "sky": 26.5,
+      "scene": 1.5,
+      "ground": 40.9,
+      "bark": 162.4,
+      "understory": 0.8,
+      "leaves": 679.6,
+      "impostors": 0.9,
+      "present": 26.1
+     },
+     "dc": 94,
+     "tris": 1047308,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -318.6666666666667,
+       "tris": -3958695
+      },
+      "bake": {
+       "dc": 4,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 2,
+       "tris": 4400
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.09999999986030161
+    },
+    "no ground": {
+     "ms": 943.4,
+     "cpu": 0.7,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 1.4,
+      "bake": 1.7,
+      "sky": 29.8,
+      "scene": 2.1,
+      "ground": 0.6,
+      "bark": 181.8,
+      "understory": 35.2,
+      "leaves": 708.9,
+      "impostors": 0.9,
+      "present": 27.1
+     },
+     "dc": 98,
+     "tris": 1015556,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -329.3333333333333,
+       "tris": -3863439
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 0.6666666666666666,
+       "tris": 12288
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.19999999995343387
+    },
+    "no sky": {
+     "ms": 940.2,
+     "cpu": 0.5,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.1,
+      "sky": 1.5,
+      "scene": 1,
+      "ground": 44.1,
+      "bark": 167.4,
+      "understory": 33.5,
+      "leaves": 692.8,
+      "impostors": 0.7,
+      "present": 26.1
+     },
+     "dc": 98,
+     "tris": 1052420,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -329.3333333333333,
+       "tris": -3974031
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 0.6666666666666666,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "reference (again)": {
+     "ms": 962.8,
+     "cpu": 0.4,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.6,
+      "bake": 1,
+      "sky": 26.2,
+      "scene": 1.1,
+      "ground": 40,
+      "bark": 160.4,
+      "understory": 33.2,
+      "leaves": 674.4,
+      "impostors": 0.7,
+      "present": 25.8
+     },
+     "dc": 100,
+     "tris": 1052420,
+     "vis": 147,
+     "tiers": "0/0/0/0/22/5/68/52",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -335.3333333333333,
+       "tris": -3974031
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 147.33333333333334,
+       "tris": 1392225
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 19736
+      },
+      "leaves": {
+       "dc": 147.33333333333334,
+       "tris": 2439189
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       25,
+       72,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.19999999995343387
+    }
+   },
+   "mono": {
+    "ms": 486.4,
+    "dc": 50,
+    "tris": 526216
+   },
+   "frag": {
+    "pixels": 1192320,
+    "covered": 0.996,
+    "ground": {
+     "raster": 0.503,
+     "survive": 0.503,
+     "out": 0.5
+    },
+    "bark": {
+     "raster": 1.84,
+     "survive": 1.84,
+     "out": 0.648
+    },
+    "leaves": {
+     "raster": 13.909,
+     "survive": 6.354,
+     "out": 1.251
+    },
+    "understory": {
+     "raster": 0.528,
+     "survive": 0.25,
+     "out": 0.182
+    }
+   }
+  },
+  "canopy": {
+   "variants": {
+    "warm-up (discarded)": {
+     "ms": 944.1,
+     "cpu": 0.6,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 1,
+      "bake": 1.2,
+      "sky": 27.2,
+      "scene": 1.2,
+      "ground": 29.2,
+      "bark": 136.1,
+      "understory": 40.5,
+      "leaves": 690.7,
+      "impostors": 0.9,
+      "present": 26.2
+     },
+     "dc": 104,
+     "tris": 1077000,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -348,
+       "tris": -4047771
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2462242
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "reference": {
+     "ms": 931.3,
+     "cpu": 0.8,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.8,
+      "bake": 0.9,
+      "sky": 27.3,
+      "scene": 1.3,
+      "ground": 29,
+      "bark": 135.7,
+      "understory": 40.1,
+      "leaves": 704.3,
+      "impostors": 0.8,
+      "present": 26.6
+     },
+     "dc": 104,
+     "tris": 1077000,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -347.3333333333333,
+       "tris": -4047052
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "head-aligned cells, same resolution": {
+     "ms": 795.7,
+     "cpu": 0.7,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1,
+      "sky": 16,
+      "scene": 1.4,
+      "ground": 22.3,
+      "bark": 119.7,
+      "understory": 31.6,
+      "leaves": 585.1,
+      "impostors": 0.7,
+      "present": 25.8
+     },
+     "dc": 104,
+     "tris": 1077000,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -347.3333333333333,
+       "tris": -4047052
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "wind on (0.6)": {
+     "ms": 954.1,
+     "cpu": 0.5,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.6,
+      "bake": 1.1,
+      "sky": 29.6,
+      "scene": 1.6,
+      "ground": 36.1,
+      "bark": 178.5,
+      "understory": 50.2,
+      "leaves": 782.3,
+      "impostors": 1.3,
+      "present": 26.9
+     },
+     "dc": 104,
+     "tris": 1077000,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -347.3333333333333,
+       "tris": -4047052
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "internal 540 rows (alignSS 2)": {
+     "ms": 736.4,
+     "cpu": 1.2,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.5,
+      "bake": 0.7,
+      "sky": 12.9,
+      "scene": 1.2,
+      "ground": 17.3,
+      "bark": 102.1,
+      "understory": 22.6,
+      "leaves": 536.9,
+      "impostors": 0.8,
+      "present": 27.9
+     },
+     "dc": 104,
+     "tris": 1077000,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "982x540",
+     "segCount": {
+      "setup": {
+       "dc": -347.3333333333333,
+       "tris": -4047052
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "no leaves": {
+     "ms": 251.6,
+     "cpu": 0.3,
+     "bfFrameMs": 0.1,
+     "seg": {
+      "setup": 0.6,
+      "bake": 0.8,
+      "sky": 26.8,
+      "scene": 1.3,
+      "ground": 28.1,
+      "bark": 135.7,
+      "understory": 39.3,
+      "leaves": 0.6,
+      "impostors": 0.5,
+      "present": 25.8
+     },
+     "dc": 58,
+     "tris": 433572,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -209.33333333333334,
+       "tris": -2116768
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 15.333333333333334,
+       "tris": 531599
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "no bark": {
+     "ms": 867.4,
+     "cpu": 0.5,
+     "bfFrameMs": 0.6,
+     "seg": {
+      "setup": 1.1,
+      "bake": 1.3,
+      "sky": 28.4,
+      "scene": 1.6,
+      "ground": 30.2,
+      "bark": 0.6,
+      "understory": 41.2,
+      "leaves": 758.7,
+      "impostors": 1,
+      "present": 27.3
+     },
+     "dc": 58,
+     "tris": 685788,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -209.33333333333334,
+       "tris": -2873416
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 15.333333333333334,
+       "tris": 267765
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.09999999986030161
+    },
+    "no understory": {
+     "ms": 899.9,
+     "cpu": 0.4,
+     "bfFrameMs": 0.1,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.2,
+      "sky": 27.7,
+      "scene": 2.5,
+      "ground": 29.7,
+      "bark": 142.5,
+      "understory": 0.8,
+      "leaves": 704.2,
+      "impostors": 0.8,
+      "present": 27.1
+     },
+     "dc": 98,
+     "tris": 1071504,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -330.6666666666667,
+       "tris": -4030564
+      },
+      "bake": {
+       "dc": 4,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 2,
+       "tris": 4400
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "no ground": {
+     "ms": 920.2,
+     "cpu": 0.6,
+     "bfFrameMs": 0.3,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1,
+      "sky": 26.5,
+      "scene": 1.3,
+      "ground": 0.3,
+      "bark": 139.6,
+      "understory": 38.6,
+      "leaves": 665.9,
+      "impostors": 0.9,
+      "present": 26.2
+     },
+     "dc": 102,
+     "tris": 1040136,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -341.3333333333333,
+       "tris": -3936460
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 0.6666666666666666,
+       "tris": 12288
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "no sky": {
+     "ms": 934.7,
+     "cpu": 0.5,
+     "bfFrameMs": 0.1,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1,
+      "sky": 1.7,
+      "scene": 1.1,
+      "ground": 29,
+      "bark": 140.1,
+      "understory": 40.4,
+      "leaves": 699.2,
+      "impostors": 0.7,
+      "present": 26.8
+     },
+     "dc": 102,
+     "tris": 1077000,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -341.3333333333333,
+       "tris": -4047052
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 0.6666666666666666,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "reference (again)": {
+     "ms": 940.1,
+     "cpu": 0.9,
+     "bfFrameMs": 0.5,
+     "seg": {
+      "setup": 1.1,
+      "bake": 1.1,
+      "sky": 30.4,
+      "scene": 1.9,
+      "ground": 34.5,
+      "bark": 162.1,
+      "understory": 47.7,
+      "leaves": 696.2,
+      "impostors": 1,
+      "present": 27.1
+     },
+     "dc": 104,
+     "tris": 1077000,
+     "vis": 206,
+     "tiers": "0/0/0/0/20/8/76/102",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -347.3333333333333,
+       "tris": -4047052
+      },
+      "bake": {
+       "dc": 1.3333333333333333,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153.33333333333334,
+       "tris": 1441401
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 20888
+      },
+      "leaves": {
+       "dc": 153.33333333333334,
+       "tris": 2461883
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       66,
+       24,
+       73,
+       8
+      ],
+      "bark": [
+       66,
+       97,
+       8
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    }
+   },
+   "mono": {
+    "ms": 467.1,
+    "dc": 52,
+    "tris": 538500
+   },
+   "frag": {
+    "pixels": 1192320,
+    "covered": 0.686,
+    "ground": {
+     "raster": 0.27,
+     "survive": 0.27,
+     "out": 0.269
+    },
+    "bark": {
+     "raster": 1.344,
+     "survive": 1.344,
+     "out": 0.368
+    },
+    "leaves": {
+     "raster": 15.84,
+     "survive": 5.889,
+     "out": 1.113
+    },
+    "understory": {
+     "raster": 0.801,
+     "survive": 0.425,
+     "out": 0.22
+    }
+   }
+  },
+  "glade": {
+   "variants": {
+    "warm-up (discarded)": {
+     "ms": 931.4,
+     "cpu": 0.5,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.8,
+      "bake": 1.1,
+      "sky": 26.3,
+      "scene": 1.1,
+      "ground": 40.8,
+      "bark": 155.8,
+      "understory": 44.3,
+      "leaves": 658.7,
+      "impostors": 0.8,
+      "present": 27
+     },
+     "dc": 104,
+     "tris": 1122076,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -348.6666666666667,
+       "tris": -4182280
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 153,
+       "tris": 1508690
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 153,
+       "tris": 2501054
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.09999999986030161
+    },
+    "reference": {
+     "ms": 971.3,
+     "cpu": 0.6,
+     "bfFrameMs": 0.1,
+     "seg": {
+      "setup": 0.8,
+      "bake": 1.2,
+      "sky": 27.6,
+      "scene": 1.5,
+      "ground": 47.4,
+      "bark": 172,
+      "understory": 49.9,
+      "leaves": 702.2,
+      "impostors": 0.7,
+      "present": 26.5
+     },
+     "dc": 104,
+     "tris": 1122076,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -346.6666666666667,
+       "tris": -4154192
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "head-aligned cells, same resolution": {
+     "ms": 876.4,
+     "cpu": 1.2,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.8,
+      "bake": 1.2,
+      "sky": 15.9,
+      "scene": 1.2,
+      "ground": 32.8,
+      "bark": 152.8,
+      "understory": 49.8,
+      "leaves": 703.1,
+      "impostors": 0.8,
+      "present": 25.9
+     },
+     "dc": 104,
+     "tris": 1122076,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -346.6666666666667,
+       "tris": -4154192
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "wind on (0.6)": {
+     "ms": 951.6,
+     "cpu": 0.5,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.1,
+      "sky": 26.9,
+      "scene": 1.5,
+      "ground": 42.7,
+      "bark": 160.4,
+      "understory": 46.3,
+      "leaves": 660.4,
+      "impostors": 0.8,
+      "present": 27
+     },
+     "dc": 104,
+     "tris": 1122076,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -346.6666666666667,
+       "tris": -4154192
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.19999999995343387
+    },
+    "internal 540 rows (alignSS 2)": {
+     "ms": 760.2,
+     "cpu": 0.6,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 1.3,
+      "bake": 1,
+      "sky": 13.4,
+      "scene": 1.5,
+      "ground": 24.9,
+      "bark": 117.6,
+      "understory": 26.6,
+      "leaves": 541,
+      "impostors": 0.9,
+      "present": 26.5
+     },
+     "dc": 104,
+     "tris": 1122076,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "982x540",
+     "segCount": {
+      "setup": {
+       "dc": -346.6666666666667,
+       "tris": -4154192
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "no leaves": {
+     "ms": 287.9,
+     "cpu": 0.7,
+     "bfFrameMs": 0.3,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1,
+      "sky": 26.2,
+      "scene": 1.4,
+      "ground": 40.3,
+      "bark": 154.6,
+      "understory": 44,
+      "leaves": 0.6,
+      "impostors": 0.4,
+      "present": 25.8
+     },
+     "dc": 58,
+     "tris": 461960,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -208.66666666666666,
+       "tris": -2173844
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 14.666666666666666,
+       "tris": 509813
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "no bark": {
+     "ms": 846.3,
+     "cpu": 0.4,
+     "bfFrameMs": 0.5,
+     "seg": {
+      "setup": 0.9,
+      "bake": 1.3,
+      "sky": 27,
+      "scene": 1.4,
+      "ground": 41.9,
+      "bark": 0.7,
+      "understory": 45.2,
+      "leaves": 713.9,
+      "impostors": 0.9,
+      "present": 26.4
+     },
+     "dc": 58,
+     "tris": 707384,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -208.66666666666666,
+       "tris": -2910116
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 14.666666666666666,
+       "tris": 261463
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "no understory": {
+     "ms": 902.4,
+     "cpu": 0.4,
+     "bfFrameMs": 0.1,
+     "seg": {
+      "setup": 0.6,
+      "bake": 1,
+      "sky": 26.6,
+      "scene": 1.3,
+      "ground": 41.6,
+      "bark": 155.8,
+      "understory": 0.7,
+      "leaves": 655.1,
+      "impostors": 1,
+      "present": 26.1
+     },
+     "dc": 98,
+     "tris": 1111672,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -329.3333333333333,
+       "tris": -4122980
+      },
+      "bake": {
+       "dc": 4,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 2,
+       "tris": 4400
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0
+    },
+    "no ground": {
+     "ms": 910,
+     "cpu": 0.5,
+     "bfFrameMs": 0.5,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.1,
+      "sky": 26.4,
+      "scene": 1.3,
+      "ground": 0.3,
+      "bark": 159.8,
+      "understory": 44.6,
+      "leaves": 648.8,
+      "impostors": 0.8,
+      "present": 25.9
+     },
+     "dc": 102,
+     "tris": 1085212,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -340.6666666666667,
+       "tris": -4043600
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 0.6666666666666666,
+       "tris": 12288
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "no sky": {
+     "ms": 908.7,
+     "cpu": 0.4,
+     "bfFrameMs": 0.2,
+     "seg": {
+      "setup": 0.7,
+      "bake": 1.2,
+      "sky": 1.6,
+      "scene": 1.3,
+      "ground": 43.7,
+      "bark": 166.4,
+      "understory": 47,
+      "leaves": 669.8,
+      "impostors": 0.9,
+      "present": 27
+     },
+     "dc": 102,
+     "tris": 1122076,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -340.6666666666667,
+       "tris": -4154192
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 0.6666666666666666,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    },
+    "reference (again)": {
+     "ms": 950.4,
+     "cpu": 0.6,
+     "bfFrameMs": 0.5,
+     "seg": {
+      "setup": 0.8,
+      "bake": 1.1,
+      "sky": 26.5,
+      "scene": 1.3,
+      "ground": 42.8,
+      "bark": 158.7,
+      "understory": 44.2,
+      "leaves": 658.9,
+      "impostors": 0.9,
+      "present": 26
+     },
+     "dc": 104,
+     "tris": 1122076,
+     "vis": 237,
+     "tiers": "0/0/0/0/17/7/86/127",
+     "internal": "1472x810",
+     "segCount": {
+      "setup": {
+       "dc": -346.6666666666667,
+       "tris": -4154192
+      },
+      "bake": {
+       "dc": 2.6666666666666665,
+       "tris": 0
+      },
+      "sky": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      },
+      "scene": {
+       "dc": 0,
+       "tris": 0
+      },
+      "ground": {
+       "dc": 6.666666666666667,
+       "tris": 122880
+      },
+      "bark": {
+       "dc": 152.66666666666666,
+       "tris": 1505539
+      },
+      "understory": {
+       "dc": 20,
+       "tris": 35612
+      },
+      "leaves": {
+       "dc": 152.66666666666666,
+       "tris": 2490161
+      },
+      "impostors": {
+       "dc": 0,
+       "tris": 0
+      },
+      "present": {
+       "dc": 6.666666666666667,
+       "tris": 0
+      }
+     },
+     "bfStats": {
+      "visible": 171,
+      "total": 500,
+      "tiers": [
+       0,
+       0,
+       0,
+       0,
+       64,
+       15,
+       83,
+       9
+      ],
+      "bark": [
+       64,
+       98,
+       9
+      ]
+     },
+     "ug": {
+      "plants": 774,
+      "cards": 3300,
+      "chunks": 56
+     },
+     "ugMs": 0.10000000009313226
+    }
+   },
+   "mono": {
+    "ms": 459.8,
+    "dc": 52,
+    "tris": 542774
+   },
+   "frag": {
+    "pixels": 1192320,
+    "covered": 0.89,
+    "ground": {
+     "raster": 0.537,
+     "survive": 0.537,
+     "out": 0.513
+    },
+    "bark": {
+     "raster": 1.31,
+     "survive": 1.31,
+     "out": 0.423
+    },
+    "leaves": {
+     "raster": 12.798,
+     "survive": 4.987,
+     "out": 0.748
+    },
+    "understory": {
+     "raster": 0.642,
+     "survive": 0.207,
+     "out": 0.15
+    }
+   }
+  }
+ },
+ "load": {
+  "ug": {
+   "fields": 172.5,
+   "place": 39.60000000009313,
+   "total": 251.4000000001397
+  },
+  "texMB": 117,
+  "bakeMs": 34842.5
+ },
+ "errors": []
+}

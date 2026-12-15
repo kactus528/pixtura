@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Reproducing the Forest Walk report</title>
+<meta name="claude:search" content="Step-by-step reproduction of the Pixtura Forest Walk and foliage step 2 measurements: scripts, commands, outputs, and how to try the settings in a browser and on a Quest 2.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+pre{background:#1d1a25;border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;max-width:80ch}
+pre code{background:none;padding:0}
+ol{max-width:75ch;padding-left:22px}ol li{margin:6px 0}
+.warn{margin-top:28px}
+th,td{white-space:normal}td code{overflow-wrap:anywhere}
+</style>
+</head><body>
+<header><div class="wrap">
+<h1>Reproducing the Forest Walk report</h1>
+<p class="lede">The steps and scripts behind every number and image in <a href="forest.html">Forest Walk and foliage step 2</a>, plus how to try the same settings by hand and in the headset. Rerun from the saved measurements, these steps rebuild that report byte for byte.</p>
+</div></header>
+<main class="wrap">
+
+<div class="warn"><b>What this reproduces.</b> The scripts render through headless Chromium with SwiftShader, a CPU software renderer, so they reproduce the software-renderer results only. Stability percentages should match closely on any machine. Milliseconds depend on your CPU and only rank the approaches against each other. Headset numbers need the manual steps at the end.</div>
+
+<h2>1. What you need</h2>
+<ul>
+<li>The project folder <code>pixel-art-renderer/</code>. The scripts are in <code>tools/forest/</code>, and the data from the published run is in <code>tools/forest/results/</code>.</li>
+<li>Node.js 18 or newer with <code>playwright</code> and its Chromium (<code>npm i playwright</code>, then <code>npx playwright install chromium</code>).</li>
+<li>Python 3 with Pillow (<code>pip install pillow</code>).</li>
+<li>About 2 GB of free memory. The full run takes roughly two hours on a recent desktop CPU.</li>
+</ul>
+
+<h2>2. Serve the project</h2>
+<p>From the project root, in a terminal you keep open:</p>
+<pre><code>cd pixel-art-renderer
+python3 -m http.server 8765</code></pre>
+<p>Every script loads <code>http://localhost:8765/index.html</code>. Run all the remaining commands from <code>tools/forest/</code>, because outputs go to its <code>pf/</code> and <code>fw/</code> folders.</p>
+<pre><code>cd pixel-art-renderer/tools/forest</code></pre>
+<p>Run the measurements one at a time. They share the CPU, so running two together skews the timings.</p>
+
+<h2>3. Foliage step 2</h2>
+<table>
+<tr><th>Command</th><th>Produces</th><th>Report section</th><th>Time</th></tr>
+<tr><td><code>node fol_tree.js</code></td><td><code>pf/tree.json</code>, <code>pf/tree_*.jpg</code></td><td>Single tree, all angles: leaf time and fragments per variant</td><td>~15 min (rough)</td></tr>
+<tr><td><code>node fol_bf2.js</code></td><td><code>pf/fol_bf2.json</code>, <code>pf/bf_*_{classic,adaptive}.jpg</code></td><td>500 trees: classic vs interior culling vs adaptive clusters, the 72-frame walk, texture memory</td><td>~25 min</td></tr>
+</table>
+<p class="cap">The “What didn't work first” table reads <code>pf/fol_bf_v1.json</code>. That file is kept as recorded data: it was measured with the first cluster settings (tight 8-sided clusters everywhere, thresholds 6.5 / 4.0 / 2.2), which are no longer the defaults.</p>
+
+<h2>4. Forest Walk stability</h2>
+<pre><code>node fw_eval.js</code></pre>
+<p>This runs all 13 variants on the trail view with 500 trees: two 720 × 720 eyes and 270 art rows. For each variant it measures stereo agreement, a 4° roll, a 1.5° yaw, a 3 cm strafe, a 5 cm dolly, a 60 cm walk, the 3 m walk with head bob, anchor re-centres, apparent cell size, texel duplication and pixels with no sample. Output goes to <code>fw/eval.json</code> and <code>fw/forest_*.png</code>, at about 3 minutes per variant.</p>
+<table>
+<tr><th>Variant</th><th>Meaning</th></tr>
+<tr><td><code>head</code>, <code>texB</code></td><td>Head-aligned grid at 270 and 810 rows (direct)</td></tr>
+<tr><td><code>vol</code></td><td>Volumetric world cells (deferred)</td></tr>
+<tr><td><code>gravS</code>, <code>gravD</code></td><td>Gravity cells, screen-space copy / depth-aware copy (deferred)</td></tr>
+<tr><td><code>gravWT</code>, <code>gravWS</code>, <code>gravW</code></td><td>Gravity cells with baked world texels: de-rolled / cell-snapped silhouettes / plain (direct, no anchor)</td></tr>
+<tr><td><code>gravA</code>, <code>gravA25</code>, <code>gravA1</code></td><td>As <code>gravW</code> with a 0.5 m, 0.25 m or 1 m anchor</td></tr>
+<tr><td><code>gravA2</code>, <code>gravA15</code></td><td><code>gravA</code> at 2× and 1.5× supersampling</td></tr>
+</table>
+<p>To run a subset or change the setup, use environment variables: <code>VARIANTS=head,gravA node fw_eval.js</code>. Others are <code>W=720</code> (eye size), <code>ART=270</code> (art rows), <code>LONG=0</code> (skip the 3 m walk) and <code>FRESH=1</code> (discard earlier results in <code>fw/eval.json</code>). <code>EXTRA='{"alignSS":2}'</code> overrides any renderer setting for every variant.</p>
+
+<h2>5. Frame cost at Quest-like eye buffers</h2>
+<table>
+<tr><th>Command</th><th>Produces</th><th>Time</th></tr>
+<tr><td><code>node fw_cost.js</code></td><td><code>fw/cost.json</code>: 6 approaches × 4 presets at 500 trees, plus trail and dense at 1000; stills <code>fw/still_*.jpg</code></td><td>~25 min</td></tr>
+<tr><td><code>node fw_cost2.js</code></td><td><code>fw/cost2.json</code>: head-aligned at 810 rows, and the anchored gravity grid at 3×, 2× and 1.5× supersampling</td><td>~8 min</td></tr>
+</table>
+<p class="cap">Eyes are 1440 × 1584 with a field of view of about 90° × 96°, and each figure is the median of 5 synced frames. Set <code>EW</code> and <code>EH</code> to change the eye size.</p>
+
+<h2>6. Build the images and the report</h2>
+<pre><code>python3 make_images.py
+python3 mk_forest.py</code></pre>
+<p>These write <code>report/fol_tree.jpg</code>, <code>fol_bf_cmp.jpg</code>, <code>fw_stills.jpg</code>, <code>fw_hero.jpg</code>, <code>fw_sheet.jpg</code> and <code>report/forest.html</code>, using the template <code>forest_tpl.html</code>. To rebuild the published report without measuring anything, copy the files from <code>results/</code> into <code>fw/</code> (eval, cost, cost2) and <code>pf/</code> (fol_bf2, tree) and run <code>mk_forest.py</code>.</p>
+
+<h2>7. Smoke check</h2>
+<pre><code>node fw_smoke.js direct 500</code></pre>
+<p>This opens the Forest Walk in the full app, waits 30 s, prints the stats panel and saves a screenshot to <code>fw/smoke_direct_500.png</code>. Any line beginning <code>PE</code> is a page error.</p>
+
+<h2>8. By hand, in the browser</h2>
+<ol>
+<li>Open <code>http://localhost:8765/index.html?scene=forest</code>. The Forest Walk opens in direct mode with gravity cells and a 0.5 m anchor.</li>
+<li>In the Render panel, set <b>Pixel alignment</b> (head, gravity, ground-parallel, volumetric, control), <b>Gravity: cells fixed to world directions</b>, <b>Cell anchor</b> (0 = rays from the head), <b>Supersampling for aligned cells</b> and <b>Artistic resolution</b>. Each is independent of the others.</li>
+<li>Pick a viewpoint with the trail / dense / canopy / glade presets. Under the Deferred, Forward, Baked and Direct buttons, Deferred is needed for the screen-space and depth-aware copies.</li>
+<li>In the Battlefield panel, set population (100–1000), <b>Tree detail</b> (adaptive or classic), <b>Detail bias</b>, a forced foliage level, level masks, interior culling, clusters, tight polygons and impostors.</li>
+</ol>
+
+<h2>9. In the headset (Quest 2)</h2>
+<ol>
+<li>Load the project on the Quest the way you have been for earlier tests. If you serve it yourself, it must be over HTTPS, because WebXR needs a secure origin. Open the Forest Walk in the Quest browser and press <b>Enter VR</b>.</li>
+<li>Walk with the left stick. Locomotion can be switched off and its speed adjusted in the panel, and nothing moves or turns on its own.</li>
+<li>The right stick click toggles adaptive and classic foliage (two pulses for adaptive, one for classic). Stepping the population goes through 100–1000 trees.</li>
+<li>Compare, in this order: Cell anchor 0.5 m, then 1 m, then 0 (look for the re-centre while walking); supersampling 3×, 2× and 1.5× (watch the frame rate); and the alignment selector between head-aligned and gravity, tilting your head.</li>
+<li>Note frame rate with the headset's performance overlay. Those are the first real Quest numbers for this report.</li>
+</ol>
+
+<h2>Files</h2>
+<table>
+<tr><th>tools/forest/</th><th></th></tr>
+<tr><td><code>pf_lib.js</code></td><td>Shared page setup: Quest-like stereo eyes, synced frame timing, screenshots (<code>SCENE</code>, <code>EW</code>, <code>EH</code>)</td></tr>
+<tr><td><code>fol_tree.js</code>, <code>fol_bf2.js</code></td><td>Foliage measurements</td></tr>
+<tr><td><code>fw_eval.js</code></td><td>Stability evaluation (reprojection consistency between frames and between eyes)</td></tr>
+<tr><td><code>fw_cost.js</code>, <code>fw_cost2.js</code></td><td>Frame cost</td></tr>
+<tr><td><code>fw_smoke.js</code></td><td>Full-app smoke check</td></tr>
+<tr><td><code>make_images.py</code>, <code>mk_forest.py</code>, <code>forest_tpl.html</code>, <code>style_block.html</code></td><td>Images and report</td></tr>
+<tr><td><code>results/</code>, <code>pf/fol_bf_v1.json</code></td><td>Data from the published run</td></tr>
+</table>
+</main>
+<footer class="wrap">Pixtura · reproducing the Forest Walk report · software-renderer measurements, not Quest</footer>
+</body></html>

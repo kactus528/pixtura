@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Coniferous forests in the Battlefield Lab</title>
+<meta name="claude:search" content="Pixtura conifer study: procedural conifer grammar (ponderosa, lodgepole, blue spruce, Douglas fir), needle-spray cards, mountain understory, biome presets in the Battlefield Lab, and a cost comparison with the deciduous Forest Walk at equal canopy cover. Measured in SwiftShader, not on a Quest.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left}th{color:var(--mute);font-weight:600}ul{max-width:75ch}li{margin:4px 0}</style>
+</head><body>
+<header><div class="wrap">
+<h1>Coniferous forests</h1>
+<p class="lede">Four conifer species grow from one shared botanical grammar, with needle-covered branches drawn as whole sprays. The forest floor gains a mountain understory, and the Battlefield Lab can grow five biome presets on the Forest Walk terrain. At equal canopy cover, a conifer forest can cost about 22–30 % less than the deciduous reference, but only with an earlier switch to clusters. Drawn at the same detail it costs more.</p>
+<div class="hero"><img src="conifer_hero.jpg" alt="The Forest Walk trail through a dense conifer stand: Douglas fir, lodgepole and ponderosa over a needle carpet with moss patches"><div class="kpis">
+<div class="kpi"><b>0.78× / 0.70×</b><span>frame time against the deciduous reference at the trail / dense spots, same canopy cover, conifer detail 2 (SwiftShader)</span></div>
+<div class="kpi"><b>1.26–1.71×</b><span>the same stand at full conifer detail: more trees are needed for the same cover, and each carries more bark</span></div>
+<div class="kpi"><b>≤ 0.5 %</b><span>of the upper frame differs from the frozen baseline in the deciduous forest, and all of that is the ground and understory work you had already approved: the canopy itself is unchanged</span></div>
+</div></div>
+<nav class="scroll"><a href="#answer">Answer</a><a href="#trees">Tree grammar</a><a href="#sprays">Needle sprays</a><a href="#floor">Understory</a><a href="#biomes">Biomes and editor</a><a href="#cost">Cost</a><a href="#lod">LOD</a><a href="#stability">Stability and stereo</a><a href="#quest">Quest test</a><a href="#next">Limits and next</a></nav>
+</div></header>
+<main class="wrap">
+
+<div class="warn"><b>Measured in SwiftShader, not on a Quest.</b> The ratios between stands are meaningful; the milliseconds are not Quest milliseconds. Conifers rasterise more foliage fragments per pixel before the depth test than the oaks do (see <a href="#cost">Cost</a>). On the Quest's tiled GPU that may weigh more than it does here, so the headset result could land below the SwiftShader gain. A one-button <a href="#quest">Conifer study test</a> measures the same stands in the headset.</div>
+
+<h2 id="answer">The short answer<small>Comparable richness at lower cost: yes, but through LOD, not through cheaper trees</small></h2>
+<ul>
+<li><b>At equal projected canopy cover (0.93), conifers drawn at the same detail cost 1.26–1.71× the deciduous reference.</b> Narrow crowns need about 26 % more stems for the same cover (632 standing trees against 500). Each tree carries about the same number of needle sprays as an oak carries leaf cards (1,944 against 1,935), and 28 % more bark vertices (whorls of limbs). Interior culling barely helps: almost every spray is on the crown surface.</li>
+<li><b>What conifers do have is a regular silhouette that survives simplification.</b> A cone of plates holds its shape at the 25 % and 10 % cluster levels far better than an oak's irregular crown. With conifer detail 2 (clusters at twice the distance), the walking views look the same, and the frame drops to 0.78× / 0.70× the reference. Triangles and flicker drop too; stereo consistency stays within about a point.</li>
+<li><b>Larger, fewer sprays (×1.35) are not a win on their own.</b> They cut cards by 27 %, but each covers more pixels, so overdraw rises. Combined with detail 1.5, they land between the other settings.</li>
+<li>The deciduous Forest Walk is untouched and stays the reference. Its canopy renders the same as in the frozen baseline (0–0.5 % of the upper half of the frame differs, all from the ground and understory work that came after the baseline). The conifer code paths only run for conifer prototypes or biomes.</li>
+</ul>
+
+<h2 id="trees">One grammar, four species<small>Species × age × seed → skeleton → whorls → sprays</small></h2>
+<p>Conifers grow through the same pipeline as the oaks, <code>growSkeleton → growFoliage → buildPrototypes</code>: the same bark meshes, atlas, interior culling, clusters and instancing. A second grammar in <code>src/conifer.js</code> handles excurrent growth. Each trait is given for young, mature and old trees and interpolated by age:</p>
+<ul>
+<li><b>Trunk</b>: a single leader with species lean, gnarl and root flare, and roots that follow the ground (the shared root fit).</li>
+<li><b>Whorls</b>: tiers of laterals around the trunk, with species spacing, occasional skipped tiers, and the crown profile moving from cone (young) toward round (old). Branch angle, droop and tip upturn interpolate down the crown.</li>
+<li><b>Branches</b>: laterals carry secondaries; old trees carry dead stubs on the lower bole. Limb bark shares atlas rectangles by width class, so tall conifer sets fit the atlas.</li>
+<li><b>Foliage</b>: sprays along laterals and secondaries, paired plate sprays on each side, and leader sprays at the top. The crown envelope gives each spray its mass normal and occlusion, as with the oaks.</li>
+</ul>
+<div class="keys">
+<div><b>Ponderosa pine</b>Open, irregular crown on a tall, clear bole. Long needles in foxtail tufts at the branch ends. Thick orange plated bark.</div>
+<div><b>Lodgepole pine</b>Very straight and slender, with a short narrow crown high up. Bottlebrush sprays. Thin grey-brown bark.</div>
+<div><b>Blue spruce</b>A dense, symmetric cone to the ground. Stiff, serrated, silver-blue plates. Scaly grey bark.</div>
+<div><b>Douglas fir</b>Layered, drooping plates with feathery one-sided sprays. Deeply furrowed bark on old trees.</div>
+</div>
+
+<h2 id="sprays">Needle sprays instead of needles<small>Whole needle-covered branchlets as one card each</small></h2>
+<p>No needle is modelled. Each card is a painted sprite of a whole branchlet: a dark back layer of strokes, then lit strokes facing the light. There are five styles (fir, spruce, ponderosa, lodgepole and a solid core mass), two variants each. They are appended to the shared leaf sprite set, so they use the same 16/8/4/2 LOD levels, interior culling, clusters and brush marks as the oak leaves.</p>
+<ul>
+<li><b>Silhouette</b>: sprays are set in V-tilted pairs along the branch, so the plate edges stay serrated from the side and the plates read as layers.</li>
+<li><b>Internal depth</b>: spruce and Douglas fir use the solid core sprite on the inner part of each branch. This gives the crown a dark interior, with lit plates over it.</li>
+<li><b>Parallax</b>: every spray is a real card on a real branch, so the layers separate in stereo and as you move. Nothing is a flat billboard.</li>
+<li><b>Undersides</b>: plates seen from below now take their own shade (one test per card, so pixel-stable). Walking under a fir you see dark plates against bright gaps, as in a real stand.</li>
+<li><b>Palettes</b>: each species brings its own needle and bark ramps (6 new overlay palettes), swapped in per prototype at bake time. The oak palettes are untouched.</li>
+</ul>
+<figure><img src="conifer_lod.jpg" alt="Dense spot at full conifer detail and at conifer detail 2"><figcaption>The dense spot. Left: full conifer detail. Right: conifer detail 2 (clusters at twice the distance), about 55 % of the frame time. The near trees are identical; the farther crowns are slightly simpler.</figcaption></figure>
+
+<h2 id="floor">The mountain floor<small>New families in the existing ecology</small></h2>
+<p>The new plants are families in the same ecological distribution system (<code>src/ecology.js</code>): the same fields, colonies, competition and quiet gaps. One field is new: <b>needle-bearing crown cover</b>, which separates conifer shade from oak shade.</p>
+<ul>
+<li><b>Ground art</b> (painted into the ground bake):
+  <ul>
+  <li><b>Pine needle carpet</b>: needle duff under conifer crowns, with single fallen needles up close. It replaces leaf litter and smothers moss, except in the wettest hollows.</li>
+  <li><b>Lichen</b>: crusts and rosettes on dry, open ground.</li>
+  <li><b>Exposed roots</b>: root runs on eroded ground near conifer trunks.</li>
+  </ul></li>
+<li><b>Plant cards</b> (the existing instanced understory pass):
+  <ul>
+  <li><b>Mountain grasses</b>: three bunchgrass styles.</li>
+  <li><b>Juniper</b> shrubs.</li>
+  <li><b>Kinnikinnick</b> mats with red berries.</li>
+  <li><b>Wildflowers</b>: lupine, paintbrush and balsamroot.</li>
+  <li><b>Pinecones</b>.</li>
+  <li><b>Fallen branches</b>.</li>
+  </ul></li>
+<li><b>Fallen and decaying logs</b>: real tree prototypes, grown by the same grammar as a fallen bole with stubs and an optional root plate. They lie on the terrain, with weathered bark, lichen crusts and moss in patches.</li>
+</ul>
+<p>Each biome scales the families by its understory setting and its broadleaf share. In the reference forest the new families are off, so its plant counts are unchanged (fern 1,500, herb 928, grass 5,414).</p>
+<figure><img src="conifer_floor.jpg" alt="Close views of the floor in the dense and sparse biomes"><figcaption>Left to right: a log under the dense stand; logs at an opening in the dense stand, among bunchgrass and lichen; needle duff with moss and roots at a Douglas fir; a log among lupine, paintbrush and balsamroot; lichen and bare soil in the open woodland.</figcaption></figure>
+
+<h2 id="biomes">Biome presets and the editor<small>Battlefield tab → Biome</small></h2>
+<p>Biomes grow on the Forest Walk terrain and trail, so every walk and measurement compares like with like. The presets are:</p>
+<ul>
+<li><b>Deciduous forest (reference)</b>: the Forest Walk itself, unchanged.</li>
+<li><b>Dense coniferous forest</b>.</li>
+<li><b>Sparse ponderosa woodland</b>.</li>
+<li><b>Mixed deciduous and coniferous forest</b>.</li>
+<li><b>Mountain meadow surrounded by forest</b>: a basin with an open meadow.</li>
+<li><b>Forested mountain slopes</b>: tilted terrain with spurs.</li>
+</ul>
+<p>Every preset is a starting point. The <b>Biome</b> section of the Battlefield tab exposes:</p>
+<ul>
+<li>species distribution (oak, ponderosa, lodgepole, spruce, Douglas fir);</li>
+<li>tree density (50–900 per hectare);</li>
+<li>mean age and age variation;</li>
+<li>canopy coverage (10–95 %): openings are made by a slow gap field until the projected cover matches;</li>
+<li>needle spray size;</li>
+<li>understory density.</li>
+</ul>
+<p><b>Apply</b> regrows the stand in about 2 seconds. Each species also prefers its own site: ponderosa on sunny, dry, steep ground; spruce in moist shade; lodgepole on flats and edges; Douglas fir on shaded slopes; oaks where it is wet and level. A <b>Conifer detail</b> select (1, 1.25, 1.5, 2) sets the LOD bias. Pick the scene <i>Battlefield biomes (conifer study)</i>, or open the page with <code>?scene=biome&amp;biome=sparse</code>.</p>
+<figure><img src="conifer_biomes.jpg" alt="The four other biome presets"><figcaption>Sparse ponderosa woodland, mixed forest and forested slopes from the trail start; the mountain meadow from inside its clearing.</figcaption></figure>
+
+<h2 id="cost">Cost at equal canopy cover<small>Stereo frame, Quest-2-like views, 270 art rows, SwiftShader</small></h2>
+<p>Each stand is rendered from the same two Forest Walk spots: the trail start and the dense wood. Projected cover is the share of the ground under at least one crown. The reference 500-tree forest covers 0.93; the matched conifer stand needs 632 standing trees (plus 20 fallen logs, which are not counted in the cover). Green means cheaper than the reference, red dearer.</p>
+<div class="tw"><table><tr><th>Stand</th><th>trees</th><th>cover</th><th>trail ms</th><th>vs ref</th><th>dense ms</th><th>vs ref</th><th>leaves ms<br><small>trail / dense</small></th><th>bark ms<br><small>trail / dense</small></th></tr>
+<tr><td>Deciduous reference *<br><small>Forest Walk, 500 trees (the approved forest)</small></td><td>500</td><td>0.93</td><td>765</td><td class="">1.00×</td><td>921</td><td class="">1.00×</td><td>570 / 676</td><td>143 / 161</td></tr>
+<tr><td>Deciduous, 250 trees<br><small>half the reference stand</small></td><td>250</td><td>0.72</td><td>595</td><td class="g">0.78×</td><td>607</td><td class="g">0.66×</td><td>420 / 402</td><td>101 / 87</td></tr>
+<tr><td>Conifers, same cover *<br><small>dense conifer biome matched to 0.93 projected cover</small></td><td>632</td><td>0.93</td><td>1307</td><td class="r">1.71×</td><td>1162</td><td class="r">1.26×</td><td>987 / 841</td><td>293 / 272</td></tr>
+<tr><td>… conifer detail 1.5<br><small>same stand, clusters at 1.5× the distance</small></td><td>632</td><td>0.93</td><td>820</td><td class="r">1.07×</td><td>808</td><td class="g">0.88×</td><td>578 / 579</td><td>205 / 188</td></tr>
+<tr><td>… conifer detail 2 *<br><small>same stand, clusters at 2× the distance</small></td><td>632</td><td>0.93</td><td>595</td><td class="g">0.78×</td><td>643</td><td class="g">0.70×</td><td>402 / 444</td><td>153 / 150</td></tr>
+<tr><td>… sprays ×1.35<br><small>same cover, larger and fewer needle sprays</small></td><td>624</td><td>0.93</td><td>1188</td><td class="r">1.55×</td><td>1054</td><td class="r">1.14×</td><td>846 / 731</td><td>304 / 283</td></tr>
+<tr><td>… sprays ×1.35 + detail 1.5 *<br><small>the two economy settings together</small></td><td>624</td><td>0.93</td><td>750</td><td class="">0.98×</td><td>750</td><td class="g">0.81×</td><td>494 / 515</td><td>208 / 185</td></tr>
+<tr><td>Conifers, same density<br><small>about the reference stems per hectare</small></td><td>518</td><td>0.95</td><td>1033</td><td class="r">1.35×</td><td>1034</td><td class="r">1.12×</td><td>736 / 763</td><td>248 / 206</td></tr>
+<tr><td>Sparse ponderosa woodland<br><small>biome preset</small></td><td>36</td><td>0.30</td><td>225</td><td class="g">0.29×</td><td>119</td><td class="g">0.13×</td><td>118 / 24</td><td>42 / 11</td></tr>
+<tr><td>Mixed deciduous + conifer<br><small>biome preset</small></td><td>339</td><td>0.70</td><td>680</td><td class="g">0.89×</td><td>604</td><td class="g">0.66×</td><td>456 / 442</td><td>133 / 84</td></tr>
+<tr><td>Mountain meadow + forest<br><small>biome preset</small></td><td>243</td><td>0.55</td><td>718</td><td class="g">0.94×</td><td>415</td><td class="g">0.45×</td><td>513 / 247</td><td>159 / 96</td></tr>
+<tr><td>Forested mountain slopes<br><small>biome preset</small></td><td>202</td><td>0.60</td><td>408</td><td class="g">0.53×</td><td>258</td><td class="g">0.28×</td><td>264 / 135</td><td>95 / 55</td></tr></table></div>
+<p class="note">* re-measured after the last visual fixes (plate undersides, needle duff, lichen on logs); the other rows were measured just before them. The fixes are a few instructions per fragment and did not move these rows beyond run-to-run noise.</p>
+<p><b>Where the cost goes.</b></p>
+<div class="tw"><table><tr><th>Stand</th><th>cards / tree<br><small>baked</small></th><th>kept after interior cull</th><th>bark verts / tree<br><small>near tier</small></th><th>triangles<br><small>trail / dense</small></th><th>draw calls<br><small>trail / dense</small></th><th>leaf fragments / px<br><small>rasterised, trail / dense</small></th><th>leaf fragments / px<br><small>kept, trail / dense</small></th><th>bark frags / px<br><small>rasterised</small></th></tr>
+<tr><td>Deciduous reference *<br><small>Forest Walk, 500 trees (the approved forest)</small></td><td>1935</td><td>1745</td><td>13,670</td><td>0.94M / 1.05M</td><td>108 / 100</td><td>12.3 / 13.9</td><td>0.92 / 1.25</td><td>1.4 / 1.8</td></tr>
+<tr><td>Deciduous, 250 trees<br><small>half the reference stand</small></td><td>1969</td><td>1798</td><td>13,830</td><td>0.67M / 0.58M</td><td>100 / 92</td><td>7.8 / 6.0</td><td>0.71 / 0.71</td><td>0.8 / 0.7</td></tr>
+<tr><td>Conifers, same cover *<br><small>dense conifer biome matched to 0.93 projected cover</small></td><td>1944</td><td>1879</td><td>17,488</td><td>2.38M / 2.04M</td><td>154 / 174</td><td>18.6 / 21.9</td><td>1.33 / 1.02</td><td>1.9 / 2.4</td></tr>
+<tr><td>… conifer detail 1.5<br><small>same stand, clusters at 1.5× the distance</small></td><td>1944</td><td>1879</td><td>17,488</td><td>1.22M / 1.08M</td><td>146 / 154</td><td>18.4 / 22.5</td><td>0.94 / 0.93</td><td>1.7 / 2.2</td></tr>
+<tr><td>… conifer detail 2 *<br><small>same stand, clusters at 2× the distance</small></td><td>1944</td><td>1879</td><td>17,488</td><td>0.60M / 0.70M</td><td>122 / 138</td><td>16.6 / 22.8</td><td>1.01 / 0.89</td><td>1.5 / 2.0</td></tr>
+<tr><td>… sprays ×1.35<br><small>same cover, larger and fewer needle sprays</small></td><td>1411</td><td>1317</td><td>17,421</td><td>2.03M / 1.68M</td><td>154 / 178</td><td>23.9 / 27.6</td><td>1.48 / 1.18</td><td>1.9 / 2.4</td></tr>
+<tr><td>… sprays ×1.35 + detail 1.5 *<br><small>the two economy settings together</small></td><td>1411</td><td>1317</td><td>17,421</td><td>1.02M / 0.88M</td><td>146 / 158</td><td>23.7 / 28.0</td><td>1.02 / 1.09</td><td>1.7 / 2.2</td></tr>
+<tr><td>Conifers, same density<br><small>about the reference stems per hectare</small></td><td>1797</td><td>1743</td><td>16,798</td><td>1.68M / 1.58M</td><td>162 / 180</td><td>14.8 / 15.5</td><td>1.14 / 1.27</td><td>1.5 / 1.6</td></tr>
+<tr><td>Sparse ponderosa woodland<br><small>biome preset</small></td><td>782</td><td>782</td><td>12,799</td><td>0.17M / 0.06M</td><td>50 / 38</td><td>1.9 / 0.5</td><td>0.45 / 0.14</td><td>0.3 / 0.1</td></tr>
+<tr><td>Mixed deciduous + conifer<br><small>biome preset</small></td><td>1695</td><td>1611</td><td>14,483</td><td>0.92M / 0.53M</td><td>178 / 176</td><td>6.6 / 6.2</td><td>0.74 / 0.95</td><td>0.6 / 0.4</td></tr>
+<tr><td>Mountain meadow + forest<br><small>biome preset</small></td><td>1309</td><td>1258</td><td>12,916</td><td>0.99M / 0.52M</td><td>172 / 168</td><td>8.3 / 4.5</td><td>1.02 / 0.51</td><td>1.0 / 0.6</td></tr>
+<tr><td>Forested mountain slopes<br><small>biome preset</small></td><td>1200</td><td>1200</td><td>14,002</td><td>0.54M / 0.34M</td><td>112 / 124</td><td>2.7 / 2.6</td><td>0.65 / 0.29</td><td>0.7 / 0.4</td></tr></table></div>
+<p><b>Transparency and overdraw.</b> Rasterised leaf fragments per pixel count every fragment before the depth test; kept fragments count those that survive the depth test and the alpha cut. The conifer stands rasterise 16–28 leaf fragments per pixel, against 12–14 for the oaks: many thin plates stack along each view ray. Kept fragments stay near 1, so the final image is no more layered than the oak forest; the extra work is fragments thrown away. This is the number to watch on the Quest.</p>
+
+<h2 id="lod">LOD effectiveness<small>How many visible trees draw at each foliage level</small></h2>
+<div class="tw"><table><tr><th>Stand</th><th>view</th><th>visible trees</th><th>full</th><th>full, inner culled</th><th>clusters 50 %</th><th>clusters 25 %</th><th>clusters 10 %</th></tr>
+<tr><td>Deciduous reference *<br><small>Forest Walk, 500 trees (the approved forest)</small></td><td>trail</td><td>125</td><td>0</td><td>19</td><td>17</td><td>64</td><td>25</td></tr>
+<tr><td></td><td>dense</td><td>147</td><td>0</td><td>22</td><td>5</td><td>68</td><td>52</td></tr>
+<tr><td>Conifers, same cover *<br><small>dense conifer biome matched to 0.93 projected cover</small></td><td>trail</td><td>202</td><td>0</td><td>45</td><td>18</td><td>109</td><td>30</td></tr>
+<tr><td></td><td>dense</td><td>246</td><td>0</td><td>32</td><td>14</td><td>110</td><td>90</td></tr>
+<tr><td>… conifer detail 1.5<br><small>same stand, clusters at 1.5× the distance</small></td><td>trail</td><td>202</td><td>0</td><td>16</td><td>16</td><td>73</td><td>97</td></tr>
+<tr><td></td><td>dense</td><td>246</td><td>0</td><td>12</td><td>10</td><td>60</td><td>164</td></tr>
+<tr><td>… conifer detail 2 *<br><small>same stand, clusters at 2× the distance</small></td><td>trail</td><td>202</td><td>0</td><td>2</td><td>11</td><td>56</td><td>133</td></tr>
+<tr><td></td><td>dense</td><td>246</td><td>0</td><td>6</td><td>4</td><td>47</td><td>189</td></tr>
+<tr><td>… sprays ×1.35 + detail 1.5 *<br><small>the two economy settings together</small></td><td>trail</td><td>203</td><td>0</td><td>15</td><td>18</td><td>73</td><td>97</td></tr>
+<tr><td></td><td>dense</td><td>244</td><td>0</td><td>12</td><td>9</td><td>60</td><td>163</td></tr></table></div>
+<p>The conifer detail bias moves trees from full detail into the 25 % and 10 % cluster levels. For conifers this costs little, because a cone of plates keeps its outline and layering when simplified. For the same reason the bias is not applied to the oaks. Impostors (the level beyond the 10 % clusters) are not reached at these walking distances in either forest. They are disabled for the tallest conifer sets, because the impostor atlas would exceed its size limit. That needs a fix before wide open views.</p>
+
+<h2 id="stability">Visual stability and stereo<small>Seven frames walking at 2.9 m/s or turning at 25°/s, wind off</small></h2>
+<div class="tw"><table><tr><th>Stand</th><th>walking: pixels changed / frame</th><th>walking: flicker</th><th>turning: flicker</th><th>walking, dense: flicker</th><th>stereo consistency<br><small>trail / dense / canopy</small></th></tr>
+<tr><td>Deciduous reference *<br><small>Forest Walk, 500 trees (the approved forest)</small></td><td>28.2 %</td><td>4.36 %</td><td>3.48 %</td><td>5.99 %</td><td>97.3 / 96.7 / 98.4 %</td></tr>
+<tr><td>Deciduous, 250 trees<br><small>half the reference stand</small></td><td>23.0 %</td><td>3.76 %</td><td>4.01 %</td><td>4.13 %</td><td>98.0 / 97.3 / 98.6 %</td></tr>
+<tr><td>Conifers, same cover *<br><small>dense conifer biome matched to 0.93 projected cover</small></td><td>26.7 %</td><td>3.90 %</td><td>2.71 %</td><td>6.20 %</td><td>95.7 / 95.4 / 97.5 %</td></tr>
+<tr><td>… conifer detail 1.5<br><small>same stand, clusters at 1.5× the distance</small></td><td>23.4 %</td><td>3.63 %</td><td>2.50 %</td><td>6.00 %</td><td>96.2 / 95.9 / 97.5 %</td></tr>
+<tr><td>… conifer detail 2 *<br><small>same stand, clusters at 2× the distance</small></td><td>25.9 %</td><td>3.59 %</td><td>2.30 %</td><td>5.76 %</td><td>96.0 / 95.8 / 97.6 %</td></tr>
+<tr><td>… sprays ×1.35<br><small>same cover, larger and fewer needle sprays</small></td><td>22.0 %</td><td>3.63 %</td><td>2.61 %</td><td>6.50 %</td><td>96.1 / 95.9 / 97.5 %</td></tr>
+<tr><td>… sprays ×1.35 + detail 1.5 *<br><small>the two economy settings together</small></td><td>25.5 %</td><td>3.86 %</td><td>2.18 %</td><td>6.37 %</td><td>96.3 / 96.0 / 97.6 %</td></tr>
+<tr><td>Conifers, same density<br><small>about the reference stems per hectare</small></td><td>23.8 %</td><td>3.73 %</td><td>3.09 %</td><td>7.80 %</td><td>96.1 / 96.6 / 96.4 %</td></tr>
+<tr><td>Sparse ponderosa woodland<br><small>biome preset</small></td><td>20.1 %</td><td>3.05 %</td><td>2.63 %</td><td>2.37 %</td><td>97.5 / 98.3 / 97.6 %</td></tr>
+<tr><td>Mixed deciduous + conifer<br><small>biome preset</small></td><td>20.8 %</td><td>2.83 %</td><td>2.73 %</td><td>7.12 %</td><td>97.5 / 97.2 / 98.1 %</td></tr>
+<tr><td>Mountain meadow + forest<br><small>biome preset</small></td><td>23.6 %</td><td>3.78 %</td><td>2.48 %</td><td>3.80 %</td><td>97.1 / 96.9 / 98.0 %</td></tr>
+<tr><td>Forested mountain slopes<br><small>biome preset</small></td><td>20.9 %</td><td>3.18 %</td><td>3.11 %</td><td>3.09 %</td><td>96.3 / 97.0 / 98.2 %</td></tr></table></div>
+<p>Pixels changed per frame is mostly real motion. Flicker counts pixels that change and then change back on the next frame: shimmer and LOD popping. On the trail, the conifer stands flicker slightly less than the oak forest, walking and turning: the regular plates alias less than the oak leaf sprites. Walking in the dense wood they are about the same, and the larger sprays are a little worse. Stereo consistency reprojects the left eye into the right with its depth and counts matching colours. It is about one point lower for conifers, from the many thin overlapping plates near the camera.</p>
+
+<h2 id="quest">Quest test<small>Settings → Conifer study test (3 min)</small></h2>
+<p>A new button next to the Quest performance test runs the same three spots (trail, dense, glade) in these stands, in order:</p>
+<ul>
+<li>deciduous reference (500 trees);</li>
+<li>conifers at the same cover, at detail 1, 1.5 and 2;</li>
+<li>conifers at the same cover with the economy sprays;</li>
+<li>conifers at the same density;</li>
+<li>sparse ponderosa woodland;</li>
+<li>the reference again, as a repeat.</li>
+</ul>
+<p>Each stand is rebuilt between steps, which pauses the headset for a few seconds. Stand still and look ahead. The results appear in the headset at the end, and on the page with a Copy button.</p>
+
+<h2 id="next">Limits and next steps</h2>
+<ul>
+<li><b>Run the Conifer study test on the Quest 2</b>, to see whether the SwiftShader gain survives the extra rasterised fragments.</li>
+<li>Impostors for tall conifer sets: lay the impostor atlas out per species, or bake conifers at lower impostor resolution. Conifers are nearly rotationally symmetric, so they need fewer view directions.</li>
+<li>A conifer-only cluster cut: use the spray cards on the crown silhouette at full detail and replace the inner plates with the core sprite. This targets the rasterised-fragment count directly.</li>
+<li>Very close plates (under about 1.5 m) still read as large flat strokes. A finer magnification pass for spray sprites would help when you push through branches.</li>
+<li>Tuning: the needle duff is a little orange in strong light.</li>
+</ul>
+</main>
+<footer class="wrap">Pixtura · coniferous forests · measured in SwiftShader, not on a Quest</footer>
+</body></html>

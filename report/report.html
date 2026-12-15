@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura stage comparisons</title>
+<meta name="claude:search" content="A stage-by-stage visual report for a geometry-driven pixel-art renderer, comparing a castle scene with structural grammar, hierarchical detail and compositional grammar switched on in turn. Shows side-by-side screenshots, emphasis heat maps and benchmark bars for frame cost and shimmer. Dark pixel-art styled technical report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:100%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+img{height:auto}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Structure, hierarchy and composition make the castle read as an illustration</h1>
+  <div class="hero">
+    <img src="cmp_close.jpg" alt="Four panels of the castle entrance: v1 bricks, then polygonal masonry, then coherent detail, then composed emphasis">
+    <div class="kpis">
+      <div class="kpi"><b>−13 %</b><span>shimmer with all three stages (0.522 % → 0.455 %, deferred, 200 rows)</span></div>
+      <div class="kpi"><b>+9 %</b><span>frame cost for all three stages in the deferred path (34.7 → 37.7 ms, software GPU, relative)</span></div>
+      <div class="kpi"><b>5</b><span>structural grammars: ashlar, polygonal masonry, geological strata, natural fractures, carved ornament</span></div>
+    </div>
+  </div>
+  <p class="lede">Each stage is a live toggle (Render → Artistic intelligence) and is benchmarked separately. Texel-centre evaluation, world anchoring, material inheritance and all four comparison modes are unchanged; with the stages off, every material falls back to its v1 grammar. Tested on the castle only, before the Spire.</p>
+  <nav class="scroll"><a href="phase3.html">Phase 3 report →</a><a href="#views">Stage sheets</a><a href="#ornament">Ornament</a><a href="#emphasis">Emphasis</a><a href="#tone">Tone &amp; distance</a><a href="#bench">Benchmarks</a><a href="#next">Open issues</a><a href="../index.html">Open the renderer</a></nav>
+</div></header>
+
+<main class="wrap">
+  <h2 id="views">Stage sheets<small>Top left stages off (v1 grammar) · top right + structural grammar · bottom left + hierarchical detail · bottom right + compositional grammar</small></h2>
+  <figure><img src="cmp_walk.jpg" alt="Wall walk close-up, four stages"><figcaption><b>Polygonal masonry, wall walk.</b> A power-weighted Voronoi gives irregular interlocking stones of varied size with straight shared borders and exact border distance. Each stone keeps its identity at every LOD and in both eyes. Bevels catch the light on the side facing the sun. Structure alone (top right) is noisy, because its micro detail is still independent noise. With hierarchy, chips sit on stone corners and cracks start at borders.</figcaption></figure>
+  <figure><img src="cmp_yard.jpg" alt="Courtyard, four stages"><figcaption><b>Courtyard.</b> Mid-distance stones get implied joints, drawn on each stone's shadow side only. Composition thins them further where nothing important happens, so the long curtain walls stay calm next to the well and the tower door.</figcaption></figure>
+  <figure><img src="cmp_gate.jpg" alt="Gate approach, four stages"><figcaption><b>Gate approach.</b> Ashlar towers keep their coursing. The gatehouse, bridge and brazier carry the most contrast, and distant walls fall back to masses and course lines.</figcaption></figure>
+  <figure><img src="cmp_cliff.jpg" alt="Cliffs and boulder, four stages"><figcaption><b>Geological strata and natural fractures.</b> Steep terrain becomes folded beds: hard beds protrude with lit lips, soft beds recess under undercut shadows, and joints split beds into blocks. The boulder is a few large fracture facets with strong planar relief and mostly closed joints.</figcaption></figure>
+  <figure><img src="cmp_frieze.jpg" alt="Gatehouse top, four stages"><figcaption><b>Gatehouse battlements</b>, with the new carved string course and the polygonal curtain wall below it.</figcaption></figure>
+
+  <h2 id="ornament">One frieze, two treatments<small>Compositional grammar chooses the motif</small></h2>
+  <figure><img src="cmp_ornament.jpg" alt="Frieze with rosettes at the gatehouse and plain billets on the curtain wall"><figcaption>The same <i>Carved frieze</i> material is shaded from its own height field. At the gatehouse, high emphasis selects rosettes, chosen per motif so each one stays whole. On a quiet curtain wall it drops to plain billets.</figcaption></figure>
+
+  <h2 id="emphasis">Where detail accumulates<small>Emphasis debug view (Render → Debug view → Compositional emphasis)</small></h2>
+  <figure><img src="cmp_emph.jpg" alt="Six emphasis heat maps"><figcaption>Emphasis combines authored importance masks with derived terms. The masks (gate, stairs, ramparts, battlements, tower door and crown, bridge and brazier) are baked into a 3D field and read in one fetch. The derived terms are architectural edges, wall/ground contact, rock/soil/grass boundaries, exposed rock (steeper cliffs score higher), curvature, sunlight and distance. Dark means quiet, gold means intricate.</figcaption></figure>
+
+  <h2 id="tone">Tone, haze and the forward path<small>Palette harmonization and stepped atmospheric perspective</small></h2>
+  <div class="two">
+    <figure><img src="cmp_tone.jpg" alt="Composition off, harmonization 0 and 1, forward path"><figcaption>Harmonization pulls every ramp's shadows toward one shared shadow hue and its lights toward the key light, both taken from the time-of-day keyframe. Aerial perspective uses three distance steps that compress values and cool toward the horizon. The forward path gives the same image without a G-buffer.</figcaption></figure>
+    <figure><img src="cmp_env.jpg" alt="Night and winter with all stages"><figcaption>The existing interactions still apply on top of the structures: night firelight, snow caps on crenellations and moss in joints.</figcaption></figure>
+  </div>
+
+  <h2 id="bench">Cost and stability per stage<small>960×540 output, 200 rows, SwiftShader software GPU: costs are relative; repeat in the Benchmark tab on a Quest</small></h2>
+  <div class="legend"><span></span><span>Frame (ms, lower is better)</span><span>Shimmer (% pixels flipping A→B→A)</span></div>
+  <div class="bars" id="bars"></div>
+  <ul>
+    <li>A per-fragment loop over the authored masks first made <i>every</i> mode slower. Baking them into a 64×16×64 3D field fixed that, and stages-off now matches v1.</li>
+    <li>Structure adds real edges, so shimmer rises about 2 %. Composition removes more than that: quiet areas carry fewer strokes, joints and micro marks.</li>
+    <li>The forward path pays the art cost on every overdrawn fragment (+26 %). A depth pre-pass, or the hybrid recommended for Quest, avoids it.</li>
+    <li id="r300"></li>
+  </ul>
+
+  <h2 id="next">Open issues before the Spire</h2>
+  <ul>
+    <li>Strata are bedded in surface (u, v) space; they should share one world-space bedding plane so carved rock, cliffs and boulders agree.</li>
+    <li>Let the terrain editor paint the emphasis volume and assign structures by region; add vaulting, timber framing and roof-tile coursing.</li>
+    <li>Grass-blade strokes are still the largest shimmer source at higher pixel densities.</li>
+    <li>Polygonal stones don't yet wrap around corners, so neighbouring faces don't share stones; a 3D cell lattice would fix it.</li>
+  </ul>
+  <footer>Pixtura prototype · screenshots and numbers from the development harness.</footer>
+</main>
+<script>
+{
+  const rows = [
+    ['v1 build', 34.2, 0.526], ['Stages off', 34.7, 0.522], ['+ structural grammar', 36.8, 0.533],
+    ['+ hierarchical detail', 37.3, 0.534], ['+ compositional grammar', 37.7, 0.455], ['All stages, forward', 42.7, 0.321],
+  ];
+  const mx = 45, ms = 0.6;
+  document.getElementById('bars').innerHTML = rows.map(([l, t, s]) => `<div class="bar"><span>${l}</span>
+    <div class="track"><i style="width:${t / mx * 100}%"></i><em>${t.toFixed(1)}</em></div>
+    <div class="track sh"><i style="width:${s / ms * 100}%"></i><em>${s.toFixed(3)} %</em></div></div>`).join('');
+  document.getElementById('r300').textContent = 'At 300 rows (deferred): stages off 1.062 % shimmer at 65.1 ms, all stages 0.883 % at 69.6 ms, which is 17 % less shimmer for 7 % more cost. Forward at 300 rows: 0.451 % (v1 0.453 %).';
+}
+</script>
+</body>
+</html>

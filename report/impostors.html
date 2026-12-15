@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Visibility-driven tree impostors (experiment)</title><style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left}th{color:var(--mute);font-weight:600}ul{max-width:75ch}li{margin:4px 0}</style>
+</head><body>
+<header><div class="wrap"><h1>Visibility-driven tree impostors</h1>
+<p class="lede">An experiment on top of baked visibility. When the head's cell rates a tree as obscured, the renderer swaps the whole tree, bark and leaves, for one flat sprite seen from eye height. Exposed foreground trees stay real geometry. Pixtura bakes the sprites itself: six tree types from 16 directions, 96 sprites. The experiment is off by default. A new Impostor check measures it in the headset against everything before it. The Fix check and the Visibility check are unchanged.</p>
+<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));display:grid;gap:14px;padding:18px 0 30px">
+<div class="kpi"><b>53–74 %</b><span>fewer triangles than the existing renderer with aggressive impostors (33–44 % conservative)</span></div>
+<div class="kpi"><b>38–52 %</b><span>fewer leaf fragments rasterised; bark fragments 33–62 % fewer</span></div>
+<div class="kpi"><b>2.1–4.7 %</b><span>of pixels changed (aggressive); 0.55–0.79 % conservative</span></div>
+<div class="kpi"><b>0</b><span>pixels changed in the Fix-check and Visibility-check settings: the old tests are untouched</span></div></div>
+<nav class="scroll"><a href="#how">How it works</a><a href="#atlas">The sprites</a><a href="#select">Which trees</a><a href="#look">The image</a><a href="#cost">Geometry and fragments</a><a href="#motion">Motion and stereo</a><a href="#light">Light and haze</a><a href="#isolation">Old tests</a><a href="#quest">Impostor check</a><a href="#limits">Limits and next</a></nav></div></header>
+<main class="wrap">
+<section id="how"><h2>How it works</h2>
+<ul>
+<li><b>Bake.</b> Once the tree atlas is ready, each tree type is rendered from 16 directions with Pixtura's own forest shader, so a sprite holds the same texels the cards and bark show. Each sprite is orthographic and seen from standing eye height (1.65 m) at 14 m, so crowns are seen slightly from below. The bake runs one tree type per frame, six frames in all, and only while the experiment is on.</li>
+<li><b>What a sprite holds.</b> Each sprite has three detail levels (16, 8 and 4 texels per metre), so level k is art level k. It keeps the inner foliage shading and the tree's own shadow from the atlas bake, which is how leaves deep in the crown stay dark.</li>
+<li><b>Draw.</b> One instanced, alpha-tested quad per tree, in the same pass as the existing distance impostors, after all geometry. Each quad faces its baked direction. It undoes each tree's turn and mirror, so a sprite is never rotated on its own.</li>
+<li><b>Quad size.</b> The quad is cut down to that tree type's silhouette over all 16 directions. That cut the leaf fragments rasterised by a further 23–37 % and changed no pixel.</li>
+<li><b>Shader.</b> One texel fetch at the art level for the distance, an alpha test, the instance tint, then the runtime haze. The fetch uses the same gravity-cell projection as everything else, so sprite pixels line up with the art grid in both eyes.</li>
+<li><b>One or the other.</b> A tree is drawn as geometry or as a sprite, never both, and never crossfaded.</li>
+</ul></section>
+<section id="atlas"><h2>The sprites</h2>
+<p>All 96, at level 0. One row per tree type; the 16 directions run left to right. The lit side moves round with the direction because the light is the scene's, not the sprite's.</p>
+<img src="imp_atlas.jpg" alt="96 tree sprites: six tree types by 16 directions" style="width:100%;border-radius:8px;image-rendering:pixelated">
+<p class="cap">Memory: 24.1 MB for the atlas with its two smaller levels. The optional relight normals below would double it.</p></section>
+<section id="select"><h2>Which trees</h2>
+<p>The baked visibility table already says, per 2 m cell, how much of each tree can be seen from around it. The impostor rule reads that tier and the distance from the head to the crown centre. Hysteresis is 1 m.</p>
+<table><tr><th>tier from the table</th><th>conservative</th><th>aggressive</th></tr>
+<tr><td>3: more than ~160 art px seen (exposed)</td><td>geometry</td><td>geometry</td></tr>
+<tr><td>2: 17–160 px seen</td><td>sprite beyond 12 m</td><td>sprite beyond 5 m</td></tr>
+<tr><td>1: 1–16 px seen</td><td>sprite beyond 5 m</td><td>sprite beyond 2.5 m</td></tr>
+<tr><td>tiers read from</td><td>safe set</td><td>aggressive set (trees less than 15 % exposed count as tier 2)</td></tr></table>
+<p>Lab switches: <code>vimp</code> (needs <code>vis</code> on), <code>vimpAgg</code>, and <code>vimpRelight</code> (see below). All are off by default. On the desktop page, the stats line shows how many trees are sprites and how many stay geometry.</p></section>
+<section id="look"><h2>The image</h2>
+<p>Glade (top) and dense woods (bottom), left eye at Quest size. Left: the existing renderer. Middle: conservative impostors. Right: aggressive impostors.</p>
+<img src="imp_cmp.jpg" alt="Existing renderer, conservative and aggressive impostors at the glade and in the dense woods" style="width:100%;border-radius:8px">
+<p>Conservative is very hard to tell apart. Aggressive shows in a few background trunks: a sprite stores bark at the art level for its own distance, so a far trunk can read as a slightly blockier patch than geometry would draw. Haze, colour and silhouettes stay the same.</p>
+<div class="tw"><table><tr><th>setting (SwiftShader, Quest size, both eyes)</th><th>trail</th><th>dense</th><th>glade</th></tr>
+<tr><td>existing renderer: triangles</td><td>937k</td><td>1,052k</td><td>1,127k</td></tr>
+<tr><td>baked visibility, safe</td><td>680k · 0.35 %</td><td>781k · 0.41 %</td><td>781k · 0.47 %</td></tr>
+<tr><td>baked visibility, aggressive</td><td>481k · 1.25 %</td><td>620k · 1.44 %</td><td>518k · 2.72 %</td></tr>
+<tr><td>+ impostors, conservative</td><td>595k · 0.55 %</td><td>704k · 0.66 %</td><td>626k · 0.79 %</td></tr>
+<tr><td>+ impostors, aggressive</td><td>335k · 2.71 %</td><td>498k · 2.14 %</td><td>290k · 4.65 %</td></tr>
+<tr><td>trees as sprites / kept as geometry (conservative)</td><td>67 / 27</td><td>62 / 27</td><td>126 / 29</td></tr>
+<tr><td>trees as sprites / kept as geometry (aggressive)</td><td>81 / 13</td><td>74 / 15</td><td>146 / 9</td></tr></table></div>
+<p class="cap">Each cell: triangles drawn · pixels changed against the existing renderer. Adding fixes 1–4 draws the same pixels.</p></section>
+<section id="cost"><h2>Geometry and fragments, separately</h2>
+<p>These are counts, not timings, so they carry over to the headset. Fragments rasterised counts every fragment the leaves and bark start, sprites counted as leaves. The visible fragments hardly move (1.1 M leaves at the trail in every setting), because the image is the same. The saving is in fragments that were shaded and then hidden or cut away.</p>
+<div class="tw"><table><tr><th>millions of fragments rasterised</th><th>trail leaves / bark</th><th>dense leaves / bark</th><th>glade leaves / bark</th></tr>
+<tr><td>existing renderer</td><td>14.2 / 1.61</td><td>16.6 / 2.19</td><td>15.1 / 1.57</td></tr>
+<tr><td>baked visibility, safe</td><td>11.9 / 1.41</td><td>13.5 / 1.92</td><td>12.2 / 1.33</td></tr>
+<tr><td>baked visibility, aggressive</td><td>13.8 / 1.34</td><td>14.6 / 1.88</td><td>13.7 / 1.24</td></tr>
+<tr><td>+ impostors, conservative</td><td>9.9 / 1.16</td><td>11.2 / 1.66</td><td>9.3 / 1.00</td></tr>
+<tr><td>+ impostors, aggressive</td><td><b>8.3 / 0.80</b></td><td><b>10.2 / 1.46</b></td><td><b>7.3 / 0.60</b></td></tr></table></div>
+<p>The aggressive visibility set alone rasterises <i>more</i> leaf fragments than the safe set: its coarser cluster cards are bigger. Sprites reverse that, because a whole crown becomes one quad cut to the silhouette.</p>
+<p><b>Time, SwiftShader only (not Quest).</b> At 270 rows, aggressive impostors took 488 / 679 / 492 ms per stereo frame against 800 / 976 / 1,013 for the existing renderer, about 30–51 % less. At 90 rows, where the same geometry covers a ninth of the pixels, the cost is mostly geometry: 152–212 ms against 441–510, 52–69 % less. These runs are noisy (±15 %). The headset decides.</p></section>
+<section id="motion"><h2>Motion, switching and stereo</h2>
+<p>The same path the Impostor check uses: 16 teleport jumps of 0.75 m around a 3 m square at each spot.</p>
+<div class="tw"><table><tr><th>per jump (mean, max)</th><th>trail</th><th>dense</th><th>glade</th></tr>
+<tr><td>sprite ↔ geometry swaps, conservative</td><td>1.1 (6)</td><td>0.8 (4)</td><td>1.4 (8)</td></tr>
+<tr><td>sprite ↔ geometry swaps, aggressive</td><td>0.9 (5)</td><td>0.3 (2)</td><td>0.4 (3)</td></tr>
+<tr><td>sprite direction changes, conservative</td><td>0.6</td><td>0.6</td><td>2.1</td></tr>
+<tr><td>sprite direction changes, aggressive</td><td>1.3</td><td>1.1</td><td>1.9</td></tr>
+<tr><td>pixels changed along the path vs the existing renderer, aggressive</td><td>1.8–3.5 %</td><td>0.4–2.7 %</td><td>3.3–3.9 %</td></tr></table></div>
+<p>With well over a hundred sprites in view, a jump changes about one tree between sprite and geometry, and one or two sprites to their next direction, each 22.5° apart. Swaps happen only to trees the table rates as obscured, so they happen behind other trees. The aggressive set swaps less than the conservative one, because fewer trees sit near its shorter distance limits.</p>
+<p><b>Stereo depth.</b> A sprite is a flat quad through the crown centre, fixed in the world, so both eyes see the same surface. The error is depth inside the crown. Against the real geometry's per-pixel distance:</p>
+<ul><li>Pixels whose depth changed: 2.8–5.7 % of the image.</li>
+<li>Binocular disparity error on those pixels: median 0.7–1.0 arcmin, 90th percentile 3.5–4.7, 99th percentile 7.5–10.</li>
+<li>For scale, one art pixel at 270 rows is about 21 arcmin, so even the 99th percentile stays under half an art pixel of depth error.</li></ul>
+<p>Whether a flat background crown reads as flat in the headset is for the movement steps to show.</p></section>
+<section id="light"><h2>Light and haze</h2>
+<p><b>Haze, fog and atmosphere</b> are applied when the sprite is drawn, with the same <code>atmos()</code> as geometry and the distance of the sprite pixel. Sprites are baked without haze, so atmospheric changes apply at once.</p>
+<p><b>Sunlight.</b> In Pixtura, tree lighting lives in the baked tree atlas, which is rebaked whenever the time of day, weather or palette changes. The geometry trees have the same property. The sprites are derived from that atlas and re-derived automatically after every rebake, one tree type per frame. Measured: 6 frames after a 5-hour sun move. Until then the previous sprites stay on screen, so nothing disappears.</p>
+<p><b>The cheap relight I tried, and why it is off.</b> A second image held each texel's crown normal and rim depth, and the sprite was scaled by how that normal faces the sun now versus at the bake. Against freshly rebaked sprites, it was slightly <i>less</i> accurate than not relighting at all:</p>
+<ul><li>14:00: 6.0 vs 5.4 mean colour error.</li>
+<li>16:30: 9.7 vs 9.6.</li>
+<li>10:00: 15.1 vs 14.9.</li></ul>
+<p>The atlas's light is a palette shift: highlights move between palette colours, not along a brightness scale, and a normal cannot predict that. The relight stays as a switch (<code>vimpRelight</code>), off. It doubles sprite memory, so a rebake costs less than keeping it on.</p></section>
+<section id="isolation"><h2>The old tests are untouched</h2>
+<ul><li>The experiment has its own switches, its own texture and its own bake step, and none of them runs while it is off.</li>
+<li>Every Quest test step now resets the new switches to off, along with the existing ones. A lab setting can no longer leak into the Fix check or the Visibility check.</li>
+<li>Frames rendered before and after this change compared bit for bit (SwiftShader, Quest size, frozen clock). The comparison covered every Fix-check and Visibility-check setting, the classic distance impostors and the 90-row setting, at all three spots: <b>all 33 frames identical</b> (each build also reproduced itself exactly on a second run).</li>
+<li>An offline run of all three test flows confirms the Fix and Visibility checks never see the new switches. The Impostor check runs 48 steps in about 4 minutes.</li></ul></section>
+<section id="quest"><h2>Impostor check (headset)</h2>
+<p>A new button next to the other checks. It loads the Forest Walk at population 500, fetches the visibility table and bakes the sprites before the first step, then runs at the trail, the dense woods and the glade:</p>
+<table><tr><th>step</th><th>what it shows</th></tr>
+<tr><td>existing renderer; baked visibility, safe; baked visibility, aggressive</td><td>the baselines, measured in the same session</td></tr>
+<tr><td>visibility + impostors, conservative; visibility + impostors, aggressive</td><td>the experiment</td></tr>
+<tr><td>fixes 1–4 + aggressive impostors</td><td>everything so far together</td></tr>
+<tr><td>existing / aggressive impostors / fixes + impostors at 90 rows</td><td>the same geometry on a ninth of the pixels: geometry cost, and by difference fragment cost</td></tr>
+<tr><td>per-pass profiles: aggressive visibility, aggressive impostors</td><td>where the remaining time goes (ground, bark, understory, leaves, impostors)</td></tr>
+<tr><td>moving: existing, aggressive visibility, impostors conservative, impostors aggressive</td><td>teleport jumps around the 3 m square; median, 95th percentile and longest frame, swaps and direction changes per jump. Watch for switching, depth, popping and haze.</td></tr>
+<tr><td>existing (repeat)</td><td>drift check</td></tr></table>
+<p>As with the other checks, the results are saved for me automatically and shown on the page afterwards. Movement only happens in the four movement steps, as teleport jumps; locomotion and turning are off during the test.</p></section>
+<section id="limits"><h2>Limits and next steps</h2>
+<ul><li><b>No headset numbers yet.</b> Everything above is SwiftShader counts and images. The Impostor check gives the Quest milliseconds.</li>
+<li>Impostors only work where the visibility table exists: the Forest Walk, population 500. Elsewhere the trees stay geometry.</li>
+<li>The rebake runs one tree type per frame. If that shows as a hitch on Quest after a time-of-day change, it can be split per detail level.</li>
+<li>Sprites have one eye height. Seen from far above or below, a crown would look wrong, but obscured trees around a standing player are always seen near eye level.</li>
+<li>For headroom (creatures, combat, effects): the aggressive set leaves 9–15 trees as real geometry in view, plus sprites. Those near trees and the understory are now most of the remaining geometry. The per-pass profile in the check will show which comes next.</li></ul></section>
+<footer>Pixtura · visibility-driven tree impostors (experiment) · measured in SwiftShader at Quest size; headset results pending.</footer>
+</main></body></html>

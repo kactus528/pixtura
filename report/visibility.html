@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · The forest has eyes: baked visibility, phase 1</title><style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left}th{color:var(--mute);font-weight:600}ul{max-width:75ch}li{margin:4px 0}</style>
+</head><body>
+<header><div class="wrap"><h1>The forest has eyes: baked visibility, phase 1</h1>
+<p class="lede">Which trees deserve detail is now decided when the scene is generated, not every frame. Each 2 m cell of the Forest Walk carries a list of the trees that can be seen from around it, and how much of each. At runtime the renderer looks up the head's cell and draws only that list, the barely seen trees as cheap foliage masses. Phase 1 works at tree level. Forest clusters and the inside of trees come later, and only if the numbers ask for them.</p>
+<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));display:grid;gap:14px;padding:18px 0 30px">
+<div class="kpi"><b>57–62 %</b><span>of the trees drawn at the study spots had no visible pixel in the frame</span></div>
+<div class="kpi"><b>6–38 %</b><span>fewer triangles with the safe tiers across the map, at most 0.54 % of pixels changed</span></div>
+<div class="kpi"><b>18–58 %</b><span>fewer triangles with the aggressive tiers, up to 2.7 % of pixels changed</span></div></div>
+<nav class="scroll"><a href="#why">Why</a><a href="#eyes">How the bake sees</a><a href="#tiers">Tiers</a><a href="#check">Image check</a><a href="#runtime">Runtime</a><a href="#bake">The bake</a><a href="#quest">Headset test</a><a href="#next">Next phases</a></nav></div></header>
+<main class="wrap">
+<section id="why"><h2>Why tree-level visibility first</h2>
+<p>A tree-id pass, rendered with the image's own leaf cut-outs at the three study spots (Quest size, both eyes), counted the visible pixels of every tree the frustum culling let through:</p>
+<table><tr><th>spot</th><th>trees drawn</th><th>with 0 visible pixels</th><th>their share of triangles</th><th>trees with more than 1,600 px</th></tr>
+<tr><td>trail</td><td>125</td><td>72</td><td>41 %</td><td>17</td></tr>
+<tr><td>dense</td><td>147</td><td>83</td><td>38 %</td><td>17</td></tr>
+<tr><td>glade</td><td>237</td><td>147</td><td>40 %</td><td>17</td></tr></table>
+<p>Most of the forest that is drawn is never seen, and fewer than twenty trees per view fill most of the image. That is the room this system works in.</p></section>
+<section id="eyes"><h2>How the bake sees</h2>
+<p>The brief proposes eyes on the trees, looking out toward where the player might stand. What matters is the same table either way: for each place, which trees can be seen and how much. The bake gets it in the direction that is exact and cheap with the tools already in Pixtura. From each sample point it renders the whole forest as tree ids, in all six directions, through the real leaf cut-outs. A gap between leaves is then a gap, and a crown is exactly as opaque as it looks.</p>
+<ul><li><b>Sample points:</b> every 2 m over the walkable map (±44 m), at standing eye height (1.65 m).</li>
+<li><b>Faces:</b> 256 × 256 pixels per 90°, which is about one art pixel at the reference 270 rows.</li>
+<li><b>What is drawn:</b> trees and ground at the LOD the runtime would use from that point. Understory plants are left out, so they never hide a tree.</li>
+<li><b>Wind:</b> trees have no wind motion in Pixtura (only the understory sways), so nothing assumes moving foliage blocks the view.</li>
+<li><b>Inside a trunk:</b> a point where one tree fills more than half of the sphere is dropped, and its cells use their other samples.</li></ul>
+<p><b>Cells:</b> each 2 m cell takes the most of each tree seen from any of the 16 samples around it (its own 4 corners and the next ring). The list holds anywhere in the cell plus about 2 m beyond it: head movement, stereo separation, and the next cell before the switch.</p></section>
+<section id="tiers"><h2>Tiers</h2>
+<table><tr><th>tier</th><th>when</th><th>drawn as</th></tr>
+<tr><td>3</td><td>more than ~160 art pixels seen from around the cell</td><td>full Pixtura detail, chosen by distance as before</td></tr>
+<tr><td>2</td><td>17–160 px</td><td>one level coarser: the next foliage cluster level, and the next bark tier</td></tr>
+<tr><td>1</td><td>1–16 px</td><td>prebaked foliage masses (the 10 % cluster level) and the simplest bark</td></tr>
+<tr><td>0</td><td>never seen from around the cell</td><td>not drawn</td></tr></table>
+<p><b>Aggressive</b> (a separate switch) also takes a tree one level coarser when less than 15 % of its crown is exposed, however many pixels that is.</p>
+<p>A tree is drawn once, at one tier, never as a parent and its children together.</p></section>
+<section id="check"><h2>Image check (SwiftShader, Quest size)</h2>
+<p>The three study spots plus three random positions and headings around each, all inside the baked area. Each row adds the tiers above it:</p>
+<table><tr><th>tiers used</th><th>triangles saved</th><th>pixels changed</th><th>pixels changed by more than a small step</th></tr>
+<tr><td>culling only (tier 0)</td><td>5–20 %</td><td>0.000 %</td><td>≤ 0.002 %</td></tr>
+<tr><td>+ foliage masses (tier 1)</td><td>10–28 %</td><td>≤ 0.07 %</td><td>≤ 0.044 %</td></tr>
+<tr><td>+ one level coarser (tier 2): <b>safe set, the default</b></td><td>15–35 %</td><td>0.04–0.63 %</td><td>0.03–0.33 %</td></tr>
+<tr><td>+ under 15 % exposed (aggressive)</td><td>30–55 %</td><td>0.5–3 %</td><td>0.2–1.6 %</td></tr></table>
+<p>Below, the band of mid-distance crowns at the glade where the changes concentrate, at 2× zoom. Top: the reference. Middle: the safe set. Bottom: aggressive.</p>
+<img src="vis_band.jpg" alt="Reference, safe and aggressive tiers at the glade" style="width:100%;image-rendering:pixelated;border-radius:8px">
+<p>The safe set is very hard to tell from the reference. Aggressive makes the background crowns blockier. They keep the same colours and silhouettes, but it shows side by side. The headset test prices both.</p>
+<p><b>SwiftShader times aren't Quest times.</b> They dropped 20–40 % with the aggressive set and less with the safe set, with a lot of noise.</p></section>
+<section id="runtime"><h2>Runtime</h2>
+<ul><li>One lookup per frame: the head's cell, shared by both eyes.</li>
+<li>The cell is kept until the head is more than 0.5 m past its border, so standing on a boundary doesn't flip between lists.</li>
+<li>The renderer then walks only that cell's list (257 of 500 trees on average), not the whole forest: no raycasts, no readbacks, no per-leaf work.</li>
+<li>Off the baked area, or without a table for this forest, everything is drawn as before.</li>
+<li>Tiers bias the existing LOD choice. Distance LOD and its hysteresis still apply on top, and impostors stay off.</li></ul>
+<p><b>Switches</b> in the Battlefield/Forest panel (Components): "Baked visibility" and "Baked visibility, aggressive". The stats line shows the cell, how many trees are listed, and the tier counts.</p></section>
+<section id="bake"><h2>The bake</h2>
+<ul><li><b>Size:</b> 2,025 sample points, 1,936 cells, 39 minutes in software rendering (a real GPU is far faster). The file is 1.0 MB (1.4 MB as the base64 text the page downloads).</li>
+<li><b>Culling:</b> on average a cell lists 257 of the 500 trees; the other 243 are never seen from around it. 59 sample points fell inside a trunk and were dropped.</li>
+<li><b>Storage:</b> the file keeps the raw counts (tree, visible pixels) per sample, so thresholds can change without a new bake. The page builds the per-cell lists and tiers once on load.</li></ul>
+<p><b>Whole map</b> (the three spots and 9 random places and headings, the table fetched by the page itself):</p>
+<table><tr><th>set</th><th>triangles saved</th><th>pixels changed</th><th>SwiftShader time (not Quest)</th></tr>
+<tr><td>safe (default)</td><td>6–38 %, about 25 % typical</td><td>0–0.54 %</td><td>5–38 % faster</td></tr>
+<tr><td>aggressive</td><td>18–58 %</td><td>0–2.7 %</td><td>7–42 % faster</td></tr></table>
+<p>The table belongs to one forest: the Forest Walk at population 500. A signature of the tree positions, variants and scales names the file (<code>assets/vis/forest-&lt;signature&gt;.txt</code>, base64). With a different population or a rebuilt forest there is no matching file, and the forest is drawn as before.</p></section>
+<section id="quest"><h2>Headset test: Visibility check (2 min)</h2>
+<p>A new button. It loads the Forest Walk at population 500 and fetches the table. At the glade, the trail and the dense woods, it measures:</p>
+<ul><li>the reference;</li>
+<li>fixes 1–4;</li>
+<li>baked visibility;</li>
+<li>visibility + fixes;</li>
+<li>aggressive visibility + fixes;</li>
+<li>visibility + fixes at 270 rows;</li>
+<li>visibility + fixes + LOD 1.5×;</li>
+<li>a per-pass profile, and the reference again.</li></ul>
+<p>Results are sent automatically, with a line on whether the table loaded.</p></section>
+<section id="next"><h2>Next phases (only if the headset numbers ask for them)</h2>
+<ul><li><b>Phase 2, forest clusters:</b> groups of distant, mostly hidden trees drawn as one baked cluster impostor in place of their tier-1 masses.</li>
+<li><b>Phase 3, inside trees:</b> per-branch foliage visibility for the 15–20 near trees that fill the view.</li>
+<li><b>Phase 4, runtime and memory:</b> a smaller encoding of the cell lists, and per-cell instance lists prebuilt so that grouping is a copy.</li></ul>
+<p>The first headset result decides which comes first.</p></section>
+</main></body></html>

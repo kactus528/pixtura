@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Battlefield performance, step 1</title>
+<meta name="claude:search" content="Profiling the Pixtura Battlefield Lab at Quest-2-like stereo resolution: leaf-card geometry is 70 % of the frame. First optimization: distant directional impostors baked from the tree prototypes, cutting stereo frame time by 34 to 66 percent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+ul{max-width:72ch}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.bar{grid-template-columns:minmax(0,12em) minmax(0,1fr) 0}</style>
+</head><body>
+<header><div class=wrap>
+<h1>Battlefield performance, step 1</h1>
+<p class=lede>I profiled the Battlefield Lab at Quest-2-like stereo resolution. Leaf cards on mid and far trees are about 70 % of the frame; shadows, ground streaming and CPU work are not the problem. I implemented one optimization, distant directional impostors. Frame time drops by 62–66 % over open ground and 34–36 % inside the forest. Everything else on the roadmap waits for your go-ahead.</p>
+<div class=hero>
+<figure style="margin:0"><img src="perf_cmp_tactical.jpg" alt="Tactical view, leaf cards on the left and impostors beyond 24 m on the right"><figcaption>Tactical view, 500 trees. Left: every tree as leaf cards. Right: trees beyond 24 m as baked impostors, one quad each.</figcaption></figure>
+<div class=kpis>
+<div class=kpi><b>−62 %</b><span>tactical view: 1171 → 447 ms per stereo frame</span></div>
+<div class=kpi><b>−81 %</b><span>triangles in the tactical view (1.00 M → 0.19 M)</span></div>
+<div class=kpi><b>+18 MB</b><span>texture memory for the impostor atlas (total ≈ 102 MB)</span></div>
+</div></div>
+<nav class=scroll><a href="#caveat">Caveat</a><a href="#profile">Profile</a><a href="#choice">Why impostors</a><a href="#impl">Implementation</a><a href="#results">Results</a><a href="#controls">Diagnostic controls</a><a href="#roadmap">Roadmap</a><a href="#next">Next step</a></nav>
+</div></header>
+<main class=wrap>
+
+<h2 id=caveat>Read this first</h2>
+<div class=warn><b>These are not Quest measurements.</b> They come from SwiftShader, a CPU rasteriser in a cloud container with no GPU. Absolute times run hundreds of milliseconds and say nothing about whether the Quest 2 reaches 72 Hz. The ratios between passes are meaningful, and so are draw calls, triangles, fragments per pixel and texture bytes. To get real numbers, run the lab in the headset: the in-VR meter now shows average, p95 and p99 frame time. When the session ends, the lab panel keeps that session's summary.</div>
+
+<h2 id=profile>Profile<small>500 trees, direct mode, 1440 × 1584 eyes, 270 art rows, alignment on (internal 1472 × 810 for both eyes)</small></h2>
+<p>I timed each pass with GPU timer queries, synchronised per segment. I counted fragments by drawing every category additively into the internal target and reading it back, once without depth testing (every rasterised fragment) and once as drawn (fragments that survive).</p>
+<div class=chart><div class=ctitle>Where the frame goes, clearing edge <small>(ms per stereo frame, before)</small></div><div class=bars><div class=bar><span>Sky</span><div class="track"><i style="width:5.8%"></i><em>27 ms</em></div><span></span></div><div class=bar><span>Ground</span><div class="track"><i style="width:8.6%"></i><em>40 ms</em></div><span></span></div><div class=bar><span>Bark</span><div class="track"><i style="width:23.3%"></i><em>107 ms</em></div><span></span></div><div class=bar><span>Leaf cards</span><div class="track"><i style="width:85.0%"></i><em>391 ms</em></div><span></span></div><div class=bar><span>Present (upscale)</span><div class="track"><i style="width:6.1%"></i><em>28 ms</em></div><span></span></div></div></div>
+<ul>
+<li><b>Leaf cards: 68–76 % of every view.</b> About 97 thousand cards per eye, each vertex reading four RGBA32F texels. At the clearing edge, 7.6 leaf fragments are rasterised per internal pixel and 0.3 survive. Inside the forest, 19 are rasterised.</li>
+<li><b>Mid and far trees, not near ones, carry the cost.</b> In the tactical view, near trees cost 43 ms, mid trees 512 ms and far trees 355 ms.</li>
+<li><b>Geometry matters more than pixels.</b> Cutting internal pixels by 82 % (1472 × 810 → 490 × 270) only cut leaf time from 369 to 246 ms. Lower resolution alone cannot fix this.</li>
+<li><b>Not the bottleneck:</b> CPU work (0.4–1.1 ms submit, 0.1–0.2 ms culling and LOD), draw calls (62–78), and shadows (baked, only redrawn when the population or time of day changes). Ground streaming: in a 72-frame walk at 5 m/s, the 25 frames that refreshed ground strips averaged the same as the others, and freezing the strips changed nothing (avg 544 vs 545 ms, p99 576 vs 576 ms). The choppiness comes from steady per-frame cost, not spikes.</li>
+</ul>
+
+<h2 id=choice>Why impostors first</h2>
+<p>The fix has to remove leaf-card geometry on the many trees the player sees only as distant silhouettes. A directional impostor replaces a far tree's several hundred cards and its bark with one quad. Simplified leaf clusters for the mid tier would also help, but they leave the per-tree count of cards above one. The far tier holds two-thirds of the visible trees in every view, so impostors are the largest single win.</p>
+
+<h2 id=impl>Implementation</h2>
+<figure><img class=pix src="perf_imp_atlas.png" alt="Rows of one tree baked from 16 directions at three elevations"><figcaption>Part of the impostor atlas at its finest level: one prototype from 16 azimuths (columns) and 3 elevations (rows: 0°, 30°, 60°). Six prototypes × 48 views × 3 art levels.</figcaption></figure>
+<ul>
+<li><b>Baked by the same shader.</b> Each prototype is rendered orthographically through the direct-mode shader, so it gets the same leaf grammar, palette and baked lighting. The bake runs in 18 scheduled steps inside the existing incremental bake, one prototype and level per step, so it never stalls a frame. Its depth buffers exist only while baking.</li>
+<li><b>Direct texel addressing is preserved.</b> The atlas has three mip levels matching art levels 1–3 (8, 4 and 2 texels per metre). The fragment shader picks the level from distance as the cards do, and reads the texel with <code>texelFetch</code>: no filtering, no blending. Haze is applied at draw time, as for every other surface.</li>
+<li><b>Gravity-aligned pixels.</b> The quad goes through the same pixel projection as the cards before its texel is looked up, so impostor pixels lock to the same gravity-aligned grid.</li>
+<li><b>No continuous rotation.</b> Each impostor faces its nearest baked direction. That direction is chosen on the CPU from the cyclopean head, so both eyes always see the same image. It has 3° of hysteresis. Card-to-impostor switching has 1 m of distance hysteresis, so trees do not flicker at the boundary.</li>
+<li><b>Instancing.</b> Impostors are batched per prototype, one instanced draw each, sharing the existing tree instance buffer.</li>
+</ul>
+
+<h2 id=results>Results<small>impostors from 24 m (the default); same session, same views, median of 5 frames</small></h2>
+<div class=tw><table><tr><th>View</th><th>Cards (ms)</th><th>Impostors (ms)</th><th>Change</th><th>Draw calls</th><th>Triangles</th><th>Leaf fragments rasterised / px</th><th>Trees near / mid / far(+impostor)</th></tr><tr><td>Clearing edge</td><td>647</td><td>218</td><td class=g>-66 %</td><td>62 → 46</td><td>0.65 M → 0.12 M</td><td>8.1 → 6.0</td><td>2 / 79 / 136 → 2 / 8 / 207</td></tr><tr><td>Path</td><td>1144</td><td>737</td><td class=g>-36 %</td><td>78 → 66</td><td>1.05 M → 0.50 M</td><td>22.2 → 19.8</td><td>21 / 73 / 226 → 21 / 23 / 276</td></tr><tr><td>Forest</td><td>1100</td><td>723</td><td class=g>-34 %</td><td>78 → 62</td><td>1.12 M → 0.51 M</td><td>20.9 → 18.6</td><td>24 / 63 / 262 → 24 / 13 / 312</td></tr><tr><td>Tactical</td><td>1171</td><td>447</td><td class=g>-62 %</td><td>62 → 50</td><td>1.00 M → 0.19 M</td><td>13.2 → 10.2</td><td>3 / 101 / 297 → 3 / 19 / 379</td></tr></table></div>
+<div class=chart><div class=ctitle>Clearing edge after <small>(ms per stereo frame)</small></div><div class=bars><div class=bar><span>Sky</span><div class="track sh"><i style="width:6.2%"></i><em>28 ms</em></div><span></span></div><div class=bar><span>Ground</span><div class="track sh"><i style="width:9.0%"></i><em>42 ms</em></div><span></span></div><div class=bar><span>Bark</span><div class="track sh"><i style="width:2.7%"></i><em>12 ms</em></div><span></span></div><div class=bar><span>Leaf cards</span><div class="track sh"><i style="width:11.7%"></i><em>54 ms</em></div><span></span></div><div class=bar><span>Impostors</span><div class="track sh"><i style="width:12.3%"></i><em>56 ms</em></div><span></span></div><div class=bar><span>Present (upscale)</span><div class="track sh"><i style="width:6.0%"></i><em>28 ms</em></div><span></span></div></div></div>
+<p>Moving the impostor distance is the main trade-off. Starting impostors at 16 m gives the tactical view 336 ms (−71 %) and the forest 666 ms (−39 %). Starting them at 32 m gives 679 ms and 791 ms. Inside the forest, the trees still within 24 m now dominate, at about 475 ms of leaves and 150 ms of bark.</p>
+<figure><img src="perf_cmp_edge.jpg" alt="Clearing edge, cards on the left and impostors on the right"><figcaption>Clearing edge: cards (left) and impostors from 24 m (right). The forest line keeps its masses, light and dark clumps, and trunks.</figcaption></figure>
+<figure><img src="perf_cmp_forest.jpg" alt="Inside the forest, cards on the left and impostors on the right"><figcaption>Inside the forest: the near trees are unchanged; only trees beyond 24 m differ.</figcaption></figure>
+<p><b>Visible differences:</b> impostor crowns are a little flatter and their leaf edges a little coarser. At the switching distance a tree changes from cards to a picture of itself, which is likely to show up as faint popping. Check this in the headset by toggling impostors with the right stick click.</p>
+<p><b>Regressions:</b> the Tree Lab reference image is identical to before (5.638 % against the reference, unchanged). The alignment, baked, direct and Battlefield smoke tests show no errors.</p>
+
+<h2 id=controls>Diagnostic controls<small>Battlefield Lab panel</small></h2>
+<div class=keys>
+<div><b>Performance</b>Average, p95, p99 and max of frame interval, CPU and GPU time, and the share of frames that missed 72 Hz. GPU time per pass, draw calls, triangles, texture memory and internal size. Reset, Copy as JSON, Count fragments.</div>
+<div><b>In VR</b>A text panel under the frame-rate meter shows the same statistics. The lab panel keeps the last VR session's summary after you exit.</div>
+<div><b>Impostors</b>On/off checkbox and starting distance (16, 24, 32 or 42 m). In VR, right stick click toggles them in the Battlefield (two pulses = on, one = off).</div>
+<div><b>Isolation</b>Leaf-card and bark tiers can each be switched off (near, mid, far, impostor), and the moving ground layers can be frozen, so each cost can be measured on its own.</div>
+</div>
+
+<h2 id=roadmap>Roadmap, as the profile ranks it</h2>
+<div class=tw><table><tr><th>Item</th><th>Evidence</th><th>Expected value</th></tr>
+<tr><td>Hierarchical tree LOD: impostors</td><td>far tier was ~40 % of the frame</td><td><b>done</b></td></tr>
+<tr><td>Hierarchical tree LOD: simplified leaf clusters (mid tier)</td><td>trees within 24 m are now most of the forest's cost</td><td><b>high, the next step</b></td></tr>
+<tr><td>Foliage overdraw reduction</td><td>18–20 leaf fragments per pixel rasterised in the forest, about 1 kept</td><td>high, overlaps with clusters</td></tr>
+<tr><td>Adaptive internal resolution</td><td>−82 % pixels gave −39 % time</td><td>medium; a good safety valve once geometry is lean</td></tr>
+<tr><td>Foveated rendering (Quest fixed foveation)</td><td>only lowers the final present's pixels; this renderer draws at internal size</td><td>low to medium; cheap to enable</td></tr>
+<tr><td>Spatial partitioning, occlusion culling</td><td>CPU culling is 0.2 ms for 500 trees</td><td>low now; needed for armies</td></tr>
+<tr><td>GPU instancing and shared baked assets</td><td>already instanced per prototype and tier, one atlas</td><td>done in Phase 1</td></tr>
+<tr><td>Distance-based shadows and terrain</td><td>shadows baked; ground 40–60 ms</td><td>low</td></tr>
+<tr><td>Incremental asset preparation</td><td>bake already split into 60 scheduled steps</td><td>done</td></tr>
+<tr><td>Frame pacing, stereo-consistent LOD</td><td>no spikes found; LOD and impostor views chosen once from the cyclopean head</td><td>done for trees</td></tr>
+</table></div>
+
+<h2 id=next>Proposed next step</h2>
+<p>Replace mid-tier leaf cards (roughly 8–24 m) with simplified leaf clusters, built and baked from the same prototypes. Fewer, larger cards per crown would cut both the geometry and the forest's 19× overdraw, keeping the same atlas and direct texel addressing. Before building it, check impostors and their popping in the headset with the new VR statistics.</p>
+<footer>Pixtura · Battlefield performance step 1 · measured in SwiftShader, not on a Quest</footer>
+</main></body></html>

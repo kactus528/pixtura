@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometry-driven pixel art renderer</title>
+<meta name="claude:search" content="An interactive WebGL2 and WebXR prototype that turns a navigable 3D medieval castle into pixel art built from geometry, using a low-resolution geometry buffer and per-material artistic rules. Switch between conventional 3D, pixelated 3D, authored-tile pixel art and material-grammar pixel art, tune palette, shading bands, clusters and outlines, edit artistic materials with inheritance, and run a stability and performance benchmark. Similar to retro pixel-art shaders and texel-space shading demos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121c;--panel:#1d1a28;--line:#33304a;--ink:#ece6d6;--dim:#a39cb6;--acc:#f2b33d;--acc2:#6fb3c9}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:100%}
+body.collapsed{grid-template-columns:minmax(0,1fr) 0}
+main{position:relative;min-height:0}
+#view{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab;background:#0b0a10}
+#view:active{cursor:grabbing}
+h1,h2,h3,h4{font-family:"Pixelify Sans",Inter,sans-serif;font-weight:700;margin:0}
+.hud{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;pointer-events:none}
+.hud>*{pointer-events:auto}
+.title{background:rgba(20,18,28,.82);border:1px solid var(--line);padding:8px 12px;border-radius:6px;max-width:640px}
+.title h1{font-size:20px;line-height:1.05}
+#hudMode{color:var(--acc);font-weight:600;margin-top:2px}
+#hudStats{color:var(--dim);font-size:12.5px}
+.scenes{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.scenes button{font:600 14px Inter,sans-serif;background:rgba(29,26,40,.92);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.scenes button.feat{flex:1 1 100%;text-align:left;border-color:var(--acc2)}
+.scenes button small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.scenes button[aria-pressed=true]{background:var(--acc);color:#1b1407;border-color:var(--acc)}
+.scenes button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.modes{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.modes button,.btn{font:600 14px Inter,sans-serif;background:rgba(29,26,40,.92);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 14px;min-height:44px;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--acc);color:#1b1407;border-color:var(--acc)}
+.modes button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,[role=tab]:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.modes .k{display:inline-block;font-family:"Pixelify Sans";margin-right:6px;opacity:.75}
+#archRow{display:flex;gap:4px;background:rgba(29,26,40,.92);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-height:44px;align-items:center}
+#archRow label{display:flex;gap:6px;align-items:center;padding:0 6px;cursor:pointer}
+#vrBtn{margin-left:auto;background:var(--acc2);color:#08202a;border-color:var(--acc2)}
+#vrBtn:disabled{background:rgba(29,26,40,.92);color:var(--dim);border-color:var(--line);cursor:not-allowed}
+#panelToggle{position:absolute;right:12px;top:12px}
+#pauseBtn{position:absolute;right:84px;top:12px;z-index:6}
+#pausedVeil{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,14,.55);color:#ece6da;font:600 18px Inter,system-ui,sans-serif;cursor:pointer;z-index:5;text-align:center}
+#pausedVeil.on{display:flex}
+#pausedVeil small{display:block;font-weight:400;font-size:14px;color:#bdb5c9;margin-top:6px}
+#status{position:absolute;inset:0;display:grid;place-items:center;font-family:"Pixelify Sans";font-size:22px;background:var(--bg);padding:24px;text-align:center}
+#status.err{color:#ff8a7a;font:15px Inter,sans-serif}
+#msg{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#3a1f22;border:1px solid #8a3b3b;padding:10px 14px;border-radius:6px}
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+body.collapsed aside{display:none}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);overflow-x:auto}
+[role=tab]{flex:1 0 auto;background:none;border:0;color:var(--dim);font:600 13.5px Inter,sans-serif;padding:12px 4px;min-height:44px;cursor:pointer;border-bottom:3px solid transparent}
+[role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+[role=tabpanel]{overflow-y:auto;padding:14px 16px 28px;flex:1}
+h3{font-size:16px;margin:18px 0 8px;color:var(--acc)}
+h3:first-child{margin-top:0}
+h4{font-size:14px;margin:14px 0 6px}
+h4 small{font:400 12px Inter;color:var(--dim)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;margin:8px 0;align-items:center}
+.ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+.ctl output{color:var(--dim);font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}
+select,input:not([type]),input[type=text],textarea{font:16px Inter,sans-serif;background:#141220;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:7px 8px;width:100%;min-height:40px}
+textarea{font:12px/1.4 ui-monospace,Menlo,monospace;min-height:110px}
+.chk{display:flex;gap:10px;align-items:center;margin:8px 0;min-height:32px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.btnrow button,.presets button{font:600 13px Inter;background:#262236;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px 10px;min-height:40px;cursor:pointer}
+.btnrow button:disabled{opacity:.45;cursor:not-allowed}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.note{color:var(--dim);font-size:12.5px;margin:6px 0}
+.note.err{color:#ff8a7a}
+.pal{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.pal input{width:100%;height:34px;border:1px solid var(--line);border-radius:3px;padding:0;background:none;cursor:pointer}
+.params{display:grid;gap:2px}
+.prm{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:0 6px;align-items:center;color:var(--dim);font-size:12.5px}
+.prm.own{color:var(--ink);font-weight:600}
+.prm span{grid-column:1/-1}
+.prm input{accent-color:var(--acc);height:24px}
+.prm output{font-size:12px;text-align:right}
+.link{background:none;border:0;color:var(--acc2);font:12px Inter;padding:0 4px;cursor:pointer;text-decoration:underline}
+.bench{display:grid;gap:14px}
+.bench figure{margin:0}
+.bench img{width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:4px;display:block}
+.bench figcaption{font-size:13px;margin-top:4px}
+.bench small{display:block;color:var(--dim);font-size:12px}
+.bar{height:8px;background:#141220;border-radius:4px;margin-top:5px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--acc2)}
+.bar.warn span{background:#e2735a}
+kbd{font:12px "Pixelify Sans";background:#262236;border:1px solid var(--line);border-radius:3px;padding:0 5px}
+ul{padding-left:18px;margin:6px 0}
+li{margin:3px 0}
+@media (max-width:820px){
+  body{grid-template-columns:100%;grid-template-rows:minmax(0,58%) minmax(0,42%)}
+  body.collapsed{grid-template-rows:100% 0}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  .title{max-width:calc(100% - 70px)}
+  .title h1{font-size:17px}
+  #vrBtn{margin-left:0}
+  #pauseBtn{right:12px;top:62px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <canvas id="view" aria-label="Castle scene viewport. Drag to look, W A S D to move."></canvas>
+  <div class="hud">
+    <div class="title">
+      <h1>Geometry-driven pixel art</h1>
+      <div id="hudMode">Loading…</div>
+      <div id="hudStats"></div>
+    </div>
+  </div>
+  <button id="pauseBtn" class="btn" type="button" title="Pause the simulation: stops rendering, sound and updates so the page uses almost no CPU or GPU. Key: P" aria-pressed="false">Pause</button>
+  <div id="pausedVeil" role="button" tabindex="0" aria-label="Resume the simulation">Paused<small>Click or press P to resume</small></div>
+  <button id="panelToggle" class="btn" type="button" aria-label="Show or hide the control panel">Panel</button>
+  <div class="modes">
+    <button type="button" data-mode="1"><span class="k">1</span>Conventional</button>
+    <button type="button" data-mode="2"><span class="k">2</span>Pixelated</button>
+    <button type="button" data-mode="3"><span class="k">3</span>Authored tiles</button>
+    <button type="button" data-mode="4"><span class="k">4</span>Material grammar</button>
+    <div id="archRow" role="radiogroup" aria-label="Pipeline architecture">
+      <label><input type="radio" name="arch" value="deferred" checked>Deferred G-buffer</label>
+      <label><input type="radio" name="arch" value="forward">Forward</label>
+      <label title="Experiment (material grammar only): conventional forward pass reading art texels baked once; gravity-aligned pixels without a G-buffer"><input type="radio" name="arch" value="baked">Baked</label>
+      <label title="Experiment (Tree Lab leaf-card tree, material grammar): every branch and leaf card has a fixed texture address assigned when the tree is built; art baked once in surface space; one direct texture read per pixel"><input type="radio" name="arch" value="direct">Direct</label>
+    </div>
+    <button id="vrBtn" class="btn" type="button">Enter VR</button>
+    <label class="chk" title="Experiment: asks the browser for Application Space Warp (Quest Browser: chrome://flags, WebXR Space Warp = Enabled). The renderer then also writes motion vectors and depth, and the headset may run the app at half rate and synthesise every other frame. If the browser does not offer it, VR starts on the usual path and the overlay says why. Right trigger switches the motion vectors on and off in VR."><input type="checkbox" id="swOn"> Space Warp</label>
+    <button id="qtBtn" class="btn" type="button" title="Enters VR in the Forest Walk and measures each performance setting at three fixed spots (about 2 minutes). Stand still and look straight ahead. Uses Space Warp steps when the Space Warp box is ticked and the browser offers it.">Quest performance test</button>
+    <button id="qtLongBtn" class="btn" type="button" title="Sustained test: 8 minutes at one Forest Walk spot, alternating 1-minute blocks with and without Space Warp motion vectors (when available), to see throttling over time. Stand still, look straight ahead.">Sustained test (8 min)</button>
+    <button id="qtConBtn" class="btn" type="button" title="Conifer study: the three Forest Walk spots in the deciduous reference forest and in conifer stands of the same crown cover and the same density, with the conifer detail settings. The scene is rebuilt between stands (a pause of a few seconds). About 3 minutes. Stand still, look straight ahead.">Conifer study test (3 min)</button>
+    <button id="qtAbBtn" class="btn" type="button" title="Bottleneck study: at the glade, the trail and the dense woods, each rendering feature is switched off alone (understory, leaves, trunks, ground, sky), then candidate fixes that keep the image (multiview, cut-out first, impostors, earlier LOD) alone and combined, plus a per-pass profile. Ranks the resolution-independent costs against the 36 / 48 / 72 fps milestones. About 4 minutes. Stand still, look straight ahead.">Bottleneck study (4 min)</button>
+    <button id="qtFixBtn" class="btn" type="button" title="Fix check: four optimizations that keep the forest's exact pixels (full clear at the start of the pass, indexed leaf cards, indexed bark, one shader per pass), alone and together, at the glade, the trail and the dense woods; then what remains at 270 and at 90 internal rows, and a per-pass profile. Results are sent automatically. About 2.5 minutes. Stand still, look straight ahead.">Fix check (2.5 min)</button>
+    <button id="qtVisBtn" class="btn" type="button" title="Visibility check (the forest has eyes, phase 1): at the glade, the trail and the dense woods, the forest with the baked per-cell visibility (only trees that can be seen from around where you stand; hidden-most trees coarser), with and without fixes 1-4, at 270 rows and with earlier LOD, plus a per-pass profile. Population 500. Results are sent automatically. About 2 minutes. Stand still, look straight ahead.">Visibility check (2 min)</button>
+    <button id="qtImpBtn" class="btn" type="button" title="Impostor check (experiment, visibility-driven tree impostors): at the glade, the trail and the dense woods: the existing renderer, baked visibility (safe, aggressive), obscured trees drawn as eye-level sprites (conservative, aggressive), and all fixes with impostors; the same at 90 rows to separate geometry from fragment cost; per-pass profiles; then movement steps that move you in short teleport jumps around a 3 m square to show sprite direction changes, swaps, stereo depth and haze. Population 500. Results are sent automatically. About 4 minutes.">Impostor check (4 min)</button>
+    <button id="qtAtmoBtn" class="btn" type="button" title="Atmosphere check (atmospheric sound experiment, about 5 minutes, headphones or the headset speakers): the cost of the sound system at the trail, the dense woods and the glade (off, on, under stress); a direction test (point at a singing bird with the right controller and pull the trigger); teleports between dense woods, trail and glade; dawn, midday, dusk and night, rising wind and rain (sound only); then a branch snaps under you and the check watches what the forest does. Results are saved for Claude.">Atmosphere check (5 min)</button>
+    <button id="qtResBtn" class="btn" type="button" title="Adaptive pixel density: holds each internal-resolution tier at an open glade, the trail and the dense forest (render work, then the real frame rate), then runs the automatic mode while teleporting between open terrain and dense forest. Gives the cost curve and suggested thresholds. About 3 minutes. Stand still, look straight ahead.">Adaptive density test (3 min)</button>
+  </div>
+  <div id="status">Starting…</div>
+  <div id="msg" hidden></div>
+  <div id="qtOut" hidden style="margin:8px 0;padding:8px 10px;border:1px solid #3a3546;border-radius:6px;max-width:100%;overflow-x:auto"><b>Quest performance test</b> <button id="qtCopy" class="btn" type="button">Copy results</button> <button id="qtSend" class="btn" type="button" title="Saves these results in the artifact's data store, where Claude can read them">Send to Claude</button> <button id="qtClose" class="btn" type="button" aria-label="Close the test results">Close</button> <span id="qtSendSt" class="note" style="margin-left:6px"></span><pre style="margin:6px 0 0;font-size:12px;white-space:pre"></pre></div>
+</main>
+<aside>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" aria-controls="tRender" id="tabR">Render</button>
+    <button role="tab" aria-selected="false" aria-controls="tMat" id="tabM">Materials</button>
+    <button role="tab" aria-selected="false" aria-controls="tTree" id="tabT">Tree Lab</button>
+    <button role="tab" aria-selected="false" aria-controls="tUnder" id="tabU">Understory</button>
+    <button role="tab" aria-selected="false" aria-controls="tField" id="tabF">Battlefield</button>
+    <button role="tab" aria-selected="false" aria-controls="tSound" id="tabS">Sound</button>
+    <button role="tab" aria-selected="false" aria-controls="tBench" id="tabB">Bench</button>
+    <button role="tab" aria-selected="false" aria-controls="tAbout" id="tabA">Pipeline</button>
+  </div>
+  <section role="tabpanel" id="tRender">
+    <h3>Scene</h3>
+    <div class="scenes" role="group" aria-label="Scene">
+      <button data-scene="forest" class="feat" aria-pressed="false">Forest Walk<small>walk the gravity-aligned forest</small></button>
+      <button data-scene="battlefield" aria-pressed="false">Battlefield</button>
+      <button data-scene="tree" aria-pressed="false">Tree Lab</button>
+      <button data-scene="spire" aria-pressed="false">Spire</button>
+      <button data-scene="castle" aria-pressed="false">Castle</button>
+    </div>
+    <h3>Pixel art</h3>
+    <div class="ctl"><label for="px">Internal rendering rows</label><output id="pxV"></output><input id="px" type="range" min="90" max="720" step="10"></div>
+    <label class="row"><span>Resolution approach</span><select id="resMode">
+      <option value="A">A · one grid (baseline)</option><option value="B">B · independent art texels</option><option value="C">C · hybrid shading grid</option></select></label>
+    <div class="ctl"><label for="artR">Artistic resolution (B, C)</label><output id="artRV"></output><input id="artR" type="range" min="120" max="540" step="10"></div>
+    <div class="ctl"><label for="geoR">Silhouette resolution (C)</label><output id="geoRV"></output><input id="geoR" type="range" min="0" max="720" step="10"></div>
+    <div class="ctl"><label for="strS">Brushstroke size</label><output id="strSV"></output><input id="strS" type="range" min="1" max="3" step="1"></div>
+    <label class="chk"><input type="checkbox" id="hybX">C: exact shading for thin features (stencil pass; costly without early stencil)</label>
+    <p class="note" id="resNote">A ties everything to the internal rows. B keeps art texels, strokes and outlines at the artistic resolution and renders at the internal rows. C also shades once per art cell, while geometry, silhouettes and visibility use the internal rows.</p>
+    <label class="row"><span>Pixel alignment (VR experiment)</span><select id="alignSel">
+      <option value="0">Head-aligned (current pipeline)</option><option value="1">Gravity-aligned</option><option value="2">Ground-parallel</option><option value="3">World-space volumetric</option><option value="4">Control: head-aligned cells, same supersampling</option></select></label>
+    <div class="ctl"><label for="alSS">Supersampling for aligned cells</label><output id="alSSV"></output><input id="alSS" type="range" min="1" max="4" step="0.5"></div>
+    <label class="chk"><input type="checkbox" id="gravW">Gravity: cells fixed to world directions (unchecked: they turn with the head, without roll)</label>
+    <div class="ctl"><label for="cAnc">Cell anchor (gravity, direct): cell rays start from a fixed world point that re-centres after this distance; 0 = from the head</label><output id="cAncV"></output><input id="cAnc" type="range" min="0" max="2" step="0.25"></div>
+    <label class="chk"><input type="checkbox" id="alSil">Silhouettes follow the cells too (unchecked: silhouettes at internal rows)</label>
+    <h3>Adaptive pixel density</h3>
+    <label class="row"><span>Quality mode</span><select id="resModeSel"><option value="manual">Manual (the sliders above)</option><option value="auto">Automatic (hold the target rate)</option><option value="locked">Locked (keep the current tier)</option></select></label>
+    <label class="row"><span>Target refresh rate</span><select id="resHz"><option value="72">72 Hz</option><option value="80">80 Hz</option><option value="90">90 Hz</option><option value="120">120 Hz</option><option value="60">60 Hz (desktop)</option></select></label>
+    <div class="ctl"><label for="resMax">Maximum internal rows (0 = the manual setting)</label><output id="resMaxV"></output><input id="resMax" type="range" min="0" max="1440" step="10"></div>
+    <div class="ctl"><label for="resMin">Minimum internal rows (0 = the artistic rows when aligned)</label><output id="resMinV"></output><input id="resMin" type="range" min="0" max="1440" step="10"></div>
+    <div class="ctl"><label for="resDown">Step down above (share of the frame budget)</label><output id="resDownV"></output><input id="resDown" type="range" min="0.7" max="1.1" step="0.01"></div>
+    <div class="ctl"><label for="resUp">Step up when the next tier is predicted under</label><output id="resUpV"></output><input id="resUp" type="range" min="0.5" max="0.95" step="0.01"></div>
+    <p class="note">Only the internal rendering rows change, in fixed tiers (each about 10 % fewer rows). The artistic resolution, cell size and alignment stay as set. Down steps are quick (a fraction of a second), up steps wait for a calm period, and a tier that fails again soon after an upgrade is not retried for a while. Up steps are predicted with a learned cost curve: each change measures how much the load actually moved, because a frame does not get proportionally cheaper with fewer pixels. The thresholds are a starting point: run the Adaptive density test on the Quest to get suggested values for the headset. Load comes from the GPU timer where the browser has one, otherwise from a short synchronous probe about twice a second; missed frames always count.</p>
+    <p class="note" id="resStat"></p>
+    <label class="chk"><input type="checkbox" id="cacheOn">Cached artistic shading (proof of concept: shade each art texel once, reuse it from every view; material grammar, deferred, approaches A and B)</label>
+    <label class="chk"><input type="checkbox" id="meterOn">Frame-rate meter in the image (visible in VR; bar = fps / 90, ticks at 36 / 72 / 90, cyan square = cache on, magenta square = baked)</label>
+    <p class="note" id="alNote">Modes other than head-aligned render at supersampling × artistic rows (capped at the display) and give every pixel the colour of its cell's single sample. Artistic resolution sets the cell size in every mode. Keys: G cycles. VR: right A next / B previous; left X / Y artistic rows − / +; right stick click toggles silhouettes; left stick click toggles the shading cache; left grip toggles the frame-rate meter; right grip cycles deferred → direct surface textures → paged baked.</p>
+    <div class="ctl"><label for="pal">Palette size per material</label><output id="palV"></output><input id="pal" type="range" min="2" max="8" step="1"></div>
+    <div class="ctl"><label for="lev">Shading levels</label><output id="levV"></output><input id="lev" type="range" min="2" max="6" step="1"></div>
+    <div class="ctl"><label for="clu">Cluster size</label><output id="cluV"></output><input id="clu" type="range" min="0.5" max="2.5" step="0.05"></div>
+    <div class="ctl"><label for="out">Outline strength</label><output id="outV"></output><input id="out" type="range" min="0" max="1" step="0.05"></div>
+    <div class="ctl"><label for="det">Texture detail</label><output id="detV"></output><input id="det" type="range" min="0.4" max="2" step="0.05"></div>
+    <div class="ctl"><label for="dit">Selective dithering</label><output id="ditV"></output><input id="dit" type="range" min="0" max="1" step="0.05"></div>
+    <label class="row"><span>Art-texel density</span><select id="lodSel">
+      <option value="-99">Auto (artistic LOD)</option><option value="-2">Fixed 64 px/m</option><option value="-1">Fixed 32 px/m</option>
+      <option value="0">Fixed 16 px/m</option><option value="1">Fixed 8 px/m</option><option value="2">Fixed 4 px/m</option></select></label>
+    <label class="chk"><input type="checkbox" id="strokes">World-rooted strokes (grass blades, glints, reflections)</label>
+    <label class="chk"><input type="checkbox" id="post">Quantise colours in mode 2</label>
+    <label class="row"><span>Debug view</span><select id="dbg">
+      <option value="0">Off</option><option value="1">Material slots</option><option value="2">Normals</option><option value="3">Art LOD + texel grid</option>
+      <option value="4">Texel shadow + AO</option><option value="5">Damp / wear / sky</option><option value="6">Edge distances</option><option value="7">Fire / soot / ground</option><option value="8">Compositional emphasis</option><option value="10">Hybrid (C): cell match / fallback</option><option value="11">Alignment cells (red = no sample, own pixel)</option><option value="15">Shading cache: hit (green) / miss (red)</option></select></label>
+    <h3>Artistic intelligence</h3>
+    <label class="chk"><input type="checkbox" id="stStruct">1 · Structural grammar (polygonal masonry, strata, fractures, ornament)</label>
+    <label class="chk"><input type="checkbox" id="stHier">2 · Hierarchical detail (macro → meso → micro)</label>
+    <label class="chk"><input type="checkbox" id="stComp">3 · Compositional grammar (emphasis, aerial perspective, harmony)</label>
+    <label class="chk"><input type="checkbox" id="stSculpt">4 · Sculptural surface reconstruction</label>
+    <label class="chk"><input type="checkbox" id="stBrush">5 · Authored brushstrokes</label>
+    <label class="chk"><input type="checkbox" id="stLight">6 · Artistic lighting</label>
+    <label class="chk"><input type="checkbox" id="stAbs">7 · Artistic abstraction</label>
+    <div class="ctl"><label for="harm">Palette harmonization</label><output id="harmV"></output><input id="harm" type="range" min="0" max="1" step="0.05"></div>
+    <div class="ctl"><label for="atm">Atmospheric perspective</label><output id="atmV"></output><input id="atm" type="range" min="0" max="1.5" step="0.05"></div>
+    <h3>Environment</h3>
+    <div class="ctl"><label for="hour">Time of day</label><output id="hourV"></output><input id="hour" type="range" min="0" max="24" step="0.25"></div>
+    <div class="ctl"><label for="ovc">Overcast</label><output id="ovcV"></output><input id="ovc" type="range" min="0" max="1" step="0.05"></div>
+    <div class="ctl"><label for="hzb">Mist layer height (m)</label><output id="hzbV"></output><input id="hzb" type="range" min="-20" max="8" step="0.5"></div>
+    <div class="ctl"><label for="snow">Winter (snow, ice)</label><output id="snowV"></output><input id="snow" type="range" min="0" max="1" step="0.05"></div>
+    <div class="ctl"><label for="wind">Wind</label><output id="windV"></output><input id="wind" type="range" min="0" max="1.5" step="0.05"></div>
+    <h3>Navigation</h3>
+    <div class="ctl"><label for="sceneSel">Scene</label><select id="sceneSel"><option value="castle">Castle (test scene)</option><option value="spire">Spire section (showcase)</option><option value="tree">Tree Lab (Artistic Study 001)</option><option value="battlefield">Battlefield Lab (scalability)</option><option value="forest">Forest Walk (stability benchmark)</option><option value="biome">Battlefield biomes (conifer study)</option></select></div>
+    <div class="presets" id="presetBox"></div>
+    <div class="ctl"><label for="spd">Movement speed</label><output id="spdV"></output><input id="spd" type="range" min="1" max="20" step="1"></div>
+    <label class="chk"><input type="checkbox" id="loco">VR smooth locomotion (left stick)</label>
+    <label class="chk"><input type="checkbox" id="flyV">VR vertical flight (right stick up/down)</label>
+    <label class="chk"><input type="checkbox" id="snapT">VR snap turn (right stick left/right)</label>
+    <label class="row"><span>Snap angle</span><select id="snapA"><option>30</option><option>45</option><option>15</option></select></label>
+    <p class="note">Desktop: drag to look, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>Q</kbd>/<kbd>E</kbd> down/up, <kbd>Shift</kbd> faster, <kbd>1</kbd>–<kbd>4</kbd> modes, <kbd>F</kbd> deferred/forward. Touch: one finger looks, two fingers move. Nothing moves or rotates unless you drive it.</p>
+  </section>
+  <section role="tabpanel" id="tMat" hidden>
+    <h3>Artistic materials</h3>
+    <p class="note">Each material is a visual grammar: palette ramp, cluster shapes, edge treatment, highlights, environmental responses, animation and distance simplification. Variants inherit everything they don't override, and changes apply live and are saved in this browser.</p>
+    <div id="matEditor"></div>
+    <h3>Scene slots</h3>
+    <div id="slotEditor"></div>
+    <h3>Library</h3>
+    <div class="btnrow"><button type="button" id="meCopy">Copy library JSON</button><button type="button" id="meImport">Import from box</button><button type="button" id="meReset">Reset to defaults</button></div>
+    <p class="note" id="meNote"></p>
+    <textarea id="meJson" aria-label="Material library JSON" placeholder="Paste a library JSON here, then Import."></textarea>
+    <h3>Brushstroke library</h3>
+    <p class="note">Authored marks stored as shading roles (no colours): each takes its colours from the surface's own ramp, light band and environment. The grammar decides where each one goes and why. Examples: chips on exposed stone corners, moss on damp lower stones, ivy where masonry meets turf, flowers inside flower drifts, rosettes on important friezes.</p>
+    <canvas id="brAtlas" width="384" height="192" aria-label="Brushstroke atlas preview"></canvas>
+    <p class="note" id="brInfo"></p>
+    <label class="row"><span>Marks PNG</span><input type="file" id="brPng" accept="image/png"></label>
+    <label class="row"><span>Metadata JSON</span><input type="file" id="brJson" accept="application/json,.json"></label>
+    <div class="btnrow"><button type="button" id="brAdd">Add marks to library</button><button type="button" id="brCopy">Copy library JSON</button><button type="button" id="brReset">Reset marks</button></div>
+    <p class="note">PNG: grey level encodes the role (transparent or black = no mark; round(grey ÷ 255 × 7) = role 1–7: deep shadow, shadow, half-shadow, base, facet, light, highlight). JSON: <code>[{"name","kind","x","y","w","h","anchor":[x,y],"into":[dx,dy],"pal":"self"|"moss"|"grass"|"foam"|"abs:flowers"}]</code>. Kinds: chip, fracture, erosion, mineral, moss, creeper, tuft, flower, weed, knot, carving, foam.</p>
+  </section>
+  <section role="tabpanel" id="tTree" hidden></section>
+  <section role="tabpanel" id="tUnder" hidden></section>
+  <section role="tabpanel" id="tField" hidden></section>
+  <section role="tabpanel" id="tSound" hidden></section>
+  <section role="tabpanel" id="tBench" hidden>
+    <h3>Benchmark</h3>
+    <p class="note">Renders all four modes, plus deferred vs forward for mode 4, at the current pixel settings into a 960×540 offscreen target. It measures frame cost along a dolly, and shimmer during a slow sub-pixel camera drift.</p>
+    <div class="btnrow"><button type="button" id="benchRun">Run benchmark</button></div>
+    <div id="benchOut"></div>
+  </section>
+  <section role="tabpanel" id="tAbout" hidden>
+    <h3>How a frame is built</h3>
+    <ul>
+      <li><b>Geometry pass</b> (low resolution): each pixel records the material slot, the art-texel it falls on (integer coords in surface metres × density), normal, a <i>texel-centre</i> sun shadow, artistic AO, distance to face edges and environment (damp, path wear, sky exposure, soot, height above ground). Four RGBA8 targets plus depth.</li>
+      <li><b>Artistic LOD</b>: art-texel density halves in steps (64 → 2 px/m) so one art pixel stays roughly one screen pixel. It's measured from a 2 m-snapped origin shared by both eyes, so boundaries don't creep with the head.</li>
+      <li><b>Material grammar</b>: per-family rules decide each art-texel's ramp offset or palette swap: masonry courses, mortar, bevels, cracks and chips; rock facets; plank grain and knots; rivets and rust; leaf masses; drifting water ripples.</li>
+      <li><b>Interactions</b> are deterministic functions of world-anchored data: moss in crevices then on damp faces, grass from wall joints, snow on sky-exposed upward faces with irregular caps, wet darkening near water, rust and patina at edges, soot around fire, worn paths.</li>
+      <li><b>Illustrative light</b>: banded ramp positions with hue-shifted palettes, selective world-anchored dithering, rim light, and a time-of-day palette transform. Metals get fewer, harder bands.</li>
+      <li><b>Strokes</b> (deferred only): grass blades and water glints are rooted on world texels but drawn upward or sideways in screen space, as an artist would. Reflections are re-expressed in the water's own ramp.</li>
+      <li><b>Selective outlines</b> only on the occluding side, coloured from the surface's own ramp (sel-out).</li>
+    </ul>
+    <h3>Measured in development</h3>
+    <p class="note"><a href="report/report.html" target="_blank" rel="noopener">Stage-by-stage comparison report ↗</a> (structural grammar, hierarchical detail, compositional grammar).</p>
+    <p class="note"><a href="report/phase3.html" target="_blank" rel="noopener">Phase 3 artistic-fidelity report ↗</a> (sculpture, brushstrokes, lighting, continuity, abstraction, benchmarks, Spire section).</p>
+    <p class="note"><a href="report/treelab.html" target="_blank" rel="noopener">Artistic Study 001: The Tree ↗</a> (reference study, botanical growth, five foliage approaches, leaf canopy).</p>
+    <p class="note"><a href="report/resolution.html" target="_blank" rel="noopener">Rendering resolution vs artistic resolution ↗</a> (approaches A/B/C at 200–720 rows, in stills and in motion).</p>
+    <p class="note"><a href="report/alignment.html" target="_blank" rel="noopener">Pixel alignment in VR ↗</a> (head, gravity, ground-plane and world-volume pixel grids under head roll, yaw, motion and stereo).</p>
+    <p class="note"><a href="report/cache.html" target="_blank" rel="noopener">Cached artistic shading ↗</a> (proof of concept: Tree Lab shading computed once per art texel and reused from every view).</p>
+    <p class="note"><a href="report/baked.html" target="_blank" rel="noopener">Baked surface textures ↗</a> (experiment: art baked once, gravity pixels drawn by a forward shader; projection cost isolated).</p>
+    <p class="note"><a href="report/direct.html" target="_blank" rel="noopener">Direct surface textures ↗</a> (fixed per-branch and per-leaf-card addresses, baked in surface space, one texture read per pixel).</p>
+    <p class="note"><a href="report/battlefield.html" target="_blank" rel="noopener">Battlefield Lab, Phase 1 ↗</a> (1–500 trees from one shared atlas: cost by population and by component).</p>
+    <p class="note"><a href="report/perf.html" target="_blank" rel="noopener">Battlefield performance, step 1 ↗</a> (profile at Quest-like resolution; distant tree impostors).</p>
+    <p class="note"><a href="report/forest.html" target="_blank" rel="noopener">Forest Walk and foliage step 2 ↗</a> (gravity-aligned stability benchmark, anchored cells, foliage clusters).</p>
+    <p class="note"><a href="report/understory.html" target="_blank" rel="noopener">Understory Lab, step 1 ↗</a> (ecological placement; moss, grasses, ferns and broadleaf ground cover; baseline frozen).</p>
+    <p class="note"><a href="report/profile.html" target="_blank" rel="noopener">Forest Walk performance, step 1 ↗</a> (profile before optimising: where the frame goes, kind of bottleneck, in-headset overlay, plan).</p>
+    <p class="note"><a href="report/spacewarp.html" target="_blank" rel="noopener">Space Warp prototype and headset profiling ↗</a> (optional Space Warp, artifact emulation, Quest test 6, sustained test, profiling tools).</p>
+    <p class="note"><a href="report/visibility.html" target="_blank" rel="noopener">Forest Walk visibility investigation ↗</a> (how much hidden geometry is drawn, what culling could save, plan).</p>
+    <p class="note"><a href="report/bottleneck.html" target="_blank" rel="noopener">Bottleneck study ↗</a> (resolution-independent costs, the frozen visual reference, milestones 36 / 48 / 72 fps).</p>
+    <p class="note"><a href="report/visibility.html" target="_blank" rel="noopener">The forest has eyes ↗</a> (baked visibility, phase 1: per-cell tree lists and tiers; Visibility check test).</p>
+    <p class="note"><a href="report/impostors.html" target="_blank" rel="noopener">Visibility-driven tree impostors ↗</a> (experiment, off by default: obscured trees as eye-level sprites; Impostor check test).</p>
+    <p class="note"><a href="report/atmosphere.html" target="_blank" rel="noopener">Atmospheric sound grammar ↗</a> (experiment, off by default: the forest heard through its own behaviour; Sound tab; Atmosphere check).</p>
+    <p class="note"><a href="report/adaptive.html" target="_blank" rel="noopener">Adaptive pixel density ↗</a> (automatic internal resolution tiers, the measured cost curve, the Quest threshold test).</p>
+    <p class="note"><a href="report/conifer.html" target="_blank" rel="noopener">Coniferous forests ↗</a> (four species, needle sprays, mountain understory, biome presets, cost against the deciduous forest).</p>
+    <p class="note">Shimmer during a slow sub-pixel camera drift (software GPU, 960×540 output, 200 rows): conventional 1.52%, pixelated 0.40%, authored tiles 0.51%, grammar deferred 0.46% with all artistic stages (0.52% with them off), grammar forward 0.32%. World-rooted strokes are the main remaining source, and they get worse at higher pixel density. Run the Benchmark tab on your own device for real frame costs.</p>
+    <p class="note">Everything that decides a colour is evaluated per art-texel, not per screen pixel, and every dither pattern is in texel space. Moving the camera or switching eyes doesn't change which colour a surface point receives, so shimmer is confined to silhouette pixels.</p>
+  </section>
+</aside>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

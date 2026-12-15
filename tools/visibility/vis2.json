@@ -1,0 +1,156 @@
+{
+ "ideal": {
+  "trail": {
+   "raster": {
+    "ground": 0.478,
+    "bark": 1.365,
+    "leaves": 12.344,
+    "understory": 0.023
+   },
+   "survive": {
+    "ground": 0.478,
+    "bark": 1.365,
+    "leaves": 5.239,
+    "understory": 0.015
+   },
+   "written": {
+    "ground": 0.475,
+    "bark": 0.481,
+    "leaves": 0.925,
+    "understory": 0.008
+   },
+   "ideal": {
+    "ground": 0.373,
+    "bark": 0.127,
+    "leaves": 0.411,
+    "understory": 0.006
+   }
+  },
+  "dense": {
+   "raster": {
+    "ground": 0.503,
+    "bark": 1.84,
+    "leaves": 13.909,
+    "understory": 0.528
+   },
+   "survive": {
+    "ground": 0.503,
+    "bark": 1.84,
+    "leaves": 6.354,
+    "understory": 0.25
+   },
+   "written": {
+    "ground": 0.5,
+    "bark": 0.648,
+    "leaves": 1.251,
+    "understory": 0.182
+   },
+   "ideal": {
+    "ground": 0.217,
+    "bark": 0.165,
+    "leaves": 0.506,
+    "understory": 0.108
+   }
+  },
+  "canopy": {
+   "raster": {
+    "ground": 0.27,
+    "bark": 1.344,
+    "leaves": 15.84,
+    "understory": 0.801
+   },
+   "survive": {
+    "ground": 0.27,
+    "bark": 1.344,
+    "leaves": 5.889,
+    "understory": 0.425
+   },
+   "written": {
+    "ground": 0.269,
+    "bark": 0.368,
+    "leaves": 1.113,
+    "understory": 0.22
+   },
+   "ideal": {
+    "ground": 0.056,
+    "bark": 0.057,
+    "leaves": 0.488,
+    "understory": 0.086
+   }
+  },
+  "glade": {
+   "raster": {
+    "ground": 0.537,
+    "bark": 1.31,
+    "leaves": 12.798,
+    "understory": 0.642
+   },
+   "survive": {
+    "ground": 0.537,
+    "bark": 1.31,
+    "leaves": 4.987,
+    "understory": 0.207
+   },
+   "written": {
+    "ground": 0.513,
+    "bark": 0.423,
+    "leaves": 0.748,
+    "understory": 0.15
+   },
+   "ideal": {
+    "ground": 0.338,
+    "bark": 0.107,
+    "leaves": 0.332,
+    "understory": 0.113
+   }
+  }
+ },
+ "turn": {
+  "dense": {
+   "7": {
+    "visibleNow": 39,
+    "visibleLast": 44,
+    "newlyVisible": 8,
+    "wasOccluded": 8,
+    "wasOutsideFrustum": 0
+   },
+   "14": {
+    "visibleNow": 40,
+    "visibleLast": 44,
+    "newlyVisible": 21,
+    "wasOccluded": 21,
+    "wasOutsideFrustum": 0
+   },
+   "2.8": {
+    "visibleNow": 43,
+    "visibleLast": 44,
+    "newlyVisible": 21,
+    "wasOccluded": 21,
+    "wasOutsideFrustum": 0
+   }
+  },
+  "glade": {
+   "7": {
+    "visibleNow": 72,
+    "visibleLast": 72,
+    "newlyVisible": 28,
+    "wasOccluded": 28,
+    "wasOutsideFrustum": 0
+   },
+   "14": {
+    "visibleNow": 72,
+    "visibleLast": 72,
+    "newlyVisible": 30,
+    "wasOccluded": 30,
+    "wasOutsideFrustum": 0
+   },
+   "2.8": {
+    "visibleNow": 71,
+    "visibleLast": 72,
+    "newlyVisible": 17,
+    "wasOccluded": 17,
+    "wasOutsideFrustum": 0
+   }
+  }
+ }
+}

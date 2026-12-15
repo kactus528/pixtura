@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Understory Lab, step 1</title>
+<meta name="claude:search" content="Pixtura Understory Lab step 1: ecological placement grammar and procedural pixel-art ground plants (moss, grasses, ferns, broadleaf ground cover) for the Forest Walk, with the approved forest build frozen as the baseline. Measured in SwiftShader, not on a Quest.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left}th{color:var(--mute);font-weight:600}ul{max-width:75ch}li{margin:4px 0}</style>
+</head><body>
+<header><div class="wrap">
+<h1>Understory Lab, step 1</h1>
+<p class="lede">The Forest Walk floor now grows plants where an ecologist would expect them: moss and ferns in damp shade, grass in the glade, broadleaf cover at the edges, litter under the crowns, and bare, quiet ground in between. The approved forest build is frozen untouched as the baseline.</p>
+<div class="hero"><img src="ug_hero.jpg" alt="The glade in the Forest Walk with grasses, ferns and broadleaf ground cover"><div class="kpis">
+<div class="kpi"><b>4</b><span>plant families: moss, grasses, ferns, broadleaf ground cover (plus leaf litter in the ground art)</span></div>
+<div class="kpi"><b>3 draws</b><span>one instanced draw per family, from one shared 1024×64 sprite atlas</span></div>
+<div class="kpi"><b>≈ 0.5</b><span>understory fragments per pixel in the densest views, against 12–14 for leaves</span></div>
+</div></div>
+<nav class="scroll"><a href="#baseline">Baseline</a><a href="#ecology">Ecology</a><a href="#art">Plant art</a><a href="#render">Rendering</a><a href="#cost">Cost</a><a href="#controls">Controls</a><a href="#next">Limits and next</a></nav>
+</div></header>
+<main class="wrap">
+
+<h2 id="baseline">The baseline is frozen<small>Nothing you approved has been replaced</small></h2>
+<p>The approved build is kept in two places. The published artifact version <b>1797191738-1b06</b> is the history copy. A full copy of its code also ships with this artifact at <a href="../baseline/forest-v1/index.html" target="_blank" rel="noopener">baseline/forest-v1 ↗</a>, so you can load it side by side with the new build on the headset.</p>
+<p>The understory is a switch on the Forest Walk (Battlefield tab, and the Understory tab's <i>Baseline (no understory)</i> button). The Battlefield, Tree Lab and every other scene are unaffected.</p>
+<p>With the switch off, the frame matches the baseline pixel for pixel. Same scene, same bake history: the difference is under 0.01 % of pixels, which is the same run-to-run noise the baseline shows against itself. The regression checks pass unchanged: Forest Walk and Battlefield smoke loads, the Battlefield and Tree Lab UI scripts, and the direct-texture image check (7.21 %, as before).</p>
+<p class="note">While checking this I found one pre-existing quirk, present in the baseline too. If the ground is rebaked mid-session (after changing population, variation or the understory switch), the static ground texture comes out slightly different from the first bake at load. It is a camera dependence in the bake, not a regression. I left it alone so the baseline stays identical.</p>
+
+<h2 id="ecology">Ecological placement grammar<small>Fields → suitability → colonies → competition → quiet ground</small></h2>
+<p>The generator (<code>src/ecology.js</code>) first measures the site on the 0.5 m terrain grid. All of this runs once at load, about 0.2 s, and nothing runs per frame:</p>
+<ul>
+<li><b>Light</b>: crowns cast pools of shade, offset away from the sun.</li>
+<li><b>Moisture</b>: hollows, low ground and shade hold water; slopes and exposed ground dry out.</li>
+<li><b>Slope and elevation</b>.</li>
+<li><b>Root zones</b> around each trunk.</li>
+<li><b>Path wear</b> from the walking route.</li>
+<li><b>Wind exposure</b>, from the prevailing wind direction.</li>
+</ul>
+<p>Each family has a niche curve over these fields:</p>
+<ul>
+<li><b>Moss</b>: damp, shaded and root-bound ground.</li>
+<li><b>Ferns</b>: moist half-shade.</li>
+<li><b>Broadleaf cover</b>: edges and middling light.</li>
+<li><b>Grass</b>: open sun, away from paths.</li>
+<li><b>Litter</b>: under crowns.</li>
+</ul>
+<p>Plants are placed as colonies: seeded centres, members scattered around them, each kept only where the local suitability allows. Ferns are placed first, then herbs, then grass. A 10 cm claim grid lets an established plant exclude its neighbours (competition). A slow noise field leaves deliberate quiet areas.</p>
+<p>The result has patches, transitions and gaps rather than an even scatter, and the same seed always gives the same forest.</p>
+<figure><img src="ug_debug.jpg" alt="Debug views of the ecology from above"><figcaption>Debug views from above, with the canopy hidden. Left to right, top to bottom: normal view; sunlight; moisture; suitability (yellow grass, cyan ferns and herbs); ground cover (paths grey); families.</figcaption></figure>
+
+<h2 id="art">Botanical artwork<small>Painted procedurally in the forest's palette, one sprite per detail level</small></h2>
+<p>Each plant is drawn as palette-index pixel art (<code>src/understory.js</code>). There are five grass styles, six fern styles (lady, broad, young curled, old browning, narrow, drooping) and five broadleaf styles (ovate, heart, round, lanceolate, lobed, with veins and insect bites).</p>
+<p>Each is painted separately at four resolutions rather than shrunk. A distant fern is a deliberate simple shape, not a blurred one, which avoids noise and shimmer. Four new palette rows (fern, meadow, herb, litter) share the canopy's violet-blue shadows and warm lights, so the understory sits in the trees' colour world. They follow the time of day like the rest.</p>
+<p>Plants are built from crossed cards: grass from 3, ferns from 6 fronds, herbs as a rosette plus an upright leaf. They take sun, the real shadow map and canopy darkness, and lean and sway in the wind by family: grass most, ferns less, herbs barely.</p>
+<figure><img src="ug_sprites.png" alt="Sprite sheet" style="image-rendering:pixelated"><figcaption>The sprite atlas, level 0 (32 px cells), in palette index form. Colour is applied at draw time.</figcaption></figure>
+<figure><img src="ug_close.jpg" alt="Close-ups of ferns, grass and broadleaf cover"><figcaption>Close up: a fern bed under the canopy; a glade grass sward with seed heads; broadleaf rosettes and litter along a path.</figcaption></figure>
+<figure><img src="ug_cmp.jpg" alt="Before and after"><figcaption>Baseline (left) and with the understory (right): trail, dense woodland, glade.</figcaption></figure>
+<p>Distant vegetation is not drawn as plants. The baked ground texture already carries it as calm colour masses: moss carpet and cushions, litter, fern, herb and grass swards. Individual shapes (fallen leaves, blade strokes, cushions) appear only in the finest ground layer near the viewer. Plants grow out of matching ground colour as you approach, so nothing pops.</p>
+
+<h2 id="render">Rendering<small>Reuses the tree pipeline: shared atlas, instancing, chunks, projected-size LOD</small></h2>
+<ul>
+<li>About 7,800 plants (1,500 ferns, 930 broadleaf, 5,400 grass tufts at default settings) are stored in 8 m chunks. Inside a chunk they are sorted by a random rank, so drawing any prefix of a chunk is an even thinning.</li>
+<li>Each frame the CPU culls chunks to the view and picks a keep fraction from projected size. The visible list is re-uploaded only when that changes.</li>
+<li>Plants near the keep limit shrink in rather than vanish (a 12 % fade band).</li>
+<li>Detail level follows the same snapped, head-centred LOD origin as the trees, so both eyes always choose the same level.</li>
+<li>Wind is computed in the vertex shader from time and position. There is no per-frame artistic work on the CPU.</li>
+<li>One instanced draw per family. Instance data is 32 bytes. The sprite atlas, card table and ecology maps together add about 0.8 MB of texture memory.</li>
+</ul>
+
+<h2 id="cost">Cost against the baseline<small>SwiftShader at 1440×1584 per eye. These are comparisons, not headset performance.</small></h2>
+<p>These are software-renderer numbers: whole frames take close to a second, and run-to-run noise is several percent. They show the relative size of the new pass. They do not tell you whether the Quest 2 holds its frame rate; only the headset can.</p>
+<div class="tw"><table><tr><th>View</th><th>Plants drawn</th><th>Understory pass (ms)</th><th>Share of frame</th><th>Extra triangles</th><th>Understory fragments / pixel (rasterised · kept)</th><th>Leaves, for scale</th></tr>
+<tr><td>trail</td><td>≈ 350</td><td>6–8</td><td>≈ 1 %</td><td>+3.7 k</td><td>0.02 · 0.01</td><td>12.3</td></tr>
+<tr><td>dense woodland</td><td>≈ 350</td><td>35–38</td><td>≈ 4 %</td><td>+5.1 k</td><td>0.53 · 0.18</td><td>13.9</td></tr>
+<tr><td>glade</td><td>≈ 1,050</td><td>45–47</td><td>≈ 5 %</td><td>+10.4 k</td><td>0.64 · 0.15</td><td>12.7</td></tr></table></div>
+<p>The understory adds about 3 % of the leaf work in the densest views. Its geometry is negligible; its cost is fragments, mostly grass cards close to the eye. If the headset shows a drop, these levers are there without code changes:</p>
+<ul>
+<li>the LOD slider (draw distance);</li>
+<li>the density slider;</li>
+<li>turning grass off on its own.</li>
+</ul>
+
+<h2 id="controls">Controls and debug views<small>Understory tab</small></h2>
+<figure><img src="ug_ui.jpg" alt="Understory Lab panel"><figcaption>The Understory tab.</figcaption></figure>
+<ul>
+<li><b>Open Forest Walk</b> / <b>Baseline (no understory)</b>.</li>
+<li><b>Layers</b>: grass, ferns, broadleaf, moss, litter.</li>
+<li><b>Ecology</b> (applied on release, regenerates in about 0.1–0.3 s): density, clustering, diversity, moisture, canopy influence, size variation, seed (−, +, random).</li>
+<li><b>Drawing</b> (live): wind strength, artistic detail, LOD distance.</li>
+<li><b>Debug</b>: sunlight, moisture, suitability, ground cover, detail level, families.</li>
+<li><b>Stats</b>: plants placed, drawn, draw calls, generation time.</li>
+</ul>
+<p>Wind is ready for later weather and seasons: per-plant flex and rank live in the instance data. Trampling, snow cover, seasonal palettes and fire can drive the same fields without rebaking the sprites. None of those are implemented yet.</p>
+
+<h2 id="next">Limits and next steps</h2>
+<ul>
+<li><b>Not yet tested on the Quest 2.</b> Please walk the trail, the dense wood and the glade with the understory on and off. Watch for frame drops, and for shimmer on grass at mid distance, where the sprite level changes.</li>
+<li>Litter still reads as brown blotches in a few places. Grass in the glade is a little busy. The teal broadleaf mats are slightly bright. These are tuning, not structure.</li>
+<li>The next families on the plan: wildflowers, mushrooms, shrubs and saplings, deadwood (logs, stumps, branches), roots and stones. The rocks and fallen wood they depend on are not in the scene yet.</li>
+<li>Later Forest Walk regions (fern hillside, stream, rocky outcrop, ruins) can reuse the same ecology fields.</li>
+</ul>
+</main>
+<footer class="wrap">Pixtura · Understory Lab step 1 · measured in SwiftShader, not on a Quest</footer>
+</body></html>

@@ -1,0 +1,10 @@
+process.env.SCENE = 'forest';
+const { open } = require('./pf_lib.js'); const fs = require('fs');
+(async () => { const { b, p, logs } = await open(500);
+  const url = await p.evaluate(async () => { const a = window.__app, R = a.R, S = a.S; const m = await import('/src/perf.js');
+    const P = R.scene.presets.trail; for (let i = 0; i < 3; i++) window.__pf.frame(P);
+    const pf = new m.Perf(100); for (let i = 0; i < 100; i++) pf.frame(60 + (i % 7) * 3, 1.2, NaN);
+    const h = new m.HudText(R.gl); R.hudTex = h.tex; S.meter = true; S.hud = true;
+    h.update(m.hudLines(pf.stats(), { dc: R.dc, tris: Math.round(R.tris), trees: R.bfStats, ug: R.ugStats, pass: '', internal: `${R.targets.w}x${R.targets.h}`, display: '2880x1584', texMB: (R.texBytesEstimate() / 1048576).toFixed(0) }), performance.now() + 1e4);
+    window.__pf.frame(P); return window.__pf.png(0.9); });
+  fs.writeFileSync('prof/hud.jpg', Buffer.from(url.split(',')[1], 'base64')); console.log('errors', logs); await b.close(); })();

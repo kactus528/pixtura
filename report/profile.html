@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Forest Walk performance, step 1: profile</title>
+<meta name="claude:search" content="Pixtura Forest Walk performance profile before optimization: leaves dominate (about 70 percent), each eye redraws everything, half the leaf cost is per-vertex and half per-pixel, 12 to 16 leaf fragments per pixel. In-headset overlay added. SwiftShader measurements are relative; Quest 2 numbers still needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}ul,ol{max-width:78ch}li{margin:5px 0}.tag{display:inline-block;font:600 12px Inter;padding:1px 7px;border-radius:9px;margin-right:6px}.m{background:#3a3546}.e{background:#5a4318}</style>
+</head><body>
+<header><div class="wrap">
+<h1>Forest Walk performance, step 1: where the time goes</h1>
+<p class="lede">Before changing the architecture, I measured every part of the Forest Walk frame. Nothing has been optimised yet. The approved build is untouched and stays the reference mode for every comparison that follows.</p>
+<div class="hero"><img src="prof_headset.jpg" alt="Frames from the headset recording"><div class="kpis">
+<div class="kpi"><b>≈ 70 %</b><span>of frame time is leaves, at every camera position on the route</span></div>
+<div class="kpi"><b>2×</b><span>each eye redraws everything: one eye costs 48–50 % of two</span></div>
+<div class="kpi"><b>12–16</b><span>leaf fragments per screen pixel, of which about 1 is finally written</span></div>
+</div></div>
+<nav class="scroll"><a href="#headset">Headset</a><a href="#method">Method</a><a href="#frame">The frame</a><a href="#kind">Kind of bottleneck</a><a href="#sub">Subsystems</a><a href="#overlay">Overlay</a><a href="#plan">Plan</a><a href="#ask">Quest test</a></nav>
+</div></header>
+<main class="wrap">
+
+<h2 id="headset">What the headset recording shows</h2>
+<p>Your 2-minute Quest 2 recording contains 1,494 frames:</p>
+<ul>
+<li>about <b>14–17 frames per second</b> on the trail (first 70 s);</li>
+<li><b>7–8 per second</b> in the denser woods afterwards.</li>
+</ul>
+<p>The recorder adds its own overhead, so these are not exact app frame rates. They do agree with what you saw: the forest renders several times slower than the 72 Hz the headset needs (13.9 ms per frame). The goal is therefore roughly a 4–10× reduction in cost while keeping the image.</p>
+
+<h2 id="method">How it was measured<small>Counts are hardware-independent; times are not</small></h2>
+<ul>
+<li><b>Route and settings:</b> the four Forest Walk camera positions (trail, dense woods, under the canopy, glade). Population 500, gravity cells on, cell anchor 0.5 m, 270 art rows. The Quest 2 browser's default eye size is 1440×1584, so the internal image is 1472×810 for both eyes.</li>
+<li><b>Renderer:</b> SwiftShader, a software renderer. Its millisecond figures show <i>relative</i> cost only. Repeated reference frames differ by up to 11 %, so differences under about 10 % are noise.</li>
+<li><b>Counts:</b> triangles, draw calls, fragments per pixel and CPU work are counted exactly. These carry over to the headset, so they are the main evidence here.</li>
+<li><b>Ablations:</b> each component switched off one at a time; a head-aligned pixel grid at the same resolution; 540 instead of 810 internal rows; one eye instead of two.</li>
+<li><b>Fragment counters:</b>
+  <ul>
+  <li><i>rasterised</i>: every fragment the GPU starts;</li>
+  <li><i>survive</i>: fragments not cut away by the leaf shape (a counter added for this study);</li>
+  <li><i>written</i>: fragments passing the depth test.</li>
+  </ul></li>
+</ul>
+
+<h2 id="frame">Where the frame goes<small>Share of GPU time, each pass timed separately (SwiftShader)</small></h2>
+<div class="tw"><table><tr><th>Pose</th><th>Leaves</th><th>Bark</th><th>Ground</th><th>Understory</th><th>Sky</th><th>Final scale to display</th><th>Triangles (both eyes)</th><th>Draw calls</th></tr>
+<tr><td>trail</td><td><b>69 %</b></td><td>18 %</td><td>5 %</td><td>1 %</td><td>3 %</td><td>3 %</td><td>937 k</td><td>108</td></tr>
+<tr><td>dense woods</td><td><b>70 %</b></td><td>17 %</td><td>4 %</td><td>3 %</td><td>3 %</td><td>3 %</td><td>1,052 k</td><td>100</td></tr>
+<tr><td>under the canopy</td><td><b>71 %</b></td><td>15 %</td><td>3 %</td><td>4 %</td><td>3 %</td><td>3 %</td><td>1,077 k</td><td>104</td></tr>
+<tr><td>glade</td><td><b>68 %</b></td><td>17 %</td><td>5 %</td><td>5 %</td><td>3 %</td><td>3 %</td><td>1,122 k</td><td>104</td></tr></table></div>
+<div class="tw"><table><tr><th>Pose</th><th>Leaf triangles</th><th>Bark triangles</th><th>Ground</th><th>Understory</th><th>Leaf fragments / px (rasterised · survive cut-out · written)</th><th>Bark fragments / px</th></tr>
+<tr><td>trail</td><td>552 k</td><td>344 k</td><td>37 k</td><td>4 k</td><td>12.3 · 5.2 · 0.9</td><td>1.4 · 0.5</td></tr>
+<tr><td>dense woods</td><td>636 k</td><td>375 k</td><td>37 k</td><td>5 k</td><td>13.9 · 6.4 · 1.3</td><td>1.8 · 0.6</td></tr>
+<tr><td>under the canopy</td><td>643 k</td><td>391 k</td><td>37 k</td><td>5 k</td><td>15.8 · 5.9 · 1.1</td><td>1.3 · 0.4</td></tr>
+<tr><td>glade</td><td>660 k</td><td>415 k</td><td>37 k</td><td>10 k</td><td>12.8 · 5.0 · 0.7</td><td>1.3 · 0.4</td></tr></table></div>
+
+<h2 id="kind">What kind of bottleneck<small>Two problems of similar size, both in the foliage</small></h2>
+<div class="tw"><table><tr><th>Candidate</th><th>Verdict</th><th>Evidence</th></tr>
+<tr><td>Draw calls</td><td>Not a limit</td><td>100–108 per frame (about 50 per eye), well within Meta's guidance for Quest 2.</td></tr>
+<tr><td>CPU</td><td>Not a limit here; to confirm on Quest</td><td>Desktop: 0.6–1.0 ms of JavaScript per frame; tree culling and LOD 0.1–0.2 ms; understory selection 0.1 ms. The Quest CPU is several times slower, so the overlay measures it in the headset.</td></tr>
+<tr><td>Geometry / vertex work</td><td><b>Yes</b></td><td>
+  <ul>
+  <li>0.94–1.12 M triangles per frame, at or above Meta's usual guidance for Quest 2 (roughly 0.75–1 M).</li>
+  <li>All drawn without vertex sharing, so the vertex shader runs 3 times per triangle (about 3 M vertex runs per frame), each reading 4–5 table entries.</li>
+  <li>Halving the pixel count (810 → 540 rows) cut leaf time by only 19–24 %. That implies about half of the leaf cost is per vertex and per triangle, not per pixel.</li>
+  </ul></td></tr>
+<tr><td>Fragment shading and overdraw</td><td><b>Yes</b></td><td>
+  <ul>
+  <li>12–16 leaf fragments start for every screen pixel.</li>
+  <li>58–63 % are then cut away by the leaf outline. Each of those has already run the gravity-cell projection and a texture read.</li>
+  <li>Of the rest, about 80 % are hidden by nearer leaves.</li>
+  <li>Only 0.75–1.25 per pixel are finally written.</li>
+  </ul></td></tr>
+<tr><td>Memory bandwidth</td><td>Probably secondary; cannot be measured here</td><td>About 120–140 MB of textures (estimate). The final scale writes the full display (2×1440×1584 ≈ 4.6 M pixels) every frame. A software renderer cannot show bandwidth; the headset can.</td></tr>
+<tr><td>Stereo</td><td><b>Multiplies everything</b></td><td>One eye costs 48–50 % of two. No work is shared between eyes: every vertex, triangle and draw call is done twice.</td></tr></table></div>
+<p><span class="tag e">estimate</span>In hardware-neutral terms, one frame is about 18 M fragment-shader runs (1.19 M internal pixels × about 15) plus about 3 M vertex-shader runs. At 72 Hz that is about 1.3 billion fragments a second, each running a long shader. A mobile GPU cannot sustain that, which fits the frame rates in the recording.</p>
+
+<h2 id="sub">Subsystem by subsystem</h2>
+<ul>
+<li><b>Mature trees and canopy:</b> leaves 68–71 % of frame time, bark 15–18 %.
+  <ul>
+  <li>The 17–22 nearest trees, drawn as individual leaf cards, carry 55–70 % of leaf triangles and most of the leaf time.</li>
+  <li>The other 100–215 visible trees are already drawn as foliage clusters.</li>
+  <li>No tree reached the impostor level at these positions.</li>
+  <li>Bark is 37 % of all triangles (344–415 k): the branch tubes are geometrically heavy.</li>
+  </ul></li>
+<li><b>Understory:</b> 1–5 % of time, 4–10 k triangles, under 1 fragment per pixel. Not a problem today; it becomes one as families are added. Colony-level LOD belongs in the plan, just not first.</li>
+<li><b>Ecological placement:</b> 0.25 s once at load (fields 0.15 s, placement 0.04 s). Per frame, only chunk selection at 0.1 ms. Nothing to gain.</li>
+<li><b>Terrain:</b> 3–5 %. One baked texture read per pixel; the ground bake runs at load (about 35 s in software) and refreshes strips while walking.</li>
+<li><b>Clouds and atmosphere:</b> sky 3 %. Clouds are already baked into the sky texture: one read per pixel. But the sky is drawn first over the whole screen and then 69–100 % of it is covered by the forest, so most of that shading is wasted.</li>
+<li><b>Shadows and lighting:</b> the forest shadow map and sky-exposure map are rendered once at load. Tree lighting is baked per tree type, and only the understory reads the shadow map per pixel. No per-frame shadow cost.</li>
+<li><b>Gravity-aligned pixels:</b> 9–20 % of the frame (head-aligned cells at the same resolution are that much cheaper). The projection runs for every leaf fragment, including the 58–63 % later cut away.</li>
+<li><b>Stereo:</b> doubles everything (see above).</li>
+<li><b>Wind:</b> within noise. It is computed in the vertex shader only.</li>
+</ul>
+
+<h2 id="overlay">In-headset overlay<small>Left controller grip toggles it (the existing meter toggle)</small></h2>
+<figure><img src="prof_hud.jpg" alt="The in-headset performance overlay" style="max-width:520px"><figcaption>The overlay, rendered off-headset. The frame and CPU values here are test input, not a measurement. Each line is tagged:
+<ul>
+<li><b>M</b>, measured: frame interval average and 95th percentile; CPU submit time; GPU time where the browser offers a timer, otherwise it says so; frames over budget.</li>
+<li><b>C</b>, counted exactly: draw calls; triangles; trees by level (cards, clusters, impostors); understory plants and cards; render and display resolution.</li>
+<li><b>E</b>, estimated: texture memory.</li>
+</ul></figcaption></figure>
+
+<h2 id="plan">Proposed experiments, in order<small>Each one alone, behind a switch, compared with the reference mode before combining</small></h2>
+<ol>
+<li><b>Sky after the forest:</b> draw the sky last, only where nothing else was drawn.
+  <ul><li>Pixel-identical. Small, certain saving (most sky pixels are covered). Very low complexity.</li></ul></li>
+<li><b>Cut-out before projection:</b> test the leaf outline conservatively before the gravity-cell projection. A fragment is dropped early only when its whole neighbourhood in the sprite is transparent.
+  <ul><li>Pixel-identical by construction. Targets the 58–63 % of leaf fragments that do full work and are then thrown away. Low–medium complexity; needs one extra small mip of the leaf atlas.</li></ul></li>
+<li><b>Both eyes in one pass (multiview):</b> render the internal image as a two-layer target with the <code>OVR_multiview2</code> extension, so geometry is processed once for both eyes.
+  <ul><li>Pixel-identical: the gravity cells already come from one shared anchor.</li>
+  <li>Targets the per-vertex half of the leaf and bark cost and halves draw submission.</li>
+  <li>Medium–high complexity. The extension must be confirmed on the Quest browser first; the overlay will show it.</li></ul></li>
+<li><b>Lighter vertex path for leaf cards:</b> 4 shared corners per card instead of 6, with card data read once per card rather than once per vertex.
+  <ul><li>Pixel-identical. Medium complexity.</li></ul></li>
+<li><b>Hierarchical canopy LOD for the nearest 20 trees:</b> between "individual cards" and "clusters", add a level of simplified individual cards (merged cards inside a crown and on its far side), chosen by projected size with the same stereo-consistent origin.
+  <ul><li>The biggest potential gain, and the only item with artistic risk. Judged side by side against the reference mode for colour, coverage and silhouette, and checked for popping.</li></ul></li>
+<li><b>Bark geometry:</b> fewer tube segments on branches whose projected width is a few art pixels. Small visual risk; checked against the reference.</li>
+<li><b>Understory colony LOD and baked distant vegetation:</b> as in your brief. It matters more as families are added; today's cost is 1–5 %.</li>
+</ol>
+<p>Kept as a last-resort safety net only, off by default: dynamic art-row scaling under load. It would reduce pixel resolution, which the brief asks us not to do indiscriminately.</p>
+
+<h2 id="ask">Quest 2 measurements needed</h2>
+<p>A software renderer cannot settle the vertex/pixel balance on the Quest's tile-based GPU. Before I change the pipeline, please take one walk with the overlay on (left grip) and note the frame and GPU lines at four places: the trail start, the dense woods, under a big crown and the glade.</p>
+<p>Two diagnostic switches already on the left controller tell us which half dominates on the real GPU:</p>
+<ul>
+<li><b>X / Y</b> change the art rows by 30, i.e. pixel count. If the frame time moves a lot, the GPU is pixel-bound.</li>
+<li><b>Left thumbstick press</b> steps the tree population. If that moves the frame time more, it is geometry-bound.</li>
+</ul>
+<p>These switches are for diagnosis only, not proposed settings. A photo of the overlay at each place is enough.</p>
+</main>
+<footer class="wrap">Pixtura · Forest Walk performance, step 1 · measured in SwiftShader (relative), counts exact · not a Quest measurement</footer>
+</body></html>

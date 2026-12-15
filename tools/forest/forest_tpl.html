@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Forest Walk</title>
+<meta name="claude:search" content="Pixtura Forest Walk benchmark: gravity-aligned pixel art in VR. Anchored gravity cells with baked world-space texels hold still under head roll, stereo and walking; foliage clusters cut leaf overdraw without impostors. Measured in SwiftShader, not on a Quest.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+{{CSS}}
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head><body>
+<header><div class="wrap">
+<h1>Forest Walk: pixels that stay upright and hold still</h1>
+<p class="lede">A new benchmark forest, compared across every sampling approach Pixtura has. The upright, gravity-aligned grid stays. One change fixes its main weakness, the grid sliding over surfaces as you walk: the cells' rays now start from a world anchor instead of the head. This report also covers the second foliage step (clusters instead of impostors).</p>
+<div class="hero">
+<img src="fw_hero.jpg" alt="Forest Walk trail view, left eye at Quest-2-like resolution, gravity-aligned cells with world anchor">
+<div class="kpis">
+<div class="kpi"><b>{{LA}} %</b><span>pixels unchanged from step to step on a 3 m walk with head bob (anchored gravity cells). Head-aligned grid: {{LH}} %. Gravity cells without the anchor: {{LW}} %.</span></div>
+<div class="kpi"><b>{{RA}} %</b><span>unchanged after a 4° head roll (head-aligned: {{RH}} %). The upright grid is kept.</span></div>
+<div class="kpi"><b>{{SA}} %</b><span>left/right eye agreement (head-aligned: {{SH}} %)</span></div>
+<div class="kpi"><b>{{TA}} %</b><span>unchanged after a 3 cm sideways step (head-aligned: {{TH}} %, gravity without anchor: {{TW}} %)</span></div>
+</div></div>
+<nav class="scroll"><a href="#scope">Measurement scope</a><a href="#scene">The scene</a><a href="#approaches">Approaches</a><a href="#stability">Stability</a><a href="#anchor">The anchor</a><a href="#cost">Frame cost</a><a href="#foliage">Foliage step 2</a><a href="#limits">Open questions</a><a href="#controls">Controls</a><a href="forest_repro.html">How to reproduce</a></nav>
+</div></header>
+<main class="wrap">
+
+<h2 id="scope">Measurement scope</h2>
+<p><a href="forest_repro.html">How to reproduce every number and image here →</a></p>
+<div class="warn"><b>Correction:</b> the flat green trunks in the images below were a shader bug, now fixed. See <a href="#limits">Open questions</a>.</div>
+<div class="warn" style="margin-top:12px"><b>None of these numbers come from a Quest.</b> Everything was rendered in SwiftShader, a CPU software renderer, at Quest-2-like eye buffers (1440×1584 per eye, about 90°×96°). The stability metrics (share of pixels that keep their colour) don't depend on the renderer and should carry over. Times are only good for ranking approaches against each other. SwiftShader is relatively slow at vertex work and has no tiling, so absolute milliseconds, and some of the foliage rankings, may differ on the headset's Adreno 650. Treat every time below as relative until it is measured on the headset.</div>
+
+<h2 id="scene">The Forest Walk scene<small>Scene menu → “Forest Walk (stability benchmark)”, or <code>?scene=forest</code></small></h2>
+<p>The Forest Walk is a closed winding trail, about 30 m across, with a cross path and one small glade. Trees are planted up to 2.1 m apart with overlapping crowns, and density is adjustable: 100, 250, 500, 750 or 1000 trees (118 to 1181 per hectare). It has four presets: <b>trail</b>, <b>dense</b> (off the path, among trunks), <b>canopy</b> (looking up through crowns) and <b>glade</b>. The scene opens in direct mode with gravity cells and the 0.5 m anchor. Every other mode and alignment can still be selected.</p>
+<figure><img src="fw_stills.jpg" alt="Four presets: trail, dense, canopy, glade"><figcaption>Trail, dense, canopy and glade at 500 trees, left eye, anchored gravity cells, 270 art rows.</figcaption></figure>
+
+<h2 id="approaches">The approaches compared</h2>
+<div class="keys">
+<div><b>Existing</b>The head-aligned grid (direct mode) at 270 and 810 framebuffer rows, and the volumetric world cells from the alignment study (deferred).</div>
+<div><b>Gravity, screen-space</b>Each gravity cell copies the colour of one representative framebuffer pixel, whatever surface that pixel is on (deferred, “silhouettes follow cells”).</div>
+<div><b>Gravity, depth-aware</b>As above, but the representative pixel is used only when it lies on the same surface (depth and normal test against the depth buffer). Otherwise the pixel keeps its own sample, so nothing bleeds from the foreground onto the background.</div>
+<div><b>Gravity, persistent world data</b>Direct mode: each fragment projects its gravity cell's centre ray onto its own surface plane and reads the baked world-space texel there. No copying between pixels, so depth edges and fine branch silhouettes stay correct. Both eyes read the same texels.</div>
+</div>
+<p>“Gravity cells” are fixed to world directions: rings of equal elevation, each split into cells of about one art pixel. Their vertical axis is gravity. They don't roll with the head, and they don't turn with it either (the de-rolled variant turns with the head but not with roll). The cells are roughly square everywhere: measured cell sizes are 3.1 × 3.4 framebuffer pixels at 2.7 px per art row. There are none of the stretched slivers of Approach B.</p>
+
+<h2 id="stability">Stability results<small>trail preset, 500 trees, 720 × 720 per eye, 270 art rows; % of visible pixels that keep their colour (tolerance 12/255) after reprojection</small></h2>
+<div class="tw"><table>
+<tr><th>Approach</th><th>Stereo</th><th>Roll 4°</th><th>Yaw 1.5°</th><th>Strafe 3 cm</th><th>Dolly 5 cm</th><th>3 m walk</th><th>Steps &lt; 93 %</th><th>No sample %</th><th>Cell px (w × h)</th><th>ms*</th></tr>
+{{EVAL}}
+</table></div>
+<p class="cap">Green or red: better or worse than the head-aligned grid by more than 0.4 points. The “3 m walk” moves 60 steps of 5 cm with 1.5 cm of vertical bob and averages consistency between consecutive frames. The 810-row head-aligned grid draws 3× finer art (1-pixel cells), so it is a reference for resolution, not the target look. “No sample” is the share of pixels where the method cannot place a cell sample and falls back to the pixel's own. *Times are SwiftShader at 720² per eye and include evaluation overhead; see <a href="#cost">Frame cost</a> for Quest-sized buffers.</p>
+<figure><img src="fw_sheet.jpg" alt="Six approaches: frame, pixels changed after head roll, pixels changed after a 3 cm strafe"><figcaption>Left: the frame. Middle: pixels changed by a 4° head roll. Right: pixels changed by a 3 cm sideways step (red). The head-aligned grid changes almost everywhere under roll. The screen-space and depth-aware copies change along every silhouette. Anchored gravity cells change very little under either.</figcaption></figure>
+<ul>
+<li><b>Screen-space copy</b> is the least stable: it trails silhouettes and bleeds foreground into background, which shows up as stereo disagreement.</li>
+<li><b>Depth-aware copy</b> fixes the bleeding but has nothing to place for 7.8 % of pixels (thin branches, leaf edges). Those pixels fall back to their own, unaligned sample and shimmer.</li>
+<li><b>World texels</b> are the most stable for stereo, roll and yaw: both eyes and every head orientation read the same baked texels. Before this round they lost to the head-aligned grid under translation, because the cell rays started at the moving head and slid over every surface.</li>
+<li><b>The anchor</b> removes that slide. Strafe goes from {{TW}} % to {{TA}} % and the 3 m walk from {{LW}} % to {{LA}} %, with no loss elsewhere.</li>
+</ul>
+
+<h2 id="anchor">The anchor: persistent world-space cells<small>new: <code>S.cellAnchor</code>, slider “Cell anchor”</small></h2>
+<p>A gravity cell is a fixed cone of directions. If the cone's apex is the head, every step moves the apex and the cones sweep across surfaces. With the anchor, the apex is a world point. The renderer keeps it until the head moves more than the chosen radius away, then moves it to the nearest point of a world lattice with that spacing. While the anchor stays put, every cell is a fixed piece of the world: walking, head bob, leaning and strafing don't move it. Because anchors are lattice points, returning to a spot gives exactly the same cells.</p>
+<p>The price is a re-centre: when the anchor moves, cells re-arrange about as much as in one ordinary head-aligned frame. A larger radius means fewer re-centres but more distortion on very near surfaces, since cell size there varies by up to 0.87 × radius ÷ distance. No temporal smoothing is used anywhere, so the art is never blurred.</p>
+<div class="tw"><table>
+<tr><th>Anchor radius</th><th>Strafe 3 cm</th><th>Dolly 5 cm</th><th>Re-centres in 3 m</th><th>3 m walk mean</th><th>Worst step</th><th>Steps &lt; 93 %</th></tr>
+{{ANC}}
+</table></div>
+<p class="cap">0.5 m is the default: about two re-centres per second at walking speed, against continuous sliding without it. 1 m halves the re-centres. Whether a re-centre is noticeable in the headset is the first thing to check on the Quest.</p>
+
+<h2 id="cost">Frame cost<small>SwiftShader, Quest-2-like stereo buffers, median of 5 synced frames, ms (relative only)</small></h2>
+<div class="tw"><table>
+<tr><th>Approach</th><th>Trail</th><th>Dense</th><th>Canopy</th><th>Glade</th><th>Trail, 1000 trees</th><th>Dense, 1000 trees</th></tr>
+{{COST}}
+</table></div>
+<p>Most of the gap between gravity cells and the head-aligned grid is resolution, not alignment. A gravity cell has to be resolved by a finer raster: the default is 3× the art rows, so 810 framebuffer rows for 270 art rows. At equal framebuffer size the gravity projection costs 17–24 % more than the head-aligned grid. Supersampling is the dial that trades cost for stability:</p>
+<div class="tw"><table>
+<tr><th>Configuration</th><th>Framebuffer (both eyes)</th><th>Stereo</th><th>Roll</th><th>Strafe</th><th>3 m walk</th><th>Trail ms</th><th>Dense ms</th></tr>
+{{SS}}
+</table></div>
+<p class="cap">At 2× supersampling the anchored gravity grid still beats the 270-row head-aligned grid on every stability measure, at about 40 % more cost in SwiftShader. At 1.5× it costs about 25 % more and is still better on all four. Supersampling, art rows and alignment are independent controls (“Supersampling for aligned cells”, “Art rows”, the alignment selector), so these points can be tried directly in the headset.</p>
+<p>The deferred variants (screen-space, depth-aware, volumetric) are slowest. They add a full-screen pass, and they use the classic foliage tiers because the new clusters are drawn only in direct mode.</p>
+
+<h2 id="foliage">Foliage step 2: dimensionality first<small>impostors are now off by default and kept as an option for distant views</small></h2>
+<p>Each tree's leaf cards are reduced at load time. Nothing is baked into flat pictures of the whole tree, so every level stays a real 3D canopy:</p>
+<ul>
+<li><b>Interior culling</b>: an opacity grid and a 26-direction visibility march drop cards buried inside the crown, up to 810 of 2593 in the densest prototype. A hashed fifth of them is kept so the inside of the crown doesn't look hollow.</li>
+<li><b>Nested clusters</b> at 50 %, 25 % and 10 % of the cards: neighbouring cards merge greedily by distance, size and orientation. Each cluster is a card fitted to its members and baked from them at load into a 13 MB atlas (3 mips) at sprite levels 1–3. Clusters are nested, so every level is a contiguous run of one index list.</li>
+<li><b>Tight polygons</b>: 8-sided hulls fitted to each leaf sprite's opaque texels (about 49 % of the card's area) and to each cluster.</li>
+<li><b>Adaptive selection</b> by projected size in art pixels per metre from the cyclopean head, so both eyes always agree, with 8 % hysteresis. Bark uses the same rule.</li>
+</ul>
+<h3>Single tree, all angles</h3>
+<figure><img src="fol_tree.jpg" alt="One tree at every level from near, mid, far, above, under and inside"><figcaption>Columns: full cards, tight polygons, 50 %, 25 % and 10 % clusters, 10 % clusters with tight polygons, and the classic tiers. Rows: near, mid, far, above, under, inside the crown.</figcaption></figure>
+<div class="tw"><table>
+<tr><th>View</th><th>Full</th><th>Tight</th><th>50 %</th><th>25 %</th><th>10 %</th><th>10 % tight</th><th>Classic</th></tr>
+{{TREE}}
+</table></div>
+<p class="cap">Leaf pass time in ms, then leaf fragments rasterised per pixel. Tight polygons look identical to full cards and remove 37–45 % of leaf fragments up close. The 10 % clusters stay three-dimensional from below and inside, but sparser and with some flat sheets, so they are used only at a distance.</p>
+<h3>500 trees</h3>
+<div class="tw"><table>
+<tr><th>View</th><th>Configuration</th><th>Frame ms</th><th>Leaf ms</th><th>Leaf fragments / px</th><th>Triangles</th></tr>
+{{FOL}}
+</table></div>
+<p>The final settings switch to full cards at the same distance as Phase 1 (about 16 m at 270 art rows), then use 50 % clusters to 20 m, 25 % to 42 m and 10 % beyond, and draw tight polygons only on near trees. With them, adaptive clusters cut rasterised leaf fragments by 16–23 % on the path and in the wood, and frame time is level with the classic tiers. On a tiled GPU like the Quest's, fragments usually matter more than vertices, so the saving may be larger there. That is unverified.</p>
+<p><b>What didn't work first.</b> The first version drew tight 8-sided clusters everywhere and switched levels sooner. Its triangle count doubled and the frame was 25–50 % <i>slower</i> than the classic tiers in SwiftShader:</p>
+<div class="tw"><table><tr><th>View</th><th>Classic ms</th><th>First adaptive ms</th><th>Triangles</th></tr>{{V1}}</table></div>
+<p>Walk pacing, 72 frames along the path: classic tiers {{WCa}} ms on average (p95 {{WCp}}, p99 {{WCq}}); adaptive {{WAa}} ms (p95 {{WAp}}, p99 {{WAq}}). Adaptive selection changed level on {{WAc}} trees per frame out of about 350 visible. Total texture memory is {{TEX}} MB, of which the cluster atlas is 13 MB.</p>
+<figure><img src="fol_bf_cmp.jpg" alt="Inside the wood, classic tiers versus adaptive clusters"><figcaption>Inside the wood: classic tiers (left) and adaptive clusters (right).</figcaption></figure>
+<p>Wind, a moving sun, seasons and weather don't need a rebake. Clusters keep per-member data (centre, normal, extent) and the atlas stores albedo and coverage. Shading, tint and atmosphere are still applied per frame.</p>
+
+<h2 id="limits">Open questions and limitations</h2>
+<ul>
+<li><b>Headset confirmation.</b> Each of these needs a session on the Quest: whether a re-centre is visible at 0.5 m and 1 m, whether 2× supersampling holds 72 Hz, and how much the leaf-fragment saving is worth on the Adreno.</li>
+<li><b>Level changes are instant.</b> There is no cross-fade. Hysteresis keeps changes to about two trees per frame, and the levels are baked from the same cards so they match closely. A dithered cross-fade on the screen-door pattern would be the next step if changes show in the headset.</li>
+<li><b>Corrected: flat green trunks.</b> The flat teal-green trunks and lime wedges near the ground were a shader bug, not simplified geometry or alpha masks. Bark stores its texture-rectangle height in the same field the shader used to recognise impostors and foliage clusters, so in direct mode every trunk, branch and root was painted from the cluster texture. Impostors and clusters now use negative codes, and bark shows its baked texture again. Images and timings on this page were made before the fix. Re-measured after it: trail 759 ms (was 822) and dense 866 ms (was 963) for anchored gravity cells, with the same triangle counts.</li>
+<li>The deferred modes don't use the foliage clusters yet.</li>
+<li>No new environmental features were added. All earlier modes are unchanged and selectable.</li>
+</ul>
+
+<h2 id="controls">Controls</h2>
+<ul>
+<li><b>Alignment</b> selector: head, gravity, ground-parallel, volumetric, control. <b>Gravity: cells fixed to world directions</b> (unchecked = de-rolled). <b>Cell anchor</b> 0–2 m (0 = rays from the head).</li>
+<li><b>Art rows</b>, <b>Supersampling for aligned cells</b> and the framebuffer row slider are independent.</li>
+<li>Battlefield and Forest panel: population, <b>Tree detail</b> (adaptive or classic), <b>Detail bias</b>, forced foliage level, level masks, interior culling, clusters, tight polygons (near trees), tight clusters (near trees), impostors (off by default).</li>
+<li>VR: right stick click toggles adaptive and classic foliage. Population steps through 100–1000 trees. Locomotion stays user-controlled, with nothing automatic.</li>
+</ul>
+</main>
+<footer class="wrap">Pixtura · Forest Walk and foliage step 2 · measured in SwiftShader, not on a Quest</footer>
+</body></html>

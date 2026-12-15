@@ -1,0 +1,122 @@
+{
+ "trail": {
+  "inst/all": {
+   "draws": 104,
+   "hidden": 34,
+   "base": 782,
+   "culled": 706,
+   "gain": 0.098
+  },
+  "pertree/all": {
+   "draws": 332,
+   "hidden": 184,
+   "base": 782,
+   "culled": 655,
+   "gain": 0.163
+  },
+  "pertree/terrain+trunks": {
+   "draws": 332,
+   "hidden": 73,
+   "base": 792,
+   "culled": 762,
+   "gain": 0.038
+  },
+  "pertree/terrain": {
+   "draws": 332,
+   "hidden": 34,
+   "base": 778,
+   "culled": 761,
+   "gain": 0.021
+  }
+ },
+ "dense": {
+  "inst/all": {
+   "draws": 96,
+   "hidden": 25,
+   "base": 938,
+   "culled": 897,
+   "gain": 0.043
+  },
+  "pertree/all": {
+   "draws": 378,
+   "hidden": 235,
+   "base": 942,
+   "culled": 828,
+   "gain": 0.121
+  },
+  "pertree/terrain+trunks": {
+   "draws": 378,
+   "hidden": 82,
+   "base": 968,
+   "culled": 883,
+   "gain": 0.087
+  },
+  "pertree/terrain": {
+   "draws": 378,
+   "hidden": 42,
+   "base": 923,
+   "culled": 887,
+   "gain": 0.039
+  }
+ },
+ "canopy": {
+  "inst/all": {
+   "draws": 100,
+   "hidden": 20,
+   "base": 921,
+   "culled": 858,
+   "gain": 0.068
+  },
+  "pertree/all": {
+   "draws": 494,
+   "hidden": 328,
+   "base": 941,
+   "culled": 811,
+   "gain": 0.137
+  },
+  "pertree/terrain+trunks": {
+   "draws": 494,
+   "hidden": 161,
+   "base": 925,
+   "culled": 859,
+   "gain": 0.071
+  },
+  "pertree/terrain": {
+   "draws": 494,
+   "hidden": 66,
+   "base": 928,
+   "culled": 861,
+   "gain": 0.071
+  }
+ },
+ "glade": {
+  "inst/all": {
+   "draws": 100,
+   "hidden": 13,
+   "base": 900,
+   "culled": 850,
+   "gain": 0.056
+  },
+  "pertree/all": {
+   "draws": 550,
+   "hidden": 349,
+   "base": 885,
+   "culled": 780,
+   "gain": 0.119
+  },
+  "pertree/terrain+trunks": {
+   "draws": 550,
+   "hidden": 155,
+   "base": 928,
+   "culled": 854,
+   "gain": 0.079
+  },
+  "pertree/terrain": {
+   "draws": 550,
+   "hidden": 38,
+   "base": 881,
+   "culled": 863,
+   "gain": 0.02
+  }
+ }
+}

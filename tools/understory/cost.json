@@ -1,0 +1,312 @@
+{
+ "out": [
+  {
+   "rep": 0,
+   "ug": false,
+   "pose": "trail",
+   "ms": 818,
+   "seg": {
+    "setup": 0.8,
+    "bake": 1.2,
+    "sky": 27.2,
+    "scene": 1.7,
+    "ground": 39.1,
+    "bark": 145.1,
+    "understory": 1,
+    "leaves": 583.8,
+    "impostors": 0.9,
+    "present": 26.7
+   },
+   "tris": 933228,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 0,
+   "ug": false,
+   "pose": "dense",
+   "ms": 951.8,
+   "seg": {
+    "setup": 0.7,
+    "bake": 1.2,
+    "sky": 27,
+    "scene": 1.5,
+    "ground": 41.8,
+    "bark": 167.2,
+    "understory": 0.9,
+    "leaves": 701.4,
+    "impostors": 0.9,
+    "present": 26.2
+   },
+   "tris": 1047308,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 0,
+   "ug": false,
+   "pose": "glade",
+   "ms": 925.9,
+   "seg": {
+    "setup": 0.8,
+    "bake": 1.2,
+    "sky": 26.9,
+    "scene": 1.5,
+    "ground": 40.9,
+    "bark": 157,
+    "understory": 0.7,
+    "leaves": 661.7,
+    "impostors": 0.8,
+    "present": 26
+   },
+   "tris": 1111672,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 0,
+   "ug": true,
+   "pose": "trail",
+   "ms": 814.9,
+   "seg": {
+    "setup": 0.8,
+    "bake": 1.3,
+    "sky": 27.7,
+    "scene": 1.8,
+    "ground": 40,
+    "bark": 153.3,
+    "understory": 7.7,
+    "leaves": 593.8,
+    "impostors": 0.8,
+    "present": 27.2
+   },
+   "tris": 936960,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 0,
+   "ug": true,
+   "pose": "dense",
+   "ms": 994.3,
+   "seg": {
+    "setup": 0.8,
+    "bake": 1.3,
+    "sky": 27.6,
+    "scene": 1.6,
+    "ground": 43.8,
+    "bark": 171.8,
+    "understory": 38.1,
+    "leaves": 724,
+    "impostors": 1,
+    "present": 27.9
+   },
+   "tris": 1052420,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 0,
+   "ug": true,
+   "pose": "glade",
+   "ms": 990.2,
+   "seg": {
+    "setup": 0.9,
+    "bake": 1.5,
+    "sky": 28.7,
+    "scene": 1.8,
+    "ground": 45.9,
+    "bark": 166.6,
+    "understory": 46.9,
+    "leaves": 719.2,
+    "impostors": 1,
+    "present": 27.3
+   },
+   "tris": 1122076,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 1,
+   "ug": false,
+   "pose": "trail",
+   "ms": 1185.1,
+   "seg": {
+    "setup": 0.7,
+    "bake": 1.3,
+    "sky": 28.2,
+    "scene": 1.6,
+    "ground": 39.7,
+    "bark": 145.3,
+    "understory": 0.8,
+    "leaves": 636.1,
+    "impostors": 0.8,
+    "present": 28.4
+   },
+   "tris": 933228,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 1,
+   "ug": false,
+   "pose": "dense",
+   "ms": 957.1,
+   "seg": {
+    "setup": 0.8,
+    "bake": 1.5,
+    "sky": 27.4,
+    "scene": 1.8,
+    "ground": 42.5,
+    "bark": 172.5,
+    "understory": 0.9,
+    "leaves": 714.3,
+    "impostors": 0.9,
+    "present": 28.3
+   },
+   "tris": 1047308,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 1,
+   "ug": false,
+   "pose": "glade",
+   "ms": 946.4,
+   "seg": {
+    "setup": 0.7,
+    "bake": 1.3,
+    "sky": 27.1,
+    "scene": 2,
+    "ground": 42.9,
+    "bark": 159.7,
+    "understory": 0.8,
+    "leaves": 668,
+    "impostors": 1.1,
+    "present": 26.4
+   },
+   "tris": 1111672,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 1,
+   "ug": true,
+   "pose": "trail",
+   "ms": 822.2,
+   "seg": {
+    "setup": 0.9,
+    "bake": 1.5,
+    "sky": 28.1,
+    "scene": 1.8,
+    "ground": 43.4,
+    "bark": 150.7,
+    "understory": 5.5,
+    "leaves": 595.4,
+    "impostors": 1.2,
+    "present": 29.6
+   },
+   "tris": 936960,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 1,
+   "ug": true,
+   "pose": "dense",
+   "ms": 1026.2,
+   "seg": {
+    "setup": 0.8,
+    "bake": 1.5,
+    "sky": 27,
+    "scene": 1.7,
+    "ground": 43.7,
+    "bark": 165.6,
+    "understory": 34.5,
+    "leaves": 709,
+    "impostors": 0.9,
+    "present": 27
+   },
+   "tris": 1052420,
+   "plants": 774,
+   "cards": 3300
+  },
+  {
+   "rep": 1,
+   "ug": true,
+   "pose": "glade",
+   "ms": 987.1,
+   "seg": {
+    "setup": 0.8,
+    "bake": 1.1,
+    "sky": 26.7,
+    "scene": 1.3,
+    "ground": 42.4,
+    "bark": 159.9,
+    "understory": 44.9,
+    "leaves": 672.3,
+    "impostors": 0.9,
+    "present": 27
+   },
+   "tris": 1122076,
+   "plants": 774,
+   "cards": 3300
+  }
+ ],
+ "fr": {
+  "trail": {
+   "ground": [
+    0.478,
+    0.475
+   ],
+   "bark": [
+    1.365,
+    0.481
+   ],
+   "leaves": [
+    12.344,
+    0.925
+   ],
+   "understory": [
+    0.023,
+    0.008
+   ]
+  },
+  "dense": {
+   "ground": [
+    0.503,
+    0.5
+   ],
+   "bark": [
+    1.84,
+    0.648
+   ],
+   "leaves": [
+    13.909,
+    1.251
+   ],
+   "understory": [
+    0.528,
+    0.182
+   ]
+  },
+  "glade": {
+   "ground": [
+    0.537,
+    0.513
+   ],
+   "bark": [
+    1.313,
+    0.423
+   ],
+   "leaves": [
+    12.745,
+    0.747
+   ],
+   "understory": [
+    0.642,
+    0.15
+   ]
+  }
+ }
+}

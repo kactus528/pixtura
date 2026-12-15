@@ -1,0 +1,10 @@
+process.env.SCENE = 'forest';
+const { open } = require('./pf_lib3.js');
+(async () => { const { b, p } = await open(500);
+  const r = await p.evaluate(() => { const a = window.__app, R = a.R, gl = R.gl, P = R.scene.presets.dense, T = R.bfT;
+    a.S.bfOpt.understory = false; a.S.cellAnchor = 0.5;
+    for (let i = 0; i < 40; i++) { const f = window.__pf.frame(P); if (!f.info.bake || f.info.bake.done >= f.info.bake.total) break; } window.__pf.frame(P);
+    const hash = (fb, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let s = 0; for (let i = 0; i < px.length; i++) s = (s * 31 + px[i]) >>> 0; return s; };
+    const out = { s0: hash(T.ground.fbs[0], 1536, 1536), s1: hash(T.ground.fbs[1], 768, 768), c0: hash(T.clipFb[0], 1024, 1024), c1: hash(T.clipFb[1], 1024, 1024) };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); return out; });
+  console.log(JSON.stringify(r)); await b.close(); })();

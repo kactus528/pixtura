@@ -1,0 +1,138 @@
+[
+ {
+  "pose": "trail",
+  "v": "head810",
+  "ms": 702.2,
+  "seg": {
+   "setup": 0.8,
+   "bake": 1.6,
+   "sky": 16.2,
+   "scene": 2,
+   "ground": 29.5,
+   "bark": 149.4,
+   "leaves": 473.1,
+   "impostors": 0.8,
+   "present": 26.5
+  },
+  "internal": "1472x810"
+ },
+ {
+  "pose": "trail",
+  "v": "gravA",
+  "ms": 824.7,
+  "seg": {
+   "setup": 0.7,
+   "bake": 0.9,
+   "sky": 26.6,
+   "scene": 1.3,
+   "ground": 35.6,
+   "bark": 184.8,
+   "leaves": 553.3,
+   "impostors": 0.6,
+   "present": 26.6
+  },
+  "internal": "1472x810"
+ },
+ {
+  "pose": "trail",
+  "v": "gravA2",
+  "ms": 613.9,
+  "seg": {
+   "setup": 0.7,
+   "bake": 0.9,
+   "sky": 13.1,
+   "scene": 1.3,
+   "ground": 21,
+   "bark": 129.9,
+   "leaves": 436.1,
+   "impostors": 0.7,
+   "present": 26.6
+  },
+  "internal": "982x540"
+ },
+ {
+  "pose": "trail",
+  "v": "gravA15",
+  "ms": 535.6,
+  "seg": {
+   "setup": 0.6,
+   "bake": 0.6,
+   "sky": 7.9,
+   "scene": 1.2,
+   "ground": 14.2,
+   "bark": 105.7,
+   "leaves": 389.4,
+   "impostors": 0.5,
+   "present": 27
+  },
+  "internal": "736x405"
+ },
+ {
+  "pose": "dense",
+  "v": "head810",
+  "ms": 805,
+  "seg": {
+   "setup": 0.6,
+   "bake": 0.9,
+   "sky": 15.5,
+   "scene": 1.3,
+   "ground": 34.5,
+   "bark": 172.7,
+   "leaves": 567.1,
+   "impostors": 0.6,
+   "present": 26.8
+  },
+  "internal": "1472x810"
+ },
+ {
+  "pose": "dense",
+  "v": "gravA",
+  "ms": 999.7,
+  "seg": {
+   "setup": 0.6,
+   "bake": 1.1,
+   "sky": 26.7,
+   "scene": 1.4,
+   "ground": 38.4,
+   "bark": 218.1,
+   "leaves": 674.8,
+   "impostors": 0.7,
+   "present": 27
+  },
+  "internal": "1472x810"
+ },
+ {
+  "pose": "dense",
+  "v": "gravA2",
+  "ms": 732.1,
+  "seg": {
+   "setup": 0.9,
+   "bake": 0.8,
+   "sky": 12.9,
+   "scene": 1.5,
+   "ground": 23.2,
+   "bark": 149.6,
+   "leaves": 512.8,
+   "impostors": 0.9,
+   "present": 27.8
+  },
+  "internal": "982x540"
+ },
+ {
+  "pose": "dense",
+  "v": "gravA15",
+  "ms": 624.1,
+  "seg": {
+   "setup": 0.6,
+   "bake": 0.7,
+   "sky": 7.7,
+   "scene": 1.2,
+   "ground": 15.7,
+   "bark": 114.1,
+   "leaves": 439.8,
+   "impostors": 0.9,
+   "present": 26.3
+  },
+  "internal": "736x405"
+ }
+]

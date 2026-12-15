@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura Phase 3: artistic fidelity</title>
+<meta name="claude:search" content="Phase 3 report for a geometry-driven pixel-art renderer: sculptural stone relief, an authored brushstroke library, artistic lighting, continuity and abstraction, benchmarks at three resolutions with a stereo-consistency metric, and a Spire showcase scene.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:100%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Pixtura · Phase 3: artistic fidelity</h1>
+  <div class="hero">
+    <img src="p3_hero.jpg" alt="Pixel-art render of a fortified rock massif at golden hour: an octagonal spire with a winding exterior stair rises above polygonal-masonry ramparts and stepped strata cliffs, with mist in the wooded valley below" width="1280" height="560">
+    <div class="kpis">
+      <div class="kpi"><b>5 stages</b><span>sculpture, brushstrokes, lighting, continuity, abstraction. Each is a separate toggle (stage bits 8 / 16 / 32 / 64; continuity is scene data).</span></div>
+      <div class="kpi"><b>0.455 → 0.400 %</b><span>shimmer at 200 rows, round-2 grammar → all Phase 3 stages (gate dolly, lower is steadier)</span></div>
+      <div class="kpi"><b>+8 %</b><span>frame cost at 200 rows, all stages vs the round-2 grammar. Measured on a software (SwiftShader) GPU, so <em>not</em> a Quest number.</span></div>
+    </div>
+  </div>
+  <nav class="scroll"><a href="#ref">Reference</a><a href="#sculpt">Sculpture</a><a href="#brush">Brushstrokes</a><a href="#light">Lighting</a><a href="#cont">Continuity</a><a href="#abs">Abstraction</a><a href="#cmp">Comparison sheets</a><a href="#bench">Benchmarks</a><a href="#spire">Spire section</a><a href="#limits">Limits</a><a href="report.html">Round-2 report</a><a href="treelab.html">Tree study</a><a href="resolution.html">Resolution study</a><a href="alignment.html">Pixel alignment (VR)</a></nav>
+</div></header>
+<main class="wrap">
+
+<h2 id="ref">The reference image <small>what this round was measured against</small></h2>
+<div class="warn"><p><b>The original Spire concept image was not available to this work.</b> No image was attached to the request, and none was found in the project. So nothing here was matched against it. The quality target below is a set of principles drawn from general practice in painted and pixel environment art. Each one is used as a rule in the renderer, not as a texture. Once the concept image is attached, these principles should be checked against it, and the material and structure libraries retuned to match.</p></div>
+<ul>
+  <li><b>Few values per plane.</b> Masses read through three or four value groups (lit, half, shadow, accent). Texture lives inside a group and never breaks it. This is enforced by the abstraction stage.</li>
+  <li><b>Warm light against cool, coloured shadow.</b> Shadows take the sky's hue and keep their mid-tones and detail. This is the lighting stage.</li>
+  <li><b>Detail where the eye should go.</b> Gateways, stairs, crowns and lit edges carry the marks and the brightest highlights. Elsewhere there is visual rest. This uses emphasis from round 2, extended to highlights and brushes.</li>
+  <li><b>Masonry that reads as carved mass.</b> Stones have faces, bevels, chips and fractures, built from height fields rather than painted noise. This is the sculpture stage.</li>
+  <li><b>Geology and architecture are continuous.</b> Courses wrap around corners, strata follow one bedding field, and ramparts follow the cliff edge. This is continuity.</li>
+  <li><b>Depth by layered air.</b> Stepped haze and a ground-mist layer separate near, middle and far.</li>
+</ul>
+
+<h2 id="sculpt">1 · Sculptural surface reconstruction <small>stage bit 8 · height field per stone, evaluated at the art-texel centre</small></h2>
+<p>Every stone the structural grammar finds gets its own persistent height field, keyed by the stone's cell id, so it never changes from frame to frame. The field combines:</p>
+<ul>
+  <li>a face form: pillowed, flat or dished, with elliptic variation;</li>
+  <li>an irregular bevel whose width differs on each edge, with a rounded or angular profile;</li>
+  <li>eroded corners, shallow depressions and spalled layers;</li>
+  <li>chisel tooling on dressed stone;</li>
+  <li>an occasional internal fracture plane.</li>
+</ul>
+<p>The gradient is analytic and gives a normal. Light in the surface frame is quantised into one or two ramp steps, so the result forms deliberate clusters rather than smooth shading. Sculpture only switches on when a stone covers at least four screen pixels. Below that, the round-2 shading is used, which keeps distant walls calm and the cost low. Silhouettes are not displaced. Real geometry stays where it already changes the outline: merlons, footings, arch rings and stair treads.</p>
+<figure><img src="p3_sculpt.jpg" alt="Two crops of the same castle wall beside a brazier: on the left, flat-shaded stones; on the right, stones with pillowed faces, rounded edges and chipped corners" width="1280" height="360" loading="lazy"><figcaption>Same camera, time and seeds. Stones gain faces, rounded arrises and spalled corners. The wall's silhouette is unchanged.</figcaption></figure>
+
+<h2 id="brush">2 · Authored brushstroke library <small>stage bit 16 · marks store shading roles, not colours</small></h2>
+<p>There are 25 default marks in 12 kinds: chip, fracture, erosion, mineral, moss, creeper, tuft, flower, weed, knot, carving and foam. Each mark stores seven shading roles: deep shadow, shadow, half-shadow, base, facet, light and highlight. It also stores a palette source, which is either the surface's own ramp or the moss, grass, foam or flower ramp. So one mark recolours itself for every material, time of day and weather.</p>
+<p>The grammar decides placement, and every mark needs a reason:</p>
+<ul>
+  <li>Chips sit on the exact solved corner of a stone.</li>
+  <li>Fractures anchor at a stone's centre.</li>
+  <li>Erosion sits at sculpted pits on weathered stones only.</li>
+  <li>Moss cushions grow on damp lower stones.</li>
+  <li>Creepers climb from the line where a wall meets the ground.</li>
+  <li>Lime streaks run down from stone tops on rain-exposed walls.</li>
+  <li>Grass tufts, flowers and weeds are tested at their lattice anchor against substance and moisture.</li>
+  <li>Knots sit in wood grain; rosettes appear on important friezes.</li>
+</ul>
+<p>Orientation is chosen from eight flips and rotations. Each mark's "into" direction is matched to the surface's downhill or into-the-joint direction, and to the light. Scale grows with the stone's size on screen.</p>
+<p>Artists can extend the library from the Materials tab:</p>
+<ul>
+  <li>import a PNG, where grey level means role and transparency means no mark, plus a JSON file with name, kind, rectangle, anchor, "into" vector and palette for each mark;</li>
+  <li>preview the atlas;</li>
+  <li>copy the library as JSON;</li>
+  <li>reset to the defaults.</li>
+</ul>
+<figure><img src="p3_brushes.jpg" alt="Two crops of a sunlit wall-walk parapet, brushstrokes off on the left and on on the right, where small fracture lines and corner chips appear on the larger stones" width="1080" height="370" loading="lazy"><figcaption>Brushes off (left) and on (right): fracture lines and corner chips on the larger stones only. The marks are deliberately sparse.</figcaption></figure>
+
+<h2 id="light">3 · Artistic lighting <small>stage bit 32 · no global illumination; every term is quantised</small></h2>
+<ul>
+  <li><b>Sky-coloured shadows.</b> Faces turned away from the sun shift toward the sky's hue at the same luminance. Up-facing faces and faces that can see the sky shift more.</li>
+  <li><b>Warm key light.</b> Sunlit planes lean toward the key-light hue, which gives warm/cool separation.</li>
+  <li><b>Vegetation bounce.</b> Lower walls pick up the colour of the turf they face, in two stepped bands so the bounce forms clusters.</li>
+  <li><b>Contact shadows</b> where walls meet the ground.</li>
+  <li><b>Shadows keep their detail.</b> AO is applied at partial strength, the ambient floor is lifted, and the floor rises further under overcast skies. Shadow ramps therefore never collapse to black.</li>
+  <li><b>Selective highlights.</b> The top ramp index is reserved for emphasised, sunlit top edges.</li>
+  <li><b>Layered haze.</b> A ground-mist layer is added below a scene-set height, in four stepped bands, plus a distant veil.</li>
+  <li><b>New palettes.</b> New key frames for golden hour, violet dusk shadows and a readable moonlit night, plus an <b>Overcast</b> slider for any time of day.</li>
+</ul>
+<p>The first version raised shimmer from 0.45 % to 0.70 %, because the lifted ambient term followed per-pixel normals and interpolated AO. Stepping both terms fixed it, and shimmer fell to 0.42 %.</p>
+<figure><img src="p3_lighting.jpg" alt="Grid of six castle renders comparing lighting off and on at mid-afternoon, sunset and night; with lighting on, shadows are bluer, sunset is warmer and gold, and night is lighter and blue while keeping stone detail" width="1280" height="1080" loading="lazy"><figcaption>Lighting stage off (left) and on (right), at 15:30, sunset and night. Camera and seeds are identical.</figcaption></figure>
+<figure><img src="p3_overcast.jpg" alt="Castle under an overcast grey sky with soft, even light and a pale distant veil" width="1280" height="560" loading="lazy"><figcaption>Overcast at 1.0 and 13:00: diffuse light, a grey-blue sky, flatter warm/cool contrast and a heavier distant veil.</figcaption></figure>
+
+<h2 id="cont">4 · Architectural and geological continuity <small>structural coordinates generated with the geometry</small></h2>
+<p>Vertical faces get a running perimeter coordinate around authored footprint loops: rectangles on the castle; polylines and prisms on the Spire. Courses, stones and friezes therefore wrap around corners instead of restarting on every face. Rocks use cylindrical coordinates, so fractures continue across facets. Terrain strata follow one world-space bedding field with dip and undulation, so ledges line up across neighbouring cliffs. On the Spire, the ramparts follow the cliff edge itself, and the gate pilasters turn their carving to run vertically along the pilaster.</p>
+<figure><img src="p3_wrap.jpg" alt="Close view of a castle corner where the masonry courses continue around the corner without a seam" width="1280" height="560" loading="lazy"><figcaption>Stones and courses continue around the south-east corner of the castle.</figcaption></figure>
+
+<h2 id="abs">5 · Artistic abstraction <small>stage bit 64</small></h2>
+<p>Crease outlines between faces of the same material are drawn only where the two faces fall in different light, or where emphasis is high. Shading clusters can therefore flow across mesh boundaries, while silhouettes, occlusion and depth edges always stay. With distance, and on surfaces with low emphasis, texture inside a plane is quietened. Far masses collapse to three plane values, which keeps their shapes readable and leaves areas of visual rest.</p>
+<figure><img src="p3_abstraction.jpg" alt="Four renders comparing abstraction off and on: with it on, distant hills and the castle walls carry less noisy texture while their silhouettes stay the same" width="1280" height="720" loading="lazy"><figcaption>Abstraction off (left) and on (right): calmer distant terrain and wall planes, with identical silhouettes.</figcaption></figure>
+
+<h2 id="cmp">Comparison sheets <small>castle · 5 configurations × 200 / 270 / 360 internal rows · 15:30, identical cameras and seeds</small></h2>
+<figure><img src="p3_sheet_gate.jpg" alt="Grid of fifteen renders of the castle gate approach: rows are 200, 270 and 360 internal rows; columns are current grammar, plus sculpture, plus brushstrokes, plus lighting, and all combined" width="2400" height="810" loading="lazy"><figcaption>Gate approach. Most stones here are smaller than four pixels, so sculpture and brushes change little at this distance, by design. Lighting and abstraction drive the visible difference.</figcaption></figure>
+<figure><img src="p3_sheet_wall.jpg" alt="Grid of fifteen renders from the castle wall walk, same layout as the gate sheet" width="2400" height="810" loading="lazy"><figcaption>Wall walk. The shadowed gatehouse face keeps its stone detail and gains a cool sky tint. The near parapet shows the sculpted relief and the brush marks.</figcaption></figure>
+
+<h2 id="bench">Benchmarks <small>software-rendered: SwiftShader in headless Chromium, 960×540 output</small></h2>
+<div class="warn"><p><b>These are not Quest 2 numbers.</b> They come from a CPU-emulated GPU and are only good for comparing configurations with each other. Frame times include a forced GPU sync per frame. The Quest has not been measured in this phase. Open the Benchmark tab in the headset's browser, or in VR, to get real hardware numbers.</p></div>
+<p>Shimmer: the percentage of pixels that flip A→B→A over three frames during a slow sub-pixel camera drift. Stereo consistency: both eyes are rendered in one call 64 mm apart, so they share the LOD origin as in VR. A texel-ID pass then matches each left-eye pixel to the right-eye pixel showing the same art texel. The value is the share of matched texels whose final colour is identical in both eyes. View-dependent terms, such as specular, rim light and pixel-space outlines, legitimately differ between eyes.</p>
+<div class="tbl"><table>
+<thead><tr><th>Configuration</th><th>Median ms</th><th>p90 ms</th><th>Shimmer</th><th>Stereo-identical</th><th>Colours on screen</th></tr></thead>
+<tbody>
+<tr><td>200 rows · Current grammar (round 2)</td><td>37.6</td><td>38.5</td><td>0.455%</td><td>95.6%</td><td>252</td></tr>
+<tr><td>200 rows · + sculpture</td><td>38.4</td><td>42.5</td><td>0.455%</td><td>95.6%</td><td>254</td></tr>
+<tr><td>200 rows · + brushstrokes</td><td>39.1</td><td>41.4</td><td>0.468%</td><td>95.6%</td><td>256</td></tr>
+<tr><td>200 rows · + artistic lighting</td><td>39.7</td><td>41.0</td><td>0.418%</td><td>94.5%</td><td>499</td></tr>
+<tr><td>200 rows · All combined (+ abstraction)</td><td>40.7</td><td>41.8</td><td>0.400%</td><td>94.5%</td><td>477</td></tr>
+<tr><td>270 rows · Current grammar (round 2)</td><td>61.3</td><td>64.9</td><td>0.745%</td><td>95.6%</td><td>270</td></tr>
+<tr><td>270 rows · + sculpture</td><td>63.1</td><td>67.4</td><td>0.744%</td><td>95.6%</td><td>267</td></tr>
+<tr><td>270 rows · + brushstrokes</td><td>59.3</td><td>62.9</td><td>0.761%</td><td>95.6%</td><td>272</td></tr>
+<tr><td>270 rows · + artistic lighting</td><td>61.1</td><td>64.1</td><td>0.737%</td><td>94.3%</td><td>594</td></tr>
+<tr><td>270 rows · All combined (+ abstraction)</td><td>59.6</td><td>64.2</td><td>0.723%</td><td>94.4%</td><td>549</td></tr>
+<tr><td>360 rows · Current grammar (round 2)</td><td>96.1</td><td>99.8</td><td>1.095%</td><td>96.3%</td><td>289</td></tr>
+<tr><td>360 rows · + sculpture</td><td>95.5</td><td>99.4</td><td>1.095%</td><td>96.3%</td><td>285</td></tr>
+<tr><td>360 rows · + brushstrokes</td><td>97.1</td><td>109.4</td><td>1.118%</td><td>96.3%</td><td>291</td></tr>
+<tr><td>360 rows · + artistic lighting</td><td>101.6</td><td>106.5</td><td>1.146%</td><td>95.2%</td><td>632</td></tr>
+<tr><td>360 rows · All combined (+ abstraction)</td><td>97.3</td><td>102.0</td><td>1.141%</td><td>95.2%</td><td>589</td></tr>
+</tbody></table></div>
+<p class="cap">The texel match rate was 92 % at 200 rows, 93 % at 270 and 94 % at 360, the same for every configuration. Run-to-run noise in software timing is about ±3 ms at 270 and 360 rows. The colour count roughly doubles with lighting on because shadows and bounce are hue-shifted copies of each ramp. Each surface still uses a limited, stepped set.</p>
+
+<h2 id="spire">Spire section <small>showcase scene, built only from the shared libraries · Panel → Navigation → Scene</small></h2>
+<p>The scene is a fortified rock massif above a valley full of mist, at golden hour. It contains:</p>
+<ul>
+  <li>an octagonal spire with a cyclopean footing;</li>
+  <li>a winding exterior stair of 64 cantilevered treads on corbels, with a parapet;</li>
+  <li>polygonal-masonry ramparts with bastions that follow the cliff edge;</li>
+  <li>a carved gateway with a voussoir ring, a deep frieze and carved pilasters;</li>
+  <li>stepped strata cliffs, with moss and woods in the valley;</li>
+  <li>a mist layer at 5.5 m.</li>
+</ul>
+<p>The "DMT look" is a set of slot bindings into the shared material library: towers to cyclopean, walls to polygonal, cliffs to strata, friezes to carved, plus authored emphasis volumes. No shader code is specific to this scene. The scene swaps in place without reloading, and it has five camera presets.</p>
+<figure><img src="p3_spire_cmp.jpg" alt="Three pairs of Spire renders, round-2 grammar on the left and all Phase 3 stages on the right, at the valley vista, the carved gateway and the winding stair" width="1280" height="1080" loading="lazy"><figcaption>Round-2 grammar (left) and all Phase 3 stages (right): mist layering in the valley, sky-tinted shadows that keep detail, warm light on the lit faces, and calmer far masses.</figcaption></figure>
+<figure><img src="p3_spire_show.jpg" alt="Four Spire views: from the misty valley floor, from the rampart above the drop, the gateway at night lit by a brazier, and the massif at overcast noon" width="1280" height="720" loading="lazy"><figcaption>In the mist, the rampart over the drop, the gateway at night by the brazier, and overcast noon.</figcaption></figure>
+
+<h2 id="limits">Limits and next steps</h2>
+<ul>
+  <li><b>No reference image.</b> The principles above are stand-ins for the concept image. Retuning against the real image is the most valuable next step.</li>
+  <li><b>No Quest measurements.</b> Software timing suggests the five stages cost about 3–8 % on top of the round-2 grammar at 200 rows. That still has to be confirmed on hardware.</li>
+  <li><b>Distance limits.</b> Sculpture and brushes engage only on stones at least four and eight pixels wide. At far views their effect is intentionally small.</li>
+  <li><b>The Spire is a first pass.</b> The massing reads, but the stair is only fully legible from the sunlit side, the cliff ledges are still fairly regular, and there is no water or mist animation yet.</li>
+  <li><b>Small stereo cost from lighting.</b> Lighting lowers stereo-identical texels by about 1 point because sky tint depends on the per-pixel normal at plane boundaries. Moving that term to texel centres would recover it.</li>
+</ul>
+<footer>Pixtura prototype · Phase 3 · screenshots and numbers from the development harness (identical cameras, time of day and seeds across configurations).</footer>
+</main>
+</body>
+</html>

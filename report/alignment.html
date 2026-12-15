@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Pixel alignment in VR</title>
+<meta name="claude:search" content="An experiment for the Pixtura pixel-art renderer: four pixel alignment frames for VR (head, gravity, ground plane, world volume) compared for head roll, yaw, lateral motion, stereo agreement, grazing-angle distortion, swimming and cost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:100%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:100%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Pixel alignment in VR</h1>
+  <p class="lede">When you tilt your head in the headset, the whole pixel grid tilts with it, so the pixels behave like a filter over your eyes. This experiment gives the art cells four different anchors, keeps everything else identical, and measures how strongly the pixels stay attached to the world when only your viewpoint moves.</p>
+  <div class="hero">
+    <img class="pix" src="al_roll_hero.webp" alt="Animated head roll of ±8°, shown with the world held still as you would perceive it. Left: head-aligned grid. Right: world-space volumetric. Top: art cells outlined. Bottom: final image" width="640" height="660" loading="lazy">
+    <div class="kpis">
+      <div class="kpi"><b>10.1 % → 4.6 %</b><span>of pixels change under a 4° head roll with the current head-aligned grid, and with the de-rolled gravity grid. The floor, with no cells at all, is 3.8 %.</span></div>
+      <div class="kpi"><b>2.6 % vs 3.6 %</b><span>of pixels change during a 3 cm sideways step with volumetric cells and with the head grid. Gravity (4.9 %) and ground (5.4 %) cells swim <em>more</em> than the head grid.</span></div>
+      <div class="kpi"><b>3.9 % → 2.3 %</b><span>of pixels disagree between the two eyes (head grid → volumetric). Both eyes take the same sample of the same world cell.</span></div>
+    </div>
+  </div>
+  <p class="note">Hero animation: head-aligned grid (left) and volumetric cells (right), ±8° head roll. The frames are counter-rotated by the roll, so the world stays still as it does in the headset. The head grid visibly turns. The volumetric cells do not.</p>
+  <nav class="scroll"><a href="#modes">Modes</a><a href="#controls">Controls</a><a href="#method">Method</a><a href="#summary">Summary</a><a href="#rotation">Rotation</a><a href="#lateral">Movement</a><a href="#stereo">Stereo</a><a href="#grazing">Grazing</a><a href="#depth">Depth</a><a href="#cost">Cost</a><a href="#tables">Tables</a><a href="#verdict">Verdict</a><a href="#try">Headset</a><a href="#limits">Limits</a><a href="resolution.html">Resolution study</a><a href="cache.html">Shading cache</a><a href="baked.html">Baked textures</a><a href="direct.html">Direct textures</a></nav>
+</div></header>
+<main class="wrap">
+<h2 id="modes">Four alignment modes <small>Render tab → Pixel alignment</small></h2>
+<p>In every mode other than head-aligned, the frame is rendered at <b>supersampling × artistic rows</b> (default 3 × 270 = 810 rows per eye, capped at the display). Each framebuffer pixel is assigned to an art cell, and every pixel of that cell shows <b>one</b> shading sample: the cell's representative point, re-projected into the current eye and shaded with the full material grammar. There is no blending and no filtering. Silhouettes stay at the internal rows by default: a pixel uses its cell's sample only when the sample lies on the same surface (same material, plane and normal), otherwise its own. <b>Artistic resolution</b> sets the cell size in every mode.</p>
+<ul>
+<li><b>Head-aligned:</b> the current pipeline, unchanged. Cells are the eye's framebuffer pixels, so they roll, yaw and translate with the head. A, B and C are all still available here, and their output is pixel-identical to before.</li>
+<li><b>Gravity-aligned:</b> cells live on the sphere of directions around the cyclopean head (the midpoint of the eyes). Rows are lines of equal elevation, so cells stay upright whatever the head roll. Two variants:
+  <ul>
+  <li><em>World directions</em> (default): cells fixed to compass directions. Head yaw and pitch also leave them in place, and each elevation ring is split into a whole number of cells, which gives a staggered, brick-like pattern.</li>
+  <li><em>De-rolled</em> (checkbox off): a regular grid on a plane facing the head. It follows yaw and pitch like the head grid, but not roll.</li>
+  </ul></li>
+<li><b>Ground-parallel:</b> cells are squares on a horizontal world plane, 2 m below the head anchor for downward rays and 2 m above it for upward rays. A pixel's cell is found by casting the ray from the cyclopean head through the pixel's surface point onto that plane. Cell size grows with distance in power-of-two steps, with constant solid angle. Vertical surfaces inherit the plane's perspective, so the pattern converges toward the horizon line.</li>
+<li><b>World-space volumetric:</b> cells of a fixed 3-D lattice, with power-of-two size by distance. The lattice cell's centre is projected onto the visible surface's plane and sampled there. Geometry is never voxelised: the surface stays exactly where it is, and only its sampling is quantised by the lattice.</li>
+<li><b>Control:</b> head-aligned cells at the same supersampled resolution with the same silhouette rule. It separates the effect of alignment from the effect of supersampling.</li>
+</ul>
+<p>Both eyes derive their cell from the same world point and the same cyclopean head, so in the three world-anchored modes a surface point belongs to the same cell, and gets the same sample, in both eyes. A small number of pixels have no placeable sample: the projected point lands on another surface or off-screen. Those pixels keep their own shading. Debug view 11 shows them in red, and the tables list them as "no sample".</p>
+<h2 id="controls">Switching without leaving VR</h2>
+<div class="keys">
+<div><b>Right controller A / B</b>Next / previous alignment mode, instantly (edge-triggered). The controller gives one haptic pulse per mode number: 1 head … 5 control.</div>
+<div><b>Left controller X / Y</b>Artistic resolution −30 / +30 rows (range 120–540). This works in every mode.</div>
+<div><b>Right stick click</b>Toggles "silhouettes follow the cells".</div>
+<div><b>Mode badge</b>For 1.6 s after any switch, five squares show the active mode (highlighted). A bar shows the artistic resolution, and a dark lower band marks cell-following silhouettes.</div>
+<div><b>Desktop</b>The <kbd>G</kbd> key cycles modes and <kbd>Shift</kbd>+<kbd>G</kbd> goes back. The Render tab has the mode menu, a supersampling slider (1–4×) and both checkboxes.</div>
+</div>
+<p>Nothing rotates on its own: the experiment only changes how pixels are sampled. Locomotion is unchanged and can still be switched off, with adjustable speed.</p>
+<h2 id="method">Method</h2>
+<ul>
+<li><b>Setup.</b> Stereo pairs rendered through the real renderer with an IPD of 64 mm, a 92° field of view and 720×720 per eye. Art rows 240, supersampling 3 (720 internal rows), animation frozen. The head-aligned baseline is the current pipeline at 240 rows: the same art density, as you use it today.</li>
+<li><b>Measure.</b> For each motion, every left-eye pixel is reprojected through its depth into the moved view. Occluded pixels are excluded. A pixel counts as changed if its colour differs by more than 12/255. A perfectly world-attached image changes 0 %.</li>
+<li><b>Floor reference.</b> Some change is unavoidable: view-dependent shading, art texels resolving differently, reprojection rounding. The reference row (per-pixel shading at 720 rows, no cells at all) shows that floor.</li>
+<li><b>Stereo.</b> The same reprojection from the left eye to the right eye.</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<div class="chart"><div class="ctitle">Pixels that change when only the viewpoint changes <small>(% of reprojected pixels, mean of 3 scenes; lower = more attached to the world)</small></div><div class="legend"><span><i style="background:#77707f"></i>Reference: no cells (per-pixel, 720 rows)</span><span><i style="background:#e07a5f"></i>Head-aligned (current pipeline)</span><span><i style="background:#6fb3c9"></i>Gravity-aligned (world directions)</span><span><i style="background:#a4d8ea"></i>Gravity-aligned (de-rolled, turns with yaw)</span><span><i style="background:#8ccf6a"></i>Ground-parallel</span><span><i style="background:#f2b33d"></i>World-space volumetric</span></div><div class="panels5"><svg viewBox="0 0 230 210" role="img" aria-label="Left ↔ right eye: % of pixels that change"><text x="34" y="15" class="ct">Left ↔ right eye</text><line x1="34" x2="222" y1="194.0" y2="194.0" class="gl"/><text x="29" y="197.5" class="yl">0</text><line x1="34" x2="222" y1="151.5" y2="151.5" class="gl"/><text x="29" y="155.0" class="yl">3</text><line x1="34" x2="222" y1="109.0" y2="109.0" class="gl"/><text x="29" y="112.5" class="yl">6</text><line x1="34" x2="222" y1="66.5" y2="66.5" class="gl"/><text x="29" y="70.0" class="yl">8</text><line x1="34" x2="222" y1="24.0" y2="24.0" class="gl"/><text x="29" y="27.5" class="yl">11</text><rect x="37.0" y="169.9" width="25.3" height="24.1" fill="#77707f" rx="2"><title>Reference: no cells (per-pixel, 720 rows): 1.6 %</title></rect><text x="49.7" y="166.9" class="bl">1.6</text><rect x="68.3" y="133.9" width="25.3" height="60.1" fill="#e07a5f" rx="2"><title>Head-aligned (current pipeline): 3.9 %</title></rect><text x="81.0" y="130.9" class="bl">3.9</text><rect x="99.7" y="153.5" width="25.3" height="40.5" fill="#6fb3c9" rx="2"><title>Gravity-aligned (world directions): 2.6 %</title></rect><text x="112.3" y="150.5" class="bl">2.6</text><rect x="131.0" y="135.0" width="25.3" height="59.0" fill="#a4d8ea" rx="2"><title>Gravity-aligned (de-rolled, turns with yaw): 3.8 %</title></rect><text x="143.7" y="132.0" class="bl">3.8</text><rect x="162.3" y="154.7" width="25.3" height="39.3" fill="#8ccf6a" rx="2"><title>Ground-parallel: 2.6 %</title></rect><text x="175.0" y="151.7" class="bl">2.6</text><rect x="193.7" y="158.3" width="25.3" height="35.7" fill="#f2b33d" rx="2"><title>World-space volumetric: 2.3 %</title></rect><text x="206.3" y="155.3" class="bl">2.3</text></svg><svg viewBox="0 0 230 210" role="img" aria-label="Head roll 4°: % of pixels that change"><text x="34" y="15" class="ct">Head roll 4°</text><line x1="34" x2="222" y1="194.0" y2="194.0" class="gl"/><text x="29" y="197.5" class="yl">0</text><line x1="34" x2="222" y1="151.5" y2="151.5" class="gl"/><text x="29" y="155.0" class="yl">3</text><line x1="34" x2="222" y1="109.0" y2="109.0" class="gl"/><text x="29" y="112.5" class="yl">6</text><line x1="34" x2="222" y1="66.5" y2="66.5" class="gl"/><text x="29" y="70.0" class="yl">8</text><line x1="34" x2="222" y1="24.0" y2="24.0" class="gl"/><text x="29" y="27.5" class="yl">11</text><rect x="37.0" y="135.6" width="25.3" height="58.4" fill="#77707f" rx="2"><title>Reference: no cells (per-pixel, 720 rows): 3.8 %</title></rect><text x="49.7" y="132.6" class="bl">3.8</text><rect x="68.3" y="39.5" width="25.3" height="154.5" fill="#e07a5f" rx="2"><title>Head-aligned (current pipeline): 10.1 %</title></rect><text x="81.0" y="36.5" class="bl">10.1</text><rect x="99.7" y="93.6" width="25.3" height="100.4" fill="#6fb3c9" rx="2"><title>Gravity-aligned (world directions): 6.5 %</title></rect><text x="112.3" y="90.6" class="bl">6.5</text><rect x="131.0" y="123.2" width="25.3" height="70.8" fill="#a4d8ea" rx="2"><title>Gravity-aligned (de-rolled, turns with yaw): 4.6 %</title></rect><text x="143.7" y="120.2" class="bl">4.6</text><rect x="162.3" y="84.4" width="25.3" height="109.6" fill="#8ccf6a" rx="2"><title>Ground-parallel: 7.1 %</title></rect><text x="175.0" y="81.4" class="bl">7.1</text><rect x="193.7" y="104.8" width="25.3" height="89.2" fill="#f2b33d" rx="2"><title>World-space volumetric: 5.8 %</title></rect><text x="206.3" y="101.8" class="bl">5.8</text></svg><svg viewBox="0 0 230 210" role="img" aria-label="Head yaw 1.5°: % of pixels that change"><text x="34" y="15" class="ct">Head yaw 1.5°</text><line x1="34" x2="222" y1="194.0" y2="194.0" class="gl"/><text x="29" y="197.5" class="yl">0</text><line x1="34" x2="222" y1="151.5" y2="151.5" class="gl"/><text x="29" y="155.0" class="yl">3</text><line x1="34" x2="222" y1="109.0" y2="109.0" class="gl"/><text x="29" y="112.5" class="yl">6</text><line x1="34" x2="222" y1="66.5" y2="66.5" class="gl"/><text x="29" y="70.0" class="yl">8</text><line x1="34" x2="222" y1="24.0" y2="24.0" class="gl"/><text x="29" y="27.5" class="yl">11</text><rect x="37.0" y="137.8" width="25.3" height="56.2" fill="#77707f" rx="2"><title>Reference: no cells (per-pixel, 720 rows): 3.7 %</title></rect><text x="49.7" y="134.8" class="bl">3.7</text><rect x="68.3" y="54.0" width="25.3" height="140.0" fill="#e07a5f" rx="2"><title>Head-aligned (current pipeline): 9.1 %</title></rect><text x="81.0" y="51.0" class="bl">9.1</text><rect x="99.7" y="95.7" width="25.3" height="98.3" fill="#6fb3c9" rx="2"><title>Gravity-aligned (world directions): 6.4 %</title></rect><text x="112.3" y="92.7" class="bl">6.4</text><rect x="131.0" y="58.9" width="25.3" height="135.1" fill="#a4d8ea" rx="2"><title>Gravity-aligned (de-rolled, turns with yaw): 8.8 %</title></rect><text x="143.7" y="55.9" class="bl">8.8</text><rect x="162.3" y="93.3" width="25.3" height="100.7" fill="#8ccf6a" rx="2"><title>Ground-parallel: 6.6 %</title></rect><text x="175.0" y="90.3" class="bl">6.6</text><rect x="193.7" y="107.9" width="25.3" height="86.1" fill="#f2b33d" rx="2"><title>World-space volumetric: 5.6 %</title></rect><text x="206.3" y="104.9" class="bl">5.6</text></svg><svg viewBox="0 0 230 210" role="img" aria-label="Strafe 3 cm: % of pixels that change"><text x="34" y="15" class="ct">Strafe 3 cm</text><line x1="34" x2="222" y1="194.0" y2="194.0" class="gl"/><text x="29" y="197.5" class="yl">0</text><line x1="34" x2="222" y1="151.5" y2="151.5" class="gl"/><text x="29" y="155.0" class="yl">3</text><line x1="34" x2="222" y1="109.0" y2="109.0" class="gl"/><text x="29" y="112.5" class="yl">6</text><line x1="34" x2="222" y1="66.5" y2="66.5" class="gl"/><text x="29" y="70.0" class="yl">8</text><line x1="34" x2="222" y1="24.0" y2="24.0" class="gl"/><text x="29" y="27.5" class="yl">11</text><rect x="37.0" y="164.5" width="25.3" height="29.5" fill="#77707f" rx="2"><title>Reference: no cells (per-pixel, 720 rows): 1.9 %</title></rect><text x="49.7" y="161.5" class="bl">1.9</text><rect x="68.3" y="139.5" width="25.3" height="54.5" fill="#e07a5f" rx="2"><title>Head-aligned (current pipeline): 3.6 %</title></rect><text x="81.0" y="136.5" class="bl">3.6</text><rect x="99.7" y="118.1" width="25.3" height="75.9" fill="#6fb3c9" rx="2"><title>Gravity-aligned (world directions): 4.9 %</title></rect><text x="112.3" y="115.1" class="bl">4.9</text><rect x="131.0" y="139.3" width="25.3" height="54.7" fill="#a4d8ea" rx="2"><title>Gravity-aligned (de-rolled, turns with yaw): 3.6 %</title></rect><text x="143.7" y="136.3" class="bl">3.6</text><rect x="162.3" y="111.1" width="25.3" height="82.9" fill="#8ccf6a" rx="2"><title>Ground-parallel: 5.4 %</title></rect><text x="175.0" y="108.1" class="bl">5.4</text><rect x="193.7" y="154.2" width="25.3" height="39.8" fill="#f2b33d" rx="2"><title>World-space volumetric: 2.6 %</title></rect><text x="206.3" y="151.2" class="bl">2.6</text></svg><svg viewBox="0 0 230 210" role="img" aria-label="Step forward 5 cm: % of pixels that change"><text x="34" y="15" class="ct">Step forward 5 cm</text><line x1="34" x2="222" y1="194.0" y2="194.0" class="gl"/><text x="29" y="197.5" class="yl">0</text><line x1="34" x2="222" y1="151.5" y2="151.5" class="gl"/><text x="29" y="155.0" class="yl">3</text><line x1="34" x2="222" y1="109.0" y2="109.0" class="gl"/><text x="29" y="112.5" class="yl">6</text><line x1="34" x2="222" y1="66.5" y2="66.5" class="gl"/><text x="29" y="70.0" class="yl">8</text><line x1="34" x2="222" y1="24.0" y2="24.0" class="gl"/><text x="29" y="27.5" class="yl">11</text><rect x="37.0" y="152.6" width="25.3" height="41.4" fill="#77707f" rx="2"><title>Reference: no cells (per-pixel, 720 rows): 2.7 %</title></rect><text x="49.7" y="149.6" class="bl">2.7</text><rect x="68.3" y="123.7" width="25.3" height="70.3" fill="#e07a5f" rx="2"><title>Head-aligned (current pipeline): 4.6 %</title></rect><text x="81.0" y="120.7" class="bl">4.6</text><rect x="99.7" y="109.5" width="25.3" height="84.5" fill="#6fb3c9" rx="2"><title>Gravity-aligned (world directions): 5.5 %</title></rect><text x="112.3" y="106.5" class="bl">5.5</text><rect x="131.0" y="123.5" width="25.3" height="70.5" fill="#a4d8ea" rx="2"><title>Gravity-aligned (de-rolled, turns with yaw): 4.6 %</title></rect><text x="143.7" y="120.5" class="bl">4.6</text><rect x="162.3" y="93.1" width="25.3" height="100.9" fill="#8ccf6a" rx="2"><title>Ground-parallel: 6.6 %</title></rect><text x="175.0" y="90.1" class="bl">6.6</text><rect x="193.7" y="139.8" width="25.3" height="54.2" fill="#f2b33d" rx="2"><title>World-space volumetric: 3.5 %</title></rect><text x="206.3" y="136.8" class="bl">3.5</text></svg></div></div>
+<ul>
+<li><b>The head grid's rotation cost is real and large:</b> a 4° roll changes 10.1 % of pixels against a floor of 3.8 %. The control at 720 rows (9.6 %) shows that supersampling alone does not help. Alignment does.</li>
+<li><b>De-rolled gravity</b> almost removes roll (4.6 %) but leaves yaw as it was (8.8 %), as designed.</li>
+<li><b>World-direction gravity and volumetric</b> cut both roll and yaw.</li>
+<li><b>Translation separates the modes.</b> Cells anchored to directions or projected from the head (gravity, ground) swim when the head moves sideways or forward. Volumetric cells are the only ones that become <em>more</em> stable than the head grid under translation.</li>
+</ul>
+<h2 id="rotation">Head rotation</h2>
+<figure><img class="pix" src="al_roll_castle.webp" alt="Animated ±8° head roll with the world held still: head grid, gravity, ground-parallel and volumetric, cells outlined above, final image below" width="1160" height="600" loading="lazy"><figcaption><b>±8° head roll, all four modes</b> (top: art rows 100 with cells outlined; bottom: art rows 240, final image; counter-rotated so the world stays still). Only the head grid turns.</figcaption></figure>
+<figure><img class="pix" src="al_miss_roll.png" alt="Pixels that change under a 4° head roll on the castle: red = changed, for the head grid, gravity, de-rolled gravity and volumetric" width="1160" height="340" loading="lazy"><figcaption><b>4° head roll, castle.</b> Red = changed pixels.
+<ul>
+<li><b>Head grid:</b> red runs along every cell edge, because the grid itself turns.</li>
+<li><b>World-anchored modes:</b> the edges stay put. What remains is scattered single cells that changed colour as a whole. Their sample is read from the nearest internal pixel, so a roll can nudge it onto a neighbouring art texel.</li>
+</ul></figcaption></figure>
+<p>That residue is the gap between the aligned modes and the floor. Two cheap fixes were tried and are not worth it. Shifting the volumetric sample off the texel corners changed less than 0.3 points. Switching outlines and grass blades off (both still use screen-space neighbours) gained about 2 points in <em>every</em> mode, the reference included, so they are not specific to alignment. The real fix is to sample the art texel at the world point itself rather than through the nearest pixel, which is the texel-space cache recommended in the resolution study.</p>
+<h2 id="lateral">Lateral movement and swimming</h2>
+<figure><img class="pix" src="al_miss_strafe.png" alt="Pixels that change during a 3 cm sideways step on the castle" width="1160" height="340" loading="lazy"><figcaption><b>3 cm sideways step, castle.</b> The head grid and the volumetric cells both change little: in the head grid the art texels, which are already world-anchored, carry the surface; volumetric cells add a world-anchored grid on top. Gravity and ground cells are anchored to <em>directions</em> from the head, so every surface slides through them during translation. That is the classic swim, now in a new place.</figcaption></figure>
+<p><b>A level-of-detail finding.</b> The first castle pose sat exactly on a boundary of the renderer's 2 m level-of-detail anchor. A 3 cm step flipped the anchor and re-selected art-texel detail across the near ground and the tree crown, in every mode including the reference (about 10 % of pixels changed). In a headset this happens whenever your head hovers near such a boundary: large areas pop at once. It has nothing to do with alignment, but it is probably one of the strongest sources of swimming in VR today. Hysteresis on the anchor, or a per-texel blend between levels, would remove it. The results above use a pose 0.4 m away from the boundary.</p>
+<h2 id="stereo">Stereo consistency</h2>
+<p>Left ↔ right disagreement:</p>
+<ul>
+<li>head grid 3.9 %, control 3.8 %</li>
+<li>gravity 2.6 %, ground 2.6 %, volumetric 2.3 %</li>
+<li>floor 1.6 %</li>
+</ul>
+<p>With the head grid each eye draws its own grid, so the cell boundaries on a wall fall in different places for the two eyes. Your visual system then has no single depth to put them at, so they are likely to read as a layer in front of the surface rather than on it. In the world-anchored modes both eyes take the same sample for the same cell, so cell edges carry the surface's own disparity. The de-rolled gravity grid scores like the head grid here, although its cells are shared by construction. The cause is not yet understood and is worth checking in the headset.</p>
+<h2 id="grazing">Pixel distortion at grazing angles</h2>
+<figure><img class="pix" src="al_cells_castle.png" alt="Castle with art cells outlined (art rows 100 for visibility): head grid, gravity, ground-parallel, volumetric" width="1160" height="1200" loading="lazy"><figcaption><b>Cell shapes, castle</b> (art rows 100 so the cells are visible; outlines drawn only for this figure).
+<ul>
+<li><b>Head grid:</b> square on screen everywhere.</li>
+<li><b>Gravity:</b> square on screen and upright, with no distortion at any surface angle. Cells stretch slightly toward the edge of the field of view, as equal-angle cells on a flat image do; this matches the lens. The ring layout gives the staggered pattern.</li>
+<li><b>Ground-parallel:</b> foreshortened squares on the ground, which reads as a convincing floor. But walls inherit the plane's perspective as thin horizontal slivers, smearing into stripes near eye level where the rays run parallel to the plane. It also leaves the most pixels without a sample (about 4.6 %).</li>
+<li><b>Volumetric:</b> world squares on every axis-aligned surface, foreshortened like real tiles at grazing angles, as B's art texels already are. Curved or oblique surfaces cut the lattice into irregular polygons.</li>
+</ul></figcaption></figure>
+<figure><img class="pix" src="al_cells_tree.png" alt="Tree Lab oak with art cells outlined: head grid, gravity, ground-parallel, volumetric" width="1160" height="1200" loading="lazy"><figcaption><b>Tree.</b> Foliage has no planes, so ground-parallel cells streak through the canopy at eye level, and volumetric cells fragment into small polygons on the leaf cards. Gravity cells keep the canopy's clusters most like the head-aligned original.</figcaption></figure>
+<figure><img class="pix" src="al_stills.png" alt="Final images: castle, Spire and tree in head-aligned, gravity, ground-parallel and volumetric modes" width="1160" height="810" loading="lazy"><figcaption><b>Final images</b>, 1:1. Head-aligned is the current pipeline at 240 rows. The others use 240 art rows at 720 internal rows, so their silhouettes are finer: the control row in the tables separates that effect. In stills, gravity and volumetric are nearly indistinguishable from each other. Ground-parallel is the only mode that changes the painting: horizontal streaks on walls and canopy.</figcaption></figure>
+<h2 id="depth">Perceived depth and immersion</h2>
+<p>These are predictions from the measurements. <strong>None was observed in a headset.</strong></p>
+<ul>
+<li><b>Pixels as a property of the world.</b> This needs three things at once: cells that do not move with rotation, cells that do not slide with translation, and cells that both eyes agree on. Only the volumetric mode meets all three, so it is the best candidate for pixels that feel painted onto the stone rather than laid over your eyes.</li>
+<li><b>Gravity-aligned</b> should feel calm while you look around, but "projected from my head" as soon as you walk or lean.</li>
+<li><b>De-rolled gravity</b> is the minimal change: it removes exactly the effect you noticed and nothing else.</li>
+<li><b>Ground-parallel</b> probably strengthens the floor's depth (the grid behaves like real tiles) while flattening walls into stripes.</li>
+<li><b>Interaction with art density.</b> Coarser art rows make every effect easier to see. The left controller buttons let you check that in place.</li>
+</ul>
+<h2 id="cost">Rendering performance</h2>
+<ul>
+<li><b>Alignment itself is nearly free.</b> The aligned modes cost about the same as per-pixel shading at the same rows (mean 323 ms vs 297 ms for the reference in SwiftShader). The cell lookup adds a handful of texture reads and no extra shading.</li>
+<li><b>Supersampling is the cost.</b> Shading 3× the rows costs about 9× the pixels: 59 ms for the head grid at 240 rows against about 323 ms.</li>
+<li><b>On a Quest 2 that is a real risk.</b> 810 rows per eye of full material grammar is unlikely to hold the frame rate; not measured.</li>
+<li><b>Ways down:</b> supersampling 2× costs about 4× instead of 9×. The lasting fix is to shade once per world cell, as C does for screen cells, which the volumetric lattice makes natural.</li>
+<li><b>Loading is unchanged:</b> one shading call site, no new programs (page ready in about 15 s in SwiftShader, as before).</li>
+</ul>
+<h2 id="tables">Full results <small>% of reprojected pixels that change; frame ms = SwiftShader, both eyes, 1440×720</small></h2>
+<h3>Castle</h3><div class="tbl"><table><tr><th>Mode</th><th>Rows</th><th>Left ↔ right eye %</th><th>Head roll 4° %</th><th>Head yaw 1.5° %</th><th>Strafe 3 cm %</th><th>Step forward 5 cm %</th><th>No sample %</th><th>Frame ms</th></tr><tr><td>Reference: no cells (per-pixel, 720 rows)</td><td>720</td><td>2.2</td><td>5.2</td><td>5.0</td><td>2.6</td><td>3.9</td><td>0.00</td><td>329</td></tr><tr><td>Head-aligned (current pipeline)</td><td>240</td><td>5.4</td><td>12.4</td><td>11.1</td><td>4.2</td><td>6.5</td><td>0.00</td><td>58</td></tr><tr><td>Control: head-aligned cells, 720 rows</td><td>720</td><td>5.2</td><td>11.8</td><td>10.6</td><td>4.2</td><td>6.5</td><td>1.57</td><td>365</td></tr><tr><td>Gravity-aligned (world directions)</td><td>720</td><td>3.6</td><td>8.3</td><td>8.1</td><td>7.4</td><td>8.4</td><td>2.48</td><td>342</td></tr><tr><td>Gravity-aligned (de-rolled, turns with yaw)</td><td>720</td><td>5.3</td><td>6.1</td><td>10.7</td><td>4.1</td><td>6.5</td><td>1.62</td><td>351</td></tr><tr><td>Ground-parallel</td><td>720</td><td>3.3</td><td>9.4</td><td>8.6</td><td>4.6</td><td>7.3</td><td>4.54</td><td>364</td></tr><tr><td>World-space volumetric</td><td>720</td><td>3.0</td><td>7.0</td><td>6.8</td><td>3.4</td><td>4.8</td><td>1.95</td><td>332</td></tr><tr><td>Gravity, silhouettes follow cells</td><td>720</td><td>3.8</td><td>9.0</td><td>8.7</td><td>7.8</td><td>8.7</td><td>0.51</td><td>333</td></tr><tr><td>Volumetric, silhouettes follow cells</td><td>720</td><td>3.3</td><td>7.6</td><td>7.4</td><td>3.8</td><td>5.3</td><td>0.55</td><td>329</td></tr></table></div>
+<h3>Spire</h3><div class="tbl"><table><tr><th>Mode</th><th>Rows</th><th>Left ↔ right eye %</th><th>Head roll 4° %</th><th>Head yaw 1.5° %</th><th>Strafe 3 cm %</th><th>Step forward 5 cm %</th><th>No sample %</th><th>Frame ms</th></tr><tr><td>Reference: no cells (per-pixel, 720 rows)</td><td>720</td><td>1.2</td><td>2.9</td><td>2.9</td><td>1.4</td><td>1.8</td><td>0.00</td><td>242</td></tr><tr><td>Head-aligned (current pipeline)</td><td>240</td><td>3.7</td><td>9.8</td><td>9.1</td><td>2.5</td><td>3.2</td><td>0.00</td><td>48</td></tr><tr><td>Control: head-aligned cells, 720 rows</td><td>720</td><td>3.6</td><td>9.1</td><td>8.5</td><td>2.5</td><td>3.0</td><td>1.46</td><td>296</td></tr><tr><td>Gravity-aligned (world directions)</td><td>720</td><td>2.1</td><td>5.8</td><td>5.8</td><td>2.8</td><td>3.2</td><td>2.38</td><td>274</td></tr><tr><td>Gravity-aligned (de-rolled, turns with yaw)</td><td>720</td><td>2.9</td><td>3.7</td><td>8.5</td><td>2.6</td><td>3.1</td><td>1.50</td><td>265</td></tr><tr><td>Ground-parallel</td><td>720</td><td>2.1</td><td>6.1</td><td>5.6</td><td>7.3</td><td>7.5</td><td>5.02</td><td>266</td></tr><tr><td>World-space volumetric</td><td>720</td><td>2.0</td><td>5.3</td><td>5.2</td><td>2.0</td><td>2.6</td><td>2.12</td><td>284</td></tr><tr><td>Gravity, silhouettes follow cells</td><td>720</td><td>2.4</td><td>6.4</td><td>6.3</td><td>3.1</td><td>3.6</td><td>0.44</td><td>271</td></tr><tr><td>Volumetric, silhouettes follow cells</td><td>720</td><td>2.4</td><td>5.8</td><td>5.6</td><td>2.4</td><td>3.0</td><td>0.50</td><td>257</td></tr></table></div>
+<h3>Tree</h3><div class="tbl"><table><tr><th>Mode</th><th>Rows</th><th>Left ↔ right eye %</th><th>Head roll 4° %</th><th>Head yaw 1.5° %</th><th>Strafe 3 cm %</th><th>Step forward 5 cm %</th><th>No sample %</th><th>Frame ms</th></tr><tr><td>Reference: no cells (per-pixel, 720 rows)</td><td>720</td><td>1.4</td><td>3.3</td><td>3.2</td><td>1.8</td><td>2.5</td><td>0.00</td><td>320</td></tr><tr><td>Head-aligned (current pipeline)</td><td>240</td><td>2.6</td><td>8.0</td><td>7.2</td><td>3.9</td><td>4.0</td><td>0.00</td><td>71</td></tr><tr><td>Control: head-aligned cells, 720 rows</td><td>720</td><td>2.7</td><td>8.0</td><td>7.2</td><td>4.0</td><td>4.1</td><td>1.68</td><td>342</td></tr><tr><td>Gravity-aligned (world directions)</td><td>720</td><td>2.2</td><td>5.5</td><td>5.3</td><td>4.6</td><td>4.9</td><td>2.30</td><td>345</td></tr><tr><td>Gravity-aligned (de-rolled, turns with yaw)</td><td>720</td><td>3.3</td><td>3.9</td><td>7.2</td><td>4.0</td><td>4.2</td><td>1.76</td><td>345</td></tr><tr><td>Ground-parallel</td><td>720</td><td>2.3</td><td>5.9</td><td>5.4</td><td>4.3</td><td>4.9</td><td>4.36</td><td>347</td></tr><tr><td>World-space volumetric</td><td>720</td><td>2.0</td><td>5.1</td><td>4.8</td><td>2.4</td><td>3.1</td><td>2.68</td><td>352</td></tr><tr><td>Gravity, silhouettes follow cells</td><td>720</td><td>2.6</td><td>6.1</td><td>5.9</td><td>5.8</td><td>5.5</td><td>0.46</td><td>342</td></tr><tr><td>Volumetric, silhouettes follow cells</td><td>720</td><td>2.5</td><td>5.6</td><td>5.5</td><td>2.8</td><td>3.7</td><td>0.49</td><td>336</td></tr></table></div>
+<p>Each table also has two rows where "silhouettes follow cells" is on: every pixel takes its cell's sample even across a silhouette. These have fewer pixels without a sample, but are slightly less stable in every motion, because silhouettes then step along the cells, and in head-anchored modes the cells move.</p>
+<h2 id="verdict">Verdict</h2>
+<ul>
+<li><b>Volumetric is the strongest candidate</b> for pixels that belong to the world. It is the only mode that improves on the head grid in every motion and in stereo. Its cost is irregular cell shapes on oblique and curved surfaces, and about 2 % of pixels without a sample.</li>
+<li><b>De-rolled gravity</b> is the surgical fix for exactly what you noticed: the grid no longer tilts with your head, and nothing else changes.</li>
+<li><b>World-direction gravity</b> keeps the cleanest on-screen pixels but swims under translation.</li>
+<li><b>Ground-parallel</b> is the clearest failure as a general mode (stripes on walls, the most swimming, the most unplaced samples), but it is interesting for floors alone.</li>
+</ul>
+<p>Nothing here needs a new architecture to try. If volumetric wins in the headset, the natural next step is the one the resolution study already pointed to: shade once per world cell, shared by both eyes. That would remove the residual cell flips and most of the supersampling cost.</p>
+<h2 id="try">What to try in the headset</h2>
+<ol>
+<li>Stand still and slowly tilt your head while switching between head (1 pulse), gravity (2) and volumetric (4) with the A button.</li>
+<li>Lean left and right, then step forward: watch gravity and ground swim while volumetric holds.</li>
+<li>Look at a wall up close and then at the ground far away, with ground-parallel (3) and volumetric, to see the grazing-angle behaviour.</li>
+<li>Lower the artistic resolution with X a few times to exaggerate every effect, then raise it again.</li>
+<li>If the frame rate drops, lower supersampling to 2× in the panel before entering VR.</li>
+</ol>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><b>No headset run.</b> The WebXR input code (buttons, haptics, badge) follows the standard gamepad mapping but has not run on a Quest. The desktop key and panel paths were tested.</li>
+<li><b>Not measured.</b> All timings are software rendering. Depth and immersion are not measured; they are predictions.</li>
+<li><b>Single views.</b> One view per scene, small single-step motions, animation frozen. Continuous motion was rendered only for the roll animation.</li>
+<li><b>Metric.</b> Colour change after reprojection captures swimming and grid motion, but not how visible a change is. A whole-cell flip and a one-pixel edge flicker count the same per pixel.</li>
+<li><b>Anchors.</b> The ground planes and the volumetric lattice re-anchor when you move 2 m (the existing level-of-detail anchor), the same effect described under lateral movement.</li>
+</ul>
+<footer>Pixtura prototype · Pixel alignment in VR · 3 scenes × 9 configurations × 5 viewpoint changes, rendered as stereo pairs through the live renderer. Software-rendered timings. Design notes: <code>ALIGNMENT.md</code>.</footer>
+</main>
+</body>
+</html>

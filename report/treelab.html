@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Artistic Study 001: The Tree</title>
+<meta name="claude:search" content="Artistic Study 001 for the Pixtura pixel-art renderer: a reference study of pixel-art trees, a hierarchical botanical growth generator, five foliage representations compared at 200, 270 and 360 rows, and an instanced leaf-canopy approach with authored pixel-art leaf sprites.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:100%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.warn{background:#2a1d1d;border:1px solid #5a3a35;border-radius:8px;padding:4px 16px;margin:14px 0}.ok{background:#1b2620;border:1px solid #31503d;border-radius:8px;padding:4px 16px;margin:14px 0}
+.pix{image-rendering:pixelated}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Artistic Study 001 · The Tree</h1>
+  <p class="lede">One oak, isolated on neutral ground, used to find out how a pixel-art tree can <em>exist</em> in three dimensions rather than a 3D tree being pixelated. The study covers five foliage representations on one shared botanical skeleton, each measured at 200, 270 and 360 internal rows.</p>
+  <div class="hero">
+    <img src="tl_hero.jpg" alt="The study oak rendered with the leaf-canopy approach: layered leaf clusters, sky visible through gaps, a twisting trunk and dappled shadow" width="1280" height="560">
+    <div class="kpis">
+      <div class="kpi"><b>25,772 triangles</b><span>for the whole leaf-canopy scene (D), including ground, bark and 5,675 instanced leaf clusters. The tuft approach (C) needs 38,122.</span></div>
+      <div class="kpi"><b>0.341 %</b><span>shimmer at 270 rows for D (C: 0.360 %). This is the share of pixels that flip back and forth under slow camera drift; lower is steadier.</span></div>
+      <div class="kpi"><b>Software only</b><span>All timings come from SwiftShader (a CPU rasteriser) in headless Chromium. <strong>Nothing in this study was measured on a Quest.</strong></span></div>
+    </div>
+  </div>
+  <nav class="scroll"><a href="#feedback">Feedback</a><a href="#refs">Reference study</a><a href="#growth">Growth</a><a href="#d">Leaf canopy (D)</a><a href="#cmp">Comparison</a><a href="#res">200/270/360</a><a href="#exp">Density × size</a><a href="#bench">Benchmarks</a><a href="#scale">Many trees</a><a href="#verdict">Verdict</a><a href="#limits">Limits</a><a href="phase3.html">Phase 3 report</a><a href="resolution.html">Resolution study</a><a href="alignment.html">Pixel alignment (VR)</a></nav>
+</div></header>
+<main class="wrap">
+
+<h2 id="feedback">What changed after the first iteration <small>“moss-covered rock rather than actual leaves”</small></h2>
+<p>The first iteration ended with approach C: hundreds of small tuft volumes and a careful canopy grammar (mass-first lighting, leaf-built silhouettes, Voronoi leaf scales). The feedback was right. However well it is shaded, a closed volume with leaves <em>painted on</em> reads as moss on rock. More surface texture could not fix that, so the representation was replaced.</p>
+<figure><img src="tl_rock_vs_leaf.jpg" alt="Left: approach C, rounded closed tufts with leaf texture. Right: approach D, layered leaf clusters with gaps" width="1284" height="280"><figcaption>Same tree, same light, about 7 m away. Left: C, closed tufts with painted leaf scales. Right: D, the tufts kept only as invisible volumes, filled with overlapping authored leaf clusters.</figcaption></figure>
+
+<h2 id="refs">Reference study <small>three supplied images, referred to as R1, R2 and R3</small></h2>
+<p>The three references are an HD-style forest of pixel sprites in a lit 3D environment (R1), a hand-pixelled clearing (R2) and a painted-pixel grove of twisted trees (R3). The full study is in <code>TREELAB.md</code>. These are the principles that drove the work:</p>
+<ul>
+<li><b>Masses first.</b> A crown reads as 3–6 lit volumes. Leaves never set the overall value.</li>
+<li><b>Detail where the light is.</b> A thin, detailed lit fringe sits over a quiet, hue-shifted core: violet in R2, teal in R3.</li>
+<li><b>Edges made of leaves.</b> The terminator and silhouette step leaf by leaf (2–4 px). They are neither smooth nor noisy.</li>
+<li><b>Overlap tells depth.</b> Value separation between layers does this work, not outlines. Outlines are selective, mostly on the shadow side.</li>
+<li><b>Negative space.</b> Sky and branches show through the crown.</li>
+<li><b>Bark follows growth.</b> Fissures run along the limb, with a ridge highlight, core shadow and reflected light.</li>
+<li><b>Size hierarchy.</b> Masses → clumps → leaf clusters → single glints.</li>
+</ul>
+
+<h2 id="growth">Hierarchical growth <small>src/botany.js · reusable grammar, not a hard-coded tree</small></h2>
+<p>Each level is derived from the one above:</p>
+<ul>
+<li><b>Roots</b> radiate, hug the ground, then dive into it.</li>
+<li><b>The trunk</b> carries lean, gnarl and a lobed root flare.</li>
+<li><b>Primary limbs</b> leave the upper trunk at golden-angle azimuths, and a leader fills the crown top.</li>
+<li><b>Secondary and tertiary branches</b> inherit gnarl, gain droop with distance and taper by a pipe-model ratio.</li>
+<li><b>Masses</b> form one per primary limb.</li>
+<li><b>Clumps</b> grow at twig tips. Coherent 3D noise carves whole holes out of the crown.</li>
+<li><b>Tufts</b> sit on the outward side of each clump, plus stray tufts that break the silhouette.</li>
+</ul>
+<p>Bark is a generalized cylinder with parallel-transport frames. The texel grid runs along growth, so fissures follow every limb. Every parameter is exposed in the <b>Tree Lab</b> tab: trunk, branching, foliage, palette, shadow coloration, highlight, detail, abstraction, sun azimuth and seed. The orbit camera moves only when you drag or scroll; nothing rotates on its own.</p>
+
+<h2 id="d">D · Leaf canopy <small>instanced, alpha-tested cards carrying authored pixel-art leaf clusters</small></h2>
+<figure><img class="pix" src="tl_sprites.png" alt="Eight authored leaf-cluster sprites: lobed leaves on short stems, in light, body and dark roles" width="864" height="108"><figcaption>The leaf atlas (<code>src/leaves.js</code>): eight 16×16 clusters built from explicit leaf arrangements (stem, angle, length, width, lobes) and stored as editable text. Pixels hold <em>roles</em> (lit edge, body, dark edge, midrib, stem), not colours. The palette and the canopy's light decide the colour.</figcaption></figure>
+<ul>
+<li><b>Invisible volumes.</b> C's tufts only say where leaves grow. They are filled mostly on the outer shell, so the inside stays open and light and background pass through.</li>
+<li><b>Irregular orientation.</b> Each cluster's stem points back into its volume, with random twist and mirroring.</li>
+<li><b>Coherent light.</b> Cards are shaded with a baked normal: 70 % the mass normal, 30 % position in the volume, never the card's own plane. The canopy lights as masses, and each leaf keeps its authored edges.</li>
+<li><b>Permeable shadow.</b> The sprite alpha test also runs in the shadow pass, so light falls <em>through</em> the crown onto inner leaves, limbs and ground.</li>
+<li><b>Transmission.</b> A sunlit leaf lit from behind raises the value of its body and lit edge while its outline stays dark.</li>
+<li><b>Artistic LOD.</b> The 16 px sprites are simplified by rule to 8, 4 and 2 px: majority coverage (so stems and gaps survive longest) and the dominant role. The renderer makes one art texel equal one sprite pixel at the level that keeps it at least one screen pixel. Close up you see leaves, further out leaf clusters, far away masses. No noise is involved at any distance.</li>
+<li><b>VR practicality.</b> All leaves are one shared quad drawn with <code>drawArraysInstanced</code>, 64 bytes per cluster. The vertex shader switches path by uniform, so the shadow, sky-map, G-buffer, forward and conventional passes reuse their existing programs. Cards seen edge-on drop out whole. Cards within about a metre of the eyes fade, so you can step into the crown.</li>
+</ul>
+<figure><img src="tl_lod.jpg" alt="The leaf canopy at three distances: individual leaves, leaf clusters, foliage masses" width="1568" height="227"><figcaption>Artistic LOD at 270 rows: about 3 m from the outer leaves, 9 m and 25 m. The sprite level changes with the size of a screen pixel, so the same authored clusters become pixel clusters and then masses.</figcaption></figure>
+
+<h2 id="cmp">Comparison <small>identical camera, light (15:00), seed and resolution (270 rows)</small></h2>
+<figure><img src="tl_cmp_front.jpg" alt="Six panels: Original, A, B, C and D from the front, and D from beneath the crown" width="1928" height="564"><figcaption>Top row: Original, A (existing grammar on the new skeleton), B (leaf cards). Bottom row: C (hybrid tufts), D (leaf canopy), and D seen from under the crown, where light and sky show through the leaves.</figcaption></figure>
+<figure><img src="tl_cmp_side.jpg" alt="Side views of the five approaches" width="2016" height="175"><figcaption>Side view, left to right: Original, A, B, C, D.</figcaption></figure>
+<figure><img src="tl_cmp_under.jpg" alt="Views from beneath the crown for the five approaches" width="2016" height="175"><figcaption>Close, low view, left to right: Original, A, B, C, D.</figcaption></figure>
+<div class="tbl"><table>
+<tr><th>Approach</th><th>Artistic read (against R1–R3)</th><th>Silhouette</th><th>3D coherence</th></tr>
+<tr><td>Original</td><td style="text-align:left;white-space:normal">One closed lollipop crown; uniform noise; no hierarchy.</td><td>Smooth ellipsoids</td><td>Stable but flat</td></tr>
+<tr><td>A</td><td style="text-align:left;white-space:normal">A real skeleton, but the crown is a stack of noisy balls.</td><td>Lobed, sculpted</td><td>Good</td></tr>
+<tr><td>B</td><td style="text-align:left;white-space:normal">Permeable, but impostor normals make lighting flat and patchy; cards show at some angles.</td><td>Ragged</td><td>Weakest: normals depend on the view</td></tr>
+<tr><td>C</td><td style="text-align:left;white-space:normal">Strong masses and coloured shadow, but reads as moss on rock.</td><td>Leaf-serrated lobes</td><td>Very good</td></tr>
+<tr><td>D</td><td style="text-align:left;white-space:normal">Leaves, layering, gaps and dappled light: closest to R2 and R3. Medium range can still look busy.</td><td>Broken by leaves and twigs</td><td>Good (mass-coherent light)</td></tr>
+</table></div>
+
+<h2 id="res">200 / 270 / 360 rows <small>C (top) and D (bottom), identical camera</small></h2>
+<figure><img src="tl_res.jpg" alt="C and D at 200, 270 and 360 internal rows" width="1568" height="458"><figcaption>At this distance the difference between resolutions is modest. With more rows, D's clusters get finer and its gaps sharper. At 200 rows the clusters are only a few pixels across and read as foliage with gaps rather than as individual leaves, which appear only closer in (see the LOD strip above). C changes little, because its detail is painted onto volumes.</figcaption></figure>
+
+<h2 id="exp">Leaf density × cluster size <small>D, 270 rows, same camera</small></h2>
+<figure><img src="tl_density.jpg" alt="Nine renders of D with cluster sizes 0.22, 0.34 and 0.5 m (rows) and densities 0.6, 1.0 and 1.6 (columns)" width="1568" height="689"><figcaption>Rows: cluster size 0.22, 0.34 and 0.5 m. Columns: density 0.6, 1.0 and 1.6 clusters per unit of volume surface. Small clusters turn speckly at mid range, which comes too close to noise. 0.5 m clusters read as leaves. High density closes the gaps and drifts back toward a solid mass. The default is <b>0.40 m at 0.85</b>. Both are Tree Lab sliders.</figcaption></figure>
+
+<h2 id="bench">Benchmarks <small>SOFTWARE: SwiftShader in headless Chromium, 960×540 output, 70-frame dolly + 40-frame drift</small></h2>
+<div class="warn"><p><b>These are not Quest numbers.</b> SwiftShader rasterises on the CPU. Relative costs, especially of alpha-tested overdraw, can differ a lot on a mobile tile-based GPU. No hardware measurement was made in this study; a Quest 2 run with the built-in benchmark tab is the next step.</p></div>
+<div class="tbl"><table>
+<tr><th>Approach</th><th>Rows</th><th>Median ms</th><th>p90 ms</th><th>Shimmer %</th><th>Changed px %</th><th>Stereo identical %</th><th>Stereo matched %</th></tr>
+<tr><td>Original</td><td>200</td><td>22.7</td><td>25.6</td><td>0.199</td><td>3.43</td><td>96.30</td><td>92.5</td></tr>
+<tr><td>Original</td><td>270</td><td>38.7</td><td>43.6</td><td>0.243</td><td>4.22</td><td>95.25</td><td>92.1</td></tr>
+<tr><td>Original</td><td>360</td><td>64.3</td><td>72.8</td><td>0.413</td><td>5.75</td><td>95.75</td><td>92.2</td></tr>
+<tr><td>A · old grammar, new skeleton</td><td>200</td><td>38.2</td><td>47.0</td><td>0.238</td><td>4.08</td><td>94.31</td><td>87.3</td></tr>
+<tr><td>A · old grammar, new skeleton</td><td>270</td><td>59.6</td><td>74.9</td><td>0.365</td><td>5.29</td><td>95.01</td><td>89.8</td></tr>
+<tr><td>A · old grammar, new skeleton</td><td>360</td><td>89.5</td><td>113.1</td><td>0.450</td><td>6.24</td><td>94.99</td><td>88.8</td></tr>
+<tr><td>B · leaf cards</td><td>200</td><td>43.5</td><td>60.9</td><td>0.208</td><td>4.06</td><td>93.47</td><td>88.4</td></tr>
+<tr><td>B · leaf cards</td><td>270</td><td>68.5</td><td>97.5</td><td>0.361</td><td>5.47</td><td>93.85</td><td>89.6</td></tr>
+<tr><td>B · leaf cards</td><td>360</td><td>110.4</td><td>164.5</td><td>0.515</td><td>6.81</td><td>93.73</td><td>85.9</td></tr>
+<tr><td>C · hybrid tufts</td><td>200</td><td>54.3</td><td>74.5</td><td>0.245</td><td>4.42</td><td>93.62</td><td>88.6</td></tr>
+<tr><td>C · hybrid tufts</td><td>270</td><td>84.0</td><td>118.0</td><td>0.360</td><td>5.57</td><td>94.35</td><td>90.6</td></tr>
+<tr><td>C · hybrid tufts</td><td>360</td><td>130.4</td><td>179.0</td><td>0.438</td><td>6.48</td><td>94.34</td><td>89.5</td></tr>
+<tr><td>D · leaf canopy (instanced sprites)</td><td>200</td><td>67.0</td><td>82.5</td><td>0.265</td><td>4.64</td><td>95.35</td><td>83.6</td></tr>
+<tr><td>D · leaf canopy (instanced sprites)</td><td>270</td><td>94.3</td><td>133.7</td><td>0.341</td><td>5.50</td><td>95.02</td><td>88.6</td></tr>
+<tr><td>D · leaf canopy (instanced sprites)</td><td>360</td><td>153.3</td><td>203.1</td><td>0.482</td><td>6.54</td><td>94.91</td><td>85.8</td></tr>
+</table></div>
+<p>Shimmer: pixels that change and change back between consecutive frames of a slow drift. Changed px: all pixels that change per frame, including real motion. Stereo identical: matched texels with the same colour in both eyes. Stereo matched: visible left-eye texels found in the right eye. D shows fewer texels to both eyes than C, because gaps open differently from each eye. That is expected for permeable foliage.</p>
+<div class="tbl"><table><tr><th>Approach</th><th>Scene triangles</th><th>Leaf instances</th><th>Build ms</th></tr><tr><td>Original</td><td>7,458</td><td>0</td><td>47</td></tr><tr><td>A · old grammar, new skeleton</td><td>29,142</td><td>0</td><td>136</td></tr><tr><td>B · leaf cards</td><td>15,526</td><td>0</td><td>126</td></tr><tr><td>C · hybrid tufts</td><td>38,122</td><td>0</td><td>158</td></tr><tr><td>D · leaf canopy (instanced sprites)</td><td>25,772</td><td>5,675</td><td>87</td></tr></table></div>
+<div class="ok"><p><b>A precision bug was found and fixed while measuring D.</b> Large per-card UV offsets, used to make texel IDs unique, turned float rounding into sprite-pixel jumps. Shimmer at 270 rows fell from 0.744 % to 0.341 % once the offsets were kept small.</p></div>
+
+<h2 id="scale">Many trees <small>seeded variants of the same grammar on a larger ground, 270 rows, high view · software</small></h2>
+<figure><img src="tl_scale.jpg" alt="25 trees: tuft approach C on the left, leaf canopy D on the right" width="1284" height="280"><figcaption>25 trees: C (left) and D (right).</figcaption></figure>
+<div class="tbl"><table><tr><th>Approach</th><th>Trees</th><th>Triangles</th><th>Build ms</th><th>Median ms</th><th>Shimmer %</th></tr><tr><td>C · hybrid tufts</td><td>1</td><td>38,122</td><td>169</td><td>35.2</td><td>0.028</td></tr><tr><td>C · hybrid tufts</td><td>9</td><td>237,634</td><td>736</td><td>85.4</td><td>0.058</td></tr><tr><td>C · hybrid tufts</td><td>25</td><td>696,420</td><td>1718</td><td>210.9</td><td>0.169</td></tr><tr><td>D · leaf canopy (instanced sprites)</td><td>1</td><td>25,772</td><td>117</td><td>44.0</td><td>0.030</td></tr><tr><td>D · leaf canopy (instanced sprites)</td><td>9</td><td>150,136</td><td>517</td><td>117.7</td><td>0.065</td></tr><tr><td>D · leaf canopy (instanced sprites)</td><td>25</td><td>428,298</td><td>1087</td><td>306.7</td><td>0.176</td></tr></table></div>
+<p>D uses about 39 % fewer triangles than C at 25 trees, and its instances are 8× smaller than unshared vertices. But it is <b>slower</b> here (307 vs 211 ms). Alpha-tested cards cost fill and overdraw, and the discard stops early depth rejection. The same is true on mobile GPUs. For hundreds of trees, D needs per-tree LOD:</p>
+<ul>
+<li>Leaf cards near the viewer.</li>
+<li>Further out, fewer, larger clusters drawn with the 4 px and 2 px sprites.</li>
+<li>Far away, the volumes themselves drawn as C's tufts or as mass impostors.</li>
+</ul>
+<p>The data is already there: one skeleton feeds every representation. The switching itself is not built yet.</p>
+
+<h2 id="verdict">Verdict</h2>
+<p><b>D is the foliage direction to keep, with C's bark grammar and the shared growth skeleton.</b></p>
+<ul>
+<li><b>Look.</b> D is the only approach whose crown looks made of leaves. It is delicate, layered and permeable, and its silhouette is broken by individual leaves and twigs.</li>
+<li><b>Light.</b> Coherent mass light, authored leaf edges and leaf-shaped dappled shadow get it closest to the reference vocabulary.</li>
+<li><b>Stability.</b> After the precision fix it is as stable as C.</li>
+<li><b>Authorability.</b> The look lives in a small atlas of leaf roles that an artist can edit, plus a palette. It does not live in shader noise.</li>
+</ul>
+<p>What C contributes:</p>
+<ul>
+<li>the mass-first lighting idea, which D reuses through its baked normals;</li>
+<li>growth-following bark;</li>
+<li>volumes that are still the best far-distance stand-in.</li>
+</ul>
+<p>A and B are dead ends for this goal. A's blobs stay sculpted. B's view-dependent impostor lighting breaks 3D coherence.</p>
+
+<h2 id="limits">Limits and next steps</h2>
+<ul>
+<li><b>Hardware.</b> There are no Quest measurements. Alpha-tested overdraw is the main risk on a tile-based GPU.</li>
+<li><b>Per-tree LOD.</b> Switching between D, fewer clusters and volumes is not implemented. This is the prerequisite for forests.</li>
+<li><b>Inner shadow.</b> The canopy interior can still go very dark from some angles.</li>
+<li><b>Transmission</b> is subtle: only rim leaves are both sunlit and seen from the shadow side.</li>
+<li><b>Busy medium range.</b> At some distances D looks busy, because sprite LOD is chosen per pixel. A per-card choice needs a precision-safe way to pass the card centre; the first attempt made shimmer worse and was reverted.</li>
+<li><b>Sprites.</b> These eight are a first authored set. More hand-tuned clusters, and an in-app editor like the brush library's, are the obvious next art step.</li>
+<li><b>Wind.</b> Leaves do not move. Any wind should stay subtle and per-leaf, never rotate the tree.</li>
+</ul>
+<footer>Pixtura prototype · Artistic Study 001 · screenshots and numbers from the development harness (identical cameras, time of day and seed across approaches). All timings are software-rendered.</footer>
+</main>
+</body>
+</html>

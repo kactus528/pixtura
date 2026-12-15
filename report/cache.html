@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Cached artistic shading (proof of concept)</title>
+<meta name="claude:search" content="Proof of concept for the Pixtura pixel-art renderer: the Tree Lab tree's artistic shading is computed once per art texel into a GPU hash table and reused from every view and both eyes, with gravity-aligned pixels. Measures cost, motion, stereo, memory and fidelity against the per-pixel renderer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:100%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:100%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+ul{max-width:72ch}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Cached artistic shading: a proof of concept</h1>
+<nav class="scroll"><a href="#what">What it does</a><a href="#fidelity">Fidelity</a><a href="#motion">Camera movement</a><a href="#cost">Cost</a><a href="#why">Where the time goes</a><a href="#memory">Memory</a><a href="#verdict">Verdict</a><a href="#try">Headset</a><a href="#limits">Limits</a><a href="alignment.html">Pixel alignment</a><a href="resolution.html">Resolution study</a><a href="baked.html">Baked textures</a><a href="direct.html">Direct textures</a></nav>
+<div class="hero">
+<figure><img src="cache_cmp.jpg" alt="Three panels of the Tree Lab tree: per-pixel gravity-aligned rendering, the cached rendering, and a dark difference map with a few red pixels on the trunk" loading="eager">
+<figcaption>Left: gravity-aligned pixels, shaded per pixel (the existing renderer). Centre: the same view drawn from the shading cache. Right: pixels that differ (red), 0.13 % of the image, all on the bark.</figcaption></figure>
+<div class="kpis">
+<div class="kpi"><b>0</b><span>material-grammar evaluations per frame once a view is cached (per-pixel mode: 1.46 M per stereo frame at 810 rows)</span></div>
+<div class="kpi"><b>0.13 %</b><span>pixels differ from per-pixel gravity mode; stereo and motion scores unchanged</span></div>
+<div class="kpi"><b>−3 %</b><span>frame time at the far view (SwiftShader). Close to the tree it is no faster: the G-pass dominates</span></div>
+</div></div>
+</div></header>
+<main class="wrap">
+
+<h2 id="what">What it does<small>One tree, fixed light, no wind. Shading is computed once per art texel, then looked up</small></h2>
+<p>The material grammar already decides a colour per <em>art texel</em> (a world-anchored texel of a surface at a level of detail), but the renderer re-evaluated it for every screen pixel, every frame, in each eye: about 40 times per texel per frame in the earlier profile. This experiment stores the result instead.</p>
+<ul>
+<li><b>Cache:</b> a GPU hash table (two 1024² textures: colour plus palette index, and a 128-bit key). The key is the substance slot, level of detail, texel coordinates and a coarse world cell, so it does not depend on the camera or the eye.</li>
+<li><b>Fill:</b> each frame, a small pass checks which visible texels are missing (every 2nd pixel in each direction, jittered over 4 frames). The missing ones are shaded with the existing grammar, unchanged and from its single call site, and scattered into the table as points. WebGL2 has no compute shaders or atomics, so this is how a GPU-only write works. Nothing is read back to the CPU.</li>
+<li><b>Render:</b> geometry, visibility and gravity-aligned pixel projection run every frame as before. The resolve then looks up the colour of each pixel's aligned sample instead of running the grammar. Outlines, haze and screen-space grass blades stay per frame, because they depend on the view.</li>
+<li><b>Never re-shaded:</b> the cache only clears when something that changes shading changes (time of day, materials, art rows, the scene or the tree). Moving and turning your head never clears it.</li>
+</ul>
+<p>The existing renderer is unchanged when the cache is off. The head-aligned stills match the published ones pixel for pixel, and the alignment-mode switching test passes with 0 console errors.</p>
+
+<h2 id="fidelity">Fidelity<small>Tree Lab, wind 0, 600×600 per eye, 270 art rows, gravity mode</small></h2>
+<div class="tw"><table>
+<tr><th>Variant</th><th>Stereo agreement</th><th>Roll 4°</th><th>Yaw 1.5°</th><th>Strafe 3 cm</th><th>Dolly 5 cm</th><th>No sample</th></tr>
+<tr><td>Head-aligned</td><td>97.2</td><td>92.3</td><td>92.4</td><td>96.0</td><td>96.1</td><td>0.00</td></tr>
+<tr><td>Gravity, per pixel</td><td>96.9</td><td>93.9</td><td>94.1</td><td>94.9</td><td>94.9</td><td>2.21</td></tr>
+<tr><td>Gravity, cached</td><td>96.9</td><td>94.0</td><td>94.2</td><td>95.0</td><td>94.9</td><td>2.21</td></tr>
+<tr><td>Volume, per pixel</td><td>97.2</td><td>94.4</td><td>94.6</td><td>97.4</td><td>96.4</td><td>2.05</td></tr>
+<tr><td>Volume, cached</td><td>97.2</td><td>94.4</td><td>94.6</td><td>97.4</td><td>96.4</td><td>2.05</td></tr>
+<tr><td>Ground plane, per pixel</td><td>97.0</td><td>93.4</td><td>93.9</td><td>95.6</td><td>94.8</td><td>3.77</td></tr>
+<tr><td>Ground plane, cached</td><td>97.0</td><td>93.4</td><td>93.9</td><td>95.6</td><td>94.8</td><td>3.77</td></tr>
+</table></div>
+<p>Scores are the % of reprojected pixels that keep their colour (higher is steadier). The cached path scores the same as per-pixel shading in all three alignment modes. That is expected: it shows the same texel colours, so the spatial-pixel effect is preserved. The 0.13 % difference is on the bark, where a texel's shading varies slightly with the view (rim and specular) and the cache keeps the first view's result.</p>
+
+<h2 id="motion">Camera movement<small>143 frames: a full orbit, an approach from 11.5 m to 4 m, then head yaw, pitch and roll; the whole path twice</small></h2>
+<div class="tw"><table>
+<tr><th>Texels shaded</th><th>Orbit (72 frames)</th><th>Approach (31)</th><th>Head rotation (40)</th><th>Worst frame</th></tr>
+<tr><td>First time through</td><td>137 k</td><td>106 k</td><td>21 k</td><td>15 k (first frame)</td></tr>
+<tr><td>Second time through</td><td>6.4 k</td><td>7.2 k</td><td>1.8 k</td><td>0.8 k</td></tr>
+</table></div>
+<ul>
+<li>Head rotation on its own shades almost nothing new: 21 k texels over 40 frames the first time, mostly texels the rotation brings into view.</li>
+<li>New texels appear when you see new surface, or when a surface changes level of detail as you approach it (the art-texel size depends on distance by design). After the first pass, the same path needs 5 % of the work, about 100 texels per frame.</li>
+<li>Working set for the whole walk: about 280 k texels (foliage 180 k, grass 120 k, bark 13 k). The first version used a 512² table, which filled to 90 % on this walk and could not hold everything. The default is now 1024² (about 30 % full here).</li>
+<li><b>Fallback colour:</b> a texel seen for the first time can show a flat palette band for a frame or two until the jittered check finds it. On the first walk that was 0.8 % of pixels on average (peak 4.9 %, at the start of the approach). Checking every pixel (stride 1) reduces it to 0.02 %, but costs more (see below).</li>
+</ul>
+
+<h2 id="cost">Cost<small>SwiftShader (CPU), 900×900 per eye, 810 internal rows, ms per stereo frame. Relative only, not Quest numbers</small></h2>
+<div class="tw"><table>
+<tr><th>Configuration</th><th>Frame</th><th>G-pass</th><th>Cache check + fill</th><th>Resolve</th></tr>
+<tr><td colspan="5" style="color:var(--acc)">Far view (whole tree, 11.5 m)</td></tr>
+<tr><td>Head-aligned, 270 rows</td><td>94</td><td>58</td><td>–</td><td>25</td></tr>
+<tr><td>Gravity, per pixel</td><td>463</td><td>212</td><td>–</td><td>235</td></tr>
+<tr><td>Gravity, cached (stride 2)</td><td class="g">449</td><td>220</td><td>35</td><td class="g">189</td></tr>
+<tr><td>Gravity, cached (stride 1)</td><td class="r">538</td><td>231</td><td>119</td><td>194</td></tr>
+<tr><td>Gravity, per pixel, no grass blades</td><td>364</td><td>234</td><td>–</td><td>147</td></tr>
+<tr><td>Gravity, cached, no grass blades</td><td>369</td><td>218</td><td>34</td><td class="g">96</td></tr>
+<tr><td colspan="5" style="color:var(--acc)">Near view (canopy fills the view, 5 m)</td></tr>
+<tr><td>Head-aligned, 270 rows</td><td>185</td><td>169</td><td>–</td><td>23</td></tr>
+<tr><td>Gravity, per pixel</td><td>1201</td><td>936</td><td>–</td><td>238</td></tr>
+<tr><td>Gravity, cached (stride 2)</td><td>1215</td><td>977</td><td>46</td><td>245</td></tr>
+<tr><td>Gravity, cached (stride 1)</td><td class="r">1271</td><td>930</td><td>121</td><td>222</td></tr>
+<tr><td>Gravity, cached, no grass blades</td><td>1161</td><td>965</td><td>50</td><td>171</td></tr>
+</table></div>
+<p>The cache removes the material grammar from the frame, but the frame barely gets faster: 3 % at the far view, and nothing close to the tree. Checking every pixel for missing texels (stride 1) makes it slower than per-pixel shading.</p>
+
+<h2 id="why">Where the time goes<small>The grammar was not the main cost in gravity mode. Three other things are</small></h2>
+<ol>
+<li><b>The G-pass, at 9× the pixels.</b> Gravity mode renders 810 rows instead of 270. A timing probe that keeps the geometry and leaf cut-outs but skips the per-fragment material gather brings the G-pass from 212 to 82 ms (far view) and from 936 to 277 ms (near view). So <b>about 60–70 % of the G-pass is <code>gather()</code></b>: texel-centre shadow lookups, sky exposure, emphasis, edges and leaf shapes, repeated for every fragment including the leaf cards' overdraw. That work is per texel, so it could be cached too, but this experiment does not cache it.</li>
+<li><b>Screen-space grass blades:</b> about 90 ms of the 189 ms cached resolve at the far view. They stay per frame because they are drawn upward in screen space and animate.</li>
+<li><b>Per-frame lookups:</b> alignment, the hash lookup (random access into a 20 MB table), outlines and haze cost about as much as the grammar did close to the tree, where the foliage grammar is cheap.</li>
+</ol>
+<p>The earlier profile, which counted pixels, overestimated what the resolve cache could save. It assumed the cost scaled with the 40× redundancy, but in the Tree Lab much of the resolve and most of the G-pass is not the cached grammar.</p>
+
+<h2 id="memory">Memory</h2>
+<ul>
+<li>Cache table: 1024² × 20 B = 20 MB (colour 4 MB plus keys 16 MB).</li>
+<li>Request buffer: 5 MB at stride 2, 23 MB at stride 1 (1800×810 per frame).</li>
+<li>For comparison, the existing gravity-mode targets at 810 rows are 35 MB. The keys could shrink a lot, for example to a 32-bit hash plus a check word.</li>
+</ul>
+
+<h2 id="verdict">Verdict</h2>
+<p><b>Separating the artistic calculation works, and it keeps the effect.</b> After warm-up the grammar runs zero times per frame, head rotation shades almost nothing new, both eyes share the cache, and the image and its stereo and motion stability match per-pixel gravity mode.</p>
+<p><b>On its own it does not substantially improve performance in the Tree Lab</b>, at least in this CPU emulation: −3 % far, ±0 near. The cost that the alternative alignment modes add is mostly the 9× G-pass, and within it the per-fragment material gather, plus per-frame screen-space marks. The measurements point to the next experiment rather than a general cache: move <code>gather()</code>'s per-texel work into the same cache and make the G-pass a thin visibility pass (depth, slot, texel id, normal). The probe suggests that could take the G-pass down to roughly a third. That is an estimate, not a measurement.</p>
+<p>A GPU behaves differently from this emulation: a mobile GPU may find the large grammar shader relatively more expensive, which would favour the cache more. Only a headset measurement can settle it.</p>
+
+<h2 id="try">In the headset</h2>
+<ul>
+<li>Open the Tree Lab, set wind to 0, and choose gravity mode (right A / B).</li>
+<li><b>Left grip</b>: frame-rate meter (bar = fps / 90, ticks at 36, 72 and 90; the cyan square means the cache is on).</li>
+<li><b>Left stick click</b>: cache on or off. Compare the meter for each at the same spot, standing still and turning your head.</li>
+<li>Debug view 15 (desktop) shows cache hits in green and misses in red.</li>
+<li>Nothing moves on its own. Locomotion stays under your control as before.</li>
+</ul>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>All timings come from SwiftShader on a CPU. Quest 2 numbers must come from the headset meter.</li>
+<li>Lighting is fixed and wind is ignored by the cached colours. The cache clears when time of day, materials or the tree change, but never updates partially.</li>
+<li>View-dependent terms (rim, specular) are frozen at the first view that shaded each texel.</li>
+<li>Grass blades, outlines and haze remain per frame.</li>
+<li>The cache is not evicted. The table would fill up in a large scene.</li>
+</ul>
+</main>
+</body></html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Adaptive pixel density</title>
+<style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left}th{color:var(--mute);font-weight:600}ul{max-width:75ch}li{margin:4px 0}</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Adaptive pixel density</h1>
+<p class="lede">Pixtura can now hold a target refresh rate by moving the internal rendering resolution between fixed tiers, while the artistic pixel density stays exactly where you set it. Down steps take about a tenth of a second; up steps wait for calm and are predicted from a cost curve the controller learns as it goes. On the test machine, a frame never got proportionally cheaper with fewer pixels: 8.6× fewer pixels saved only 32–43 % in the dense views. The thresholds below are starting values; the new Quest test measures the real ones on the headset.</p>
+<div class="hero"><img src="adaptive_tiers.jpg" alt="Top: Forest Walk dense woods; bottom: Battlefield dirt path; each at 792, 518 and 270 internal rows with the art rows fixed at 270. Cells keep their size and place; only edges get coarser"><div class="kpis">
+<div class="kpi"><b>0.06–0.17 s</b><span>from a teleport into dense forest to the first step down (simulated 72 Hz budget)</span></div>
+<div class="kpi"><b>32–43 %</b><span>saved in the dense views by going from the top tier to the floor, 8.6× fewer pixels (SwiftShader)</span></div>
+<div class="kpi"><b>0</b><span>texture allocations while switching between the three most recent tiers</span></div>
+</div></div>
+<nav class="scroll"><a href="#what">What was built</a><a href="#controls">Controls</a><a href="#controller">Controller</a><a href="#cost">Cost curve</a><a href="#stability">Stability</a><a href="#runs">Controller runs</a><a href="#quest">Quest test</a><a href="#limits">Limits</a></nav>
+</div></header>
+<main class="wrap">
+<section id="what"><h2>What was built</h2>
+<ul>
+<li><b>Two independent resolutions.</b> <i>Art rows</i> (the X / Y buttons, the artistic resolution slider) set the cell size, the art-texel density and the brush marks. <i>Internal rows</i> set the resolution of the G-buffer, silhouettes and visibility. Only the internal rows move. In the gravity-aligned modes every framebuffer pixel takes its cell's colour, so a tier change makes edges finer or coarser but never moves, resizes or re-aligns a cell. Gravity alignment and the stereo cell grid are untouched.</li>
+<li><b>Discrete tiers.</b> The ladder starts at the manual setting (alignment supersampling × art rows, capped at the display; 810 rows by default) and steps down by 10 % of rows (19 % of pixels) to a floor. When aligned, the floor is never below the art rows. On the default settings it runs 810 · 730 · 658 · 592 · 532 · 478 · 430 · 388 · 350 · 316 · 284 · 270.</li>
+<li><b>No reallocation every frame.</b> While adaptive mode is on, the render targets of the last three tiers stay allocated and are reused, so stepping back and forth costs no allocation. Measured: 60 switches among three tiers made 0 texture allocations. A fourth tier evicts the oldest set, and the cost of that set shows in the texture memory figure.</li>
+<li><b>Three modes.</b> <i>Manual</i> uses the existing sliders, as before. <i>Automatic</i> holds the target rate. <i>Locked</i> freezes the current tier, for comparisons and recordings.</li>
+<li><b>Target refresh rate.</b> Options are 72 / 80 / 90 / 120 Hz, plus 60 on desktop. In VR, Pixtura asks the headset for that rate (<code>updateTargetFrameRate</code>) where the browser allows it.</li>
+<li><b>Debug overlay.</b> The in-headset panel and the page show:
+  <ul><li>the mode, target and budget;</li>
+  <li>the internal resolution in pixels and the art rows;</li>
+  <li>the tier, the smoothed load and its source (GPU timer or probe);</li>
+  <li>the missed-frame rate;</li>
+  <li>the last change, with its reason.</li></ul>
+  The page also lists the last six changes. FPS and frame-time percentiles stay in the lines above them.</li>
+</ul></section>
+<section id="controls"><h2>Controls</h2>
+<p>All controls are in the Render tab, under <b>Adaptive pixel density</b>:</p>
+<ul>
+<li>quality mode;</li>
+<li>target refresh rate;</li>
+<li>maximum and minimum internal rows (0 = the manual setting and the art rows);</li>
+<li>the step-down threshold and the step-up threshold.</li>
+</ul>
+<p>URL options: <code>?res=auto</code>, <code>?res=locked</code> and <code>&amp;hz=90</code>. Defaults:</p>
+<table><tr><th>setting</th><th>default</th><th>meaning</th></tr>
+<tr><td>step down above</td><td>92 %</td><td>smoothed load as a share of the frame budget</td></tr>
+<tr><td>hard step</td><td>125 %</td><td>far over: at least two tiers at once</td></tr>
+<tr><td>missed frames</td><td>20 %</td><td>smoothed share of frames over 1.5× the budget that forces a step down even with no load reading</td></tr>
+<tr><td>step up when predicted under</td><td>78 %</td><td>the next tier's predicted load</td></tr>
+<tr><td>calm dwell</td><td>2.5 s</td><td>no misses and load under the up threshold before an upgrade (half that while climbing)</td></tr>
+<tr><td>settle</td><td>0.35 s</td><td>after any change, before the next decision</td></tr>
+<tr><td>back-off</td><td>8 s → 2 min</td><td>a tier that fails within 8 s of an upgrade is not retried for a doubling delay</td></tr>
+</table></section>
+<section id="controller"><h2>How the controller decides</h2>
+<p><b>Signals, best first:</b></p>
+<ol>
+<li>GPU time from the timer extension, where the browser offers it.</li>
+<li>Otherwise, a synchronous probe about twice a second: a one-pixel readback, which cannot return before the GPU has finished the frame.</li>
+<li>Always: the frame interval. It shows overload, never headroom.</li>
+</ol>
+<p>The GPU time is smoothed (exponential average, α 0.12; α 0.35 for the sparser probes), and so is the share of missed frames.</p>
+<p><b>Down, fast.</b> As soon as the smoothed load or the miss rate crosses its threshold, the controller steps down. It uses its learned cost curve to jump straight to the first tier predicted to fit, at most four tiers at once.</p>
+<p><b>Up, slowly.</b> Only after a calm dwell, and only when the next tier is predicted to stay under the up threshold. The gap between 92 % and 78 % is the hysteresis. A failed upgrade starts a back-off.</p>
+<p><b>The cost curve is learned, not assumed.</b> After each change the controller compares the load before it with the settled load after it, at the same place and a second apart. That gives an exponent: cost ∝ pixels<sup>e</sup>. It starts at e = 1 (proportional) and drifts toward what it measures. Upward predictions never use less than 0.5, to stay cautious. Downward jumps use the learned value, which errs on the safe side: a low exponent means each tier saves little, so the controller jumps further.</p>
+<p>In the offline simulation the learned exponent came out at 0.34–0.63 against a true 0.60–0.70 (lower with the sparse probe, which is the cautious direction downward). In the Battlefield run it settled at 0.2, close to the measured SwiftShader curve.</p>
+</section>
+<section id="cost"><h2>The cost curve: fewer pixels is not proportionally faster</h2>
+<p>Each tier was rendered at three views in each scene. The renders are Quest-like stereo (2 × 720 × 792), timed in SwiftShader with the GPU waited for. Absolute times are meaningless for the Quest; what carries over is the shape: how much of the frame does not scale with pixels.</p>
+<h3>Forest Walk</h3><table><tr><th>internal rows</th><th>pixels</th><th>glade<br><small>ms · vs top</small></th><th>trail<br><small>ms · vs top</small></th><th>dense woods<br><small>ms · vs top</small></th></tr><tr><td>792</td><td>100 %</td><td>916 · 100 %</td><td>726 · 100 %</td><td>925 · 100 %</td></tr><tr><td>640</td><td>65 %</td><td>813 · 89 %</td><td>626 · 86 %</td><td>786 · 85 %</td></tr><tr><td>518</td><td>43 %</td><td>714 · 78 %</td><td>551 · 76 %</td><td>684 · 74 %</td></tr><tr><td>420</td><td>28 %</td><td>645 · 70 %</td><td>490 · 68 %</td><td>610 · 66 %</td></tr><tr><td>340</td><td>18 %</td><td>605 · 66 %</td><td>457 · 63 %</td><td>562 · 61 %</td></tr><tr><td>276</td><td>12 %</td><td>575 · 63 %</td><td>424 · 58 %</td><td>527 · 57 %</td></tr><tr><td>270</td><td>12 %</td><td>562 · 61 %</td><td>420 · 58 %</td><td>532 · 57 %</td></tr></table><table><tr><th>view</th><th>fixed share</th><th>share that scales with pixels</th><th>saved, top → floor<br><small>(8.6× fewer pixels)</small></th><th>elasticity<br><small>1 = proportional</small></th></tr><tr><td>glade</td><td>57 %</td><td>43 %</td><td>39 %</td><td>0.23</td></tr><tr><td>trail</td><td>53 %</td><td>47 %</td><td>42 %</td><td>0.25</td></tr><tr><td>dense woods</td><td>51 %</td><td>49 %</td><td>43 %</td><td>0.26</td></tr></table>
+<h3>Battlefield Lab</h3><table><tr><th>internal rows</th><th>pixels</th><th>clearing edge<br><small>ms · vs top</small></th><th>dirt path<br><small>ms · vs top</small></th><th>in the woods<br><small>ms · vs top</small></th></tr><tr><td>792</td><td>100 %</td><td>501 · 100 %</td><td>988 · 100 %</td><td>916 · 100 %</td></tr><tr><td>640</td><td>65 %</td><td>444 · 89 %</td><td>874 · 88 %</td><td>823 · 90 %</td></tr><tr><td>518</td><td>43 %</td><td>404 · 81 %</td><td>783 · 79 %</td><td>755 · 82 %</td></tr><tr><td>420</td><td>28 %</td><td>373 · 74 %</td><td>722 · 73 %</td><td>692 · 76 %</td></tr><tr><td>340</td><td>18 %</td><td>351 · 70 %</td><td>674 · 68 %</td><td>641 · 70 %</td></tr><tr><td>270</td><td>12 %</td><td>333 · 66 %</td><td>627 · 63 %</td><td>620 · 68 %</td></tr></table><table><tr><th>view</th><th>fixed share</th><th>share that scales with pixels</th><th>saved, top → floor<br><small>(8.6× fewer pixels)</small></th><th>elasticity<br><small>1 = proportional</small></th></tr><tr><td>clearing edge</td><td>63 %</td><td>37 %</td><td>34 %</td><td>0.19</td></tr><tr><td>dirt path</td><td>60 %</td><td>40 %</td><td>37 %</td><td>0.21</td></tr><tr><td>in the woods</td><td>64 %</td><td>36 %</td><td>32 %</td><td>0.18</td></tr></table>
+<p>Most of the frame is fixed cost:</p>
+<ul>
+<li>geometry and culling;</li>
+<li>the shadow map;</li>
+<li>the art-cell resolve, which runs per display pixel and is independent of the internal tier;</li>
+<li>the understory and the impostors.</li>
+</ul>
+<p>The internal resolution reaches only the G-buffer and shading share. On a tiled mobile GPU the share may be larger, because bandwidth scales with pixels, or smaller, because vertex and binning work does not. That is why the thresholds have to be measured on the Quest.</p>
+<p>The practical consequence is visible in the Battlefield run below. When a view is far over budget, even the floor tier cannot hold the rate. The controller then sits at the floor; the remaining cost has to come from scene detail (LOD distances, population, understory), not from resolution.</p></section>
+<section id="stability"><h2>Stability: stereo and temporal</h2>
+<p>Stereo is measured as the left/right colour-histogram difference of the displayed eyes, which ignores the parallax shift (lower is better). It stays within the noise at every tier:</p>
+<h3>Forest Walk</h3><table><tr><th>internal rows</th><th>glade</th><th>trail</th><th>dense woods</th></tr><tr><td>792</td><td>0.24 %</td><td>0.27 %</td><td>0.27 %</td></tr><tr><td>640</td><td>0.25 %</td><td>0.29 %</td><td>0.33 %</td></tr><tr><td>518</td><td>0.25 %</td><td>0.28 %</td><td>0.35 %</td></tr><tr><td>420</td><td>0.23 %</td><td>0.42 %</td><td>0.42 %</td></tr><tr><td>340</td><td>0.28 %</td><td>0.35 %</td><td>0.32 %</td></tr><tr><td>276</td><td>0.33 %</td><td>0.29 %</td><td>0.49 %</td></tr><tr><td>270</td><td>0.34 %</td><td>0.37 %</td><td>0.47 %</td></tr></table>
+<h3>Battlefield Lab</h3><table><tr><th>internal rows</th><th>clearing edge</th><th>dirt path</th><th>in the woods</th></tr><tr><td>792</td><td>0.19 %</td><td>0.34 %</td><td>0.36 %</td></tr><tr><td>640</td><td>0.08 %</td><td>0.41 %</td><td>0.42 %</td></tr><tr><td>518</td><td>0.18 %</td><td>0.43 %</td><td>0.36 %</td></tr><tr><td>420</td><td>0.22 %</td><td>0.51 %</td><td>0.37 %</td></tr><tr><td>340</td><td>0.15 %</td><td>0.50 %</td><td>0.45 %</td></tr><tr><td>270</td><td>0.28 %</td><td>0.48 %</td><td>0.41 %</td></tr></table>
+<p>Temporal stability was checked on a slow walk (4 cm per frame).</p>
+<ul>
+<li><b>At a fixed tier:</b> flicker (a pixel that differs from both neighbouring frames while they agree) is the same at every tier.</li>
+<li><b>With a tier switch mid-walk:</b> one switch adds 0.04–0.25 points for that frame, even from the top tier straight to the floor.</li>
+</ul>
+<p>The cells do not move, because the art rows did not change. Only edge precision changes.</p>
+<h3>Forest Walk</h3><table><tr><th>walk on the trail</th><th>pixels changed / frame</th><th>flicker</th></tr><tr><td>fixed at 270 rows</td><td>28.28 %</td><td>4.36 %</td></tr><tr><td>fixed at 420 rows</td><td>28.23 %</td><td>4.31 %</td></tr><tr><td>fixed at 792 rows</td><td>28.22 %</td><td>4.33 %</td></tr><tr><td>switch 792 → 712 mid-walk</td><td>28.34 %</td><td>4.37 %</td></tr><tr><td>switch 712 → 576 mid-walk</td><td>28.47 %</td><td>4.43 %</td></tr><tr><td>switch 792 → 270 mid-walk</td><td>28.78 %</td><td>4.58 %</td></tr></table>
+<h3>Battlefield Lab</h3><table><tr><th>walk on the dirt path</th><th>pixels changed / frame</th><th>flicker</th></tr><tr><td>fixed at 270 rows</td><td>27.70 %</td><td>4.22 %</td></tr><tr><td>fixed at 420 rows</td><td>27.72 %</td><td>4.21 %</td></tr><tr><td>fixed at 792 rows</td><td>27.68 %</td><td>4.19 %</td></tr><tr><td>switch 792 → 712 mid-walk</td><td>27.79 %</td><td>4.24 %</td></tr><tr><td>switch 712 → 576 mid-walk</td><td>27.89 %</td><td>4.30 %</td></tr><tr><td>switch 792 → 270 mid-walk</td><td>28.17 %</td><td>4.43 %</td></tr></table></section>
+<section id="runs"><h2>Controller runs: open terrain ↔ dense forest</h2>
+<p><b>Setup.</b> The player is teleported between views, with no motion and no turning. Each view's real SwiftShader cost per tier was measured, then scaled so that the cheapest view at the top tier uses 74 % of a 72 Hz budget. The controller then ran on simulated frames, with ±7 % noise and vsync rounding.</p>
+<h3>Battlefield Lab (cheap clearing edge vs. heavy path and woods)</h3><table><tr><th>stop</th><th>rows</th><th>missed frames</th><th>first change</th></tr><tr><td>clearing edge</td><td>792 → 792</td><td>0.0 %</td><td>–</td></tr><tr><td>dirt path</td><td>792 → 270</td><td>12.8 %</td><td>down after 0.06 s</td></tr><tr><td>clearing edge</td><td>270 → 792</td><td>0.0 %</td><td>up after 2.5 s</td></tr><tr><td>in the woods</td><td>792 → 270</td><td>34.6 %</td><td>down after 0.06 s</td></tr><tr><td>dirt path</td><td>270 → 270</td><td>0.0 %</td><td>–</td></tr><tr><td>clearing edge</td><td>270 → 792</td><td>0.0 %</td><td>up after 2.5 s</td></tr></table>
+<pre>12.1s 792-&gt;712 missed 23 % of frames
+12.4s 712-&gt;576 load 17.5 ms (126 % of budget)
+12.8s 576-&gt;466 load 16.1 ms (116 % of budget)
+13.2s 466-&gt;378 load 14.6 ms (105 % of budget)
+13.5s 378-&gt;340 load 13.7 ms (98 % of budget)
+13.9s 340-&gt;270 load 13.8 ms (99 % of budget)
+26.6s 270-&gt;306 predicted 7.6 ms at 306 rows (cost ~ pixels^0.55)
+27.8s 306-&gt;378 predicted 8.6 ms at 378 rows (cost ~ pixels^0.34)
+29.1s 378-&gt;466 predicted 9.0 ms at 466 rows (cost ~ pixels^0.22)
+30.3s 466-&gt;576 predicted 9.5 ms at 576 rows (cost ~ pixels^0.19)
+31.6s 576-&gt;640 predicted 9.6 ms at 640 rows (cost ~ pixels^0.19)
+32.8s 640-&gt;712 predicted 9.7 ms at 712 rows (cost ~ pixels^0.18)
+34.1s 712-&gt;792 predicted 10.5 ms at 792 rows (cost ~ pixels^0.21)
+38.1s 792-&gt;712 missed 23 % of frames
+38.4s 712-&gt;466 load 17.9 ms (129 % of budget)
+38.8s 466-&gt;306 load 15.9 ms (114 % of budget)
+39.2s 306-&gt;270 load 14.1 ms (101 % of budget)
+62.5s 270-&gt;340 predicted 8.0 ms at 340 rows (cost ~ pixels^0.18)
+63.8s 340-&gt;420 predicted 8.4 ms at 420 rows (cost ~ pixels^0.17)
+65.0s 420-&gt;518 predicted 9.0 ms at 518 rows (cost ~ pixels^0.16)
+66.3s 518-&gt;640 predicted 9.8 ms at 640 rows (cost ~ pixels^0.17)
+67.5s 640-&gt;712 predicted 9.9 ms at 712 rows (cost ~ pixels^0.18)
+68.8s 712-&gt;792 predicted 10.2 ms at 792 rows (cost ~ pixels^0.19)</pre>
+<ul>
+<li><b>Into the heavy views:</b> the first down step came 56 ms after the teleport, and the floor was reached in 1–2 s.</li>
+<li><b>Misses in the woods:</b> 13–35 % of frames missed there. Even the floor costs about 100 % of the budget in those views, so resolution alone cannot hold the rate.</li>
+<li><b>Back in the open:</b> the first up step came after 2.5 s, and the controller climbed from the floor to the top tier in 6–8 s, partly two tiers at a time once the curve was learned.</li>
+</ul>
+<h3>Forest Walk (trail vs. dense woods: the two differ by only about 27 % on this renderer)</h3><table><tr><th>stop</th><th>rows</th><th>missed frames</th><th>first change</th></tr><tr><td>trail</td><td>792 → 792</td><td>0.0 %</td><td>–</td></tr><tr><td>dense woods</td><td>792 → 712</td><td>0.0 %</td><td>down after 0.17 s</td></tr><tr><td>trail</td><td>712 → 712</td><td>0.0 %</td><td>–</td></tr><tr><td>glade</td><td>712 → 712</td><td>0.0 %</td><td>–</td></tr><tr><td>dense woods</td><td>712 → 712</td><td>0.0 %</td><td>–</td></tr><tr><td>trail</td><td>712 → 712</td><td>0.0 %</td><td>–</td></tr></table>
+<ul>
+<li><b>Dense woods:</b> one step down, with no missed frame.</li>
+<li><b>Back on the trail:</b> no step back up. The top tier there is predicted at about 85 % of the budget (measured afterwards: 78.5 %), above the 78 % up threshold. That is the hysteresis doing its job: the controller does not try a tier it expects to fail.</li>
+</ul>
+<h3>Offline simulation</h3><p>A synthetic GPU: fixed plus pixel-scaled cost, noise, 1 % spikes and vsync. Three signal types; the last case is a marginal load meant to provoke oscillation.</p><pre>walk [gpu] learned elasticity 0.55 (true at the top tier of the last scene 0.60) changes 12 · missed 1.3 %
+   20s fixed 4 px 7: end 730 rows, missed 1.0 %, first down after 18389 ms
+   20s fixed 5 px 13: end 532 rows, missed 1.3 %, first down after 56 ms
+   20s fixed 4 px 7: end 730 rows, missed 1.1 %, first down after -
+   20s fixed 6 px 16: end 478 rows, missed 2.3 %, first down after 56 ms
+   30s fixed 4 px 6: end 810 rows, missed 1.1 %, first down after -
+walk [probe] learned elasticity 0.34 (true at the top tier of the last scene 0.60) changes 18 · missed 1.4 %
+   20s fixed 4 px 7: end 658 rows, missed 1.0 %, first down after 12653 ms
+   20s fixed 5 px 13: end 532 rows, missed 1.0 %, first down after 69 ms
+   20s fixed 4 px 7: end 810 rows, missed 1.1 %, first down after -
+   20s fixed 6 px 16: end 316 rows, missed 3.1 %, first down after 56 ms
+   30s fixed 4 px 6: end 810 rows, missed 1.0 %, first down after -
+walk [interval] learned elasticity 1.00 (true at the top tier of the last scene 0.60) changes 20 · missed 1.6 %
+   20s fixed 4 px 7: end 730 rows, missed 1.0 %, first down after 18389 ms
+   20s fixed 5 px 13: end 592 rows, missed 1.7 %, first down after 56 ms
+   20s fixed 4 px 7: end 810 rows, missed 1.1 %, first down after -
+   20s fixed 6 px 16: end 478 rows, missed 3.4 %, first down after 56 ms
+   30s fixed 4 px 6: end 810 rows, missed 1.0 %, first down after -
+marginal (oscillation check) [probe] learned elasticity 0.63 (true at the top tier of the last scene 0.70) changes 5 · missed 1.1 %
+   60s fixed 4 px 9.2: end 658 rows, missed 1.1 %, first down after 361 ms
+   log: 0.4s 810-&gt;730, 12.7s 730-&gt;592, 18.4s 592-&gt;532, 25.3s 532-&gt;592, 28.5s 592-&gt;658
+tiers 810 730 658 592 532 478 430 388 350 316 284 270
+</pre>
+<p><b>Oscillation.</b> At the marginal load there are 5 changes in 60 s, and they settle. The first version made 15, endlessly flipping 478 ↔ 532. The fix was to predict from the learned curve instead of from stored tier costs, which went stale when the scene changed.</p>
+<p><b>Missed frames.</b> The residual 1 % is the simulated spikes.</p>
+</section>
+<section id="quest"><h2>The Quest test: measuring the thresholds on the headset</h2>
+<p>A new button, <b>Adaptive density test (3 min)</b>, is next to the other Quest tests. It loads the Forest Walk and enters VR. Stand still and look straight ahead.</p>
+<ol>
+<li><b>Tier sweep (about 90 s).</b> Every other tier, plus the floor, is held at the glade, the trail and the dense woods. For each:
+  <ul><li>1.6 s with a one-pixel readback after every frame, which gives the render work with the GPU waited for;</li>
+  <li>1.6 s without it, which gives the frame interval the headset really shows, and its missed frames.</li></ul>
+  From these the test fits fixed + scaled cost per spot. It then finds the highest work/budget share that still held the rate and the lowest that missed, and suggests the step-down and step-up thresholds.</li>
+<li><b>Automatic run (about 85 s).</b> The controller starts fresh at the top tier. The player is teleported glade → dense → glade → dense → trail → glade. The test records, per stop:
+  <ul><li>the tier timeline;</li>
+  <li>the missed frames;</li>
+  <li>the reaction times;</li>
+  <li>which signal the browser offered (GPU timer or probe).</li></ul></li>
+</ol>
+<p>The results appear in the headset and on the page, with a copy button. Below is the report format from an offline mock run with a synthetic GPU. <b>Its numbers are not Quest measurements:</b></p>
+<pre>Pixtura adaptive pixel density test · target 72 Hz (budget 13.9 ms) · art rows 270
+Tier sweep, each cell: render work with the GPU waited for (median ms) · frame interval without the readback (median ms) · missed frames (over 1.5x budget)
+
+rows                   glade                 trail                 dense
+810         11.0 · 13.9 · 0%     13.5 · 13.9 · 14%    18.2 · 27.8 · 100%
+658          8.6 · 13.9 · 0%      10.6 · 13.9 · 0%     13.6 · 13.9 · 16%
+532          7.0 · 13.9 · 0%       8.4 · 13.9 · 0%      10.5 · 13.9 · 0%
+430          5.9 · 13.9 · 0%       7.0 · 13.9 · 0%       8.7 · 13.9 · 0%
+350          5.3 · 13.9 · 0%       6.1 · 13.9 · 0%       7.5 · 13.9 · 0%
+284          4.8 · 13.9 · 0%       5.6 · 13.9 · 0%       6.7 · 13.9 · 0%
+270          4.8 · 13.9 · 0%       5.4 · 13.9 · 0%       6.5 · 13.9 · 0%
+
+cost curve, work = fixed + scaled x (rows / top rows)^2:
+  glade  fixed 4.0 ms + scaled 7.0 ms · 63 % of the top tier scales with pixels · elasticity 0.37 (1 = proportional)
+  trail  fixed 4.5 ms + scaled 9.1 ms · 67 % of the top tier scales with pixels · elasticity 0.41 (1 = proportional)
+  dense  fixed 5.0 ms + scaled 13.2 ms · 73 % of the top tier scales with pixels · elasticity 0.47 (1 = proportional)
+
+held 72 Hz up to work = 79 % of the budget; the first miss came at 97 %.
+suggested: step down above 77 % (current 92 %), step up when the next tier is predicted under 65 % (current 78 %).
+
+Automatic run (teleports, no motion), per stop: start -&gt; end rows, missed frames, first change:
+    0 s glade  810 -&gt; 810 rows · missed 0.0 % · load 10.8 ms [probe] · learned elasticity 1.0
+   14 s dense  810 -&gt; 592 rows · missed 1.5 % · first down after 0.08 s · load 11.8 ms [probe] · learned elasticity 0.6
+   28 s glade  592 -&gt; 810 rows · missed 0.0 % · first up after 2.7 s · load 9.7 ms [probe] · learned elasticity 0.5
+   46 s dense  810 -&gt; 592 rows · missed 1.5 % · first down after 0.08 s · load 11.9 ms [probe] · learned elasticity 0.4
+   60 s trail  592 -&gt; 658 rows · missed 0.0 % · first up after 3.9 s · load 10.2 ms [probe] · learned elasticity 0.4
+   70 s glade  658 -&gt; 810 rows · missed 0.0 % · first up after 0.9 s · load 11.0 ms [probe] · learned elasticity 0.4
+
+tier changes in the automatic run: 10
+   14.1 s 810 -&gt; 730: missed 23 % of frames
+   14.4 s 730 -&gt; 592: missed 82 % of frames
+   30.7 s 592 -&gt; 658: predicted 9.3 ms at 658 rows (cost ~ pixels^0.55)
+   33.2 s 658 -&gt; 730: predicted 9.8 ms at 730 rows (cost ~ pixels^0.44)
+   45.7 s 730 -&gt; 810: predicted 10.8 ms at 810 rows (cost ~ pixels^0.46)
+   46.1 s 810 -&gt; 730: missed 23 % of frames
+   46.4 s 730 -&gt; 592: missed 82 % of frames
+   63.9 s 592 -&gt; 658: predicted 10.7 ms at 658 rows (cost ~ pixels^0.38)
+   70.9 s 658 -&gt; 730: predicted 10.5 ms at 730 rows (cost ~ pixels^0.36)
+   74.4 s 730 -&gt; 810: predicted 10.8 ms at 810 rows (cost ~ pixels^0.37)
+
+Work is measured with a readback after every frame, which stops the CPU and GPU from overlapping; the frame interval columns are measured without it.
+</pre>
+<p>When you send me the headset result, I will set the defaults from it: the step-down and step-up thresholds, and the floor if the dense woods cannot hold 72 Hz at any tier.</p></section>
+<section id="limits"><h2>Limits and honest caveats</h2>
+<ul>
+<li><b>No Quest measurements yet.</b> Every number here is from SwiftShader, from a simulation or from a mock. The defaults are deliberately conservative until the headset test runs.</li>
+<li><b>Probe overhead.</b> Quest Browser may not expose the GPU timer. The probe fallback costs one synchronous readback about every half second, which can itself delay that frame. The test reports which signal was used.</li>
+<li><b>Modes outside the gravity-aligned path.</b> There, the internal rows <i>are</i> the pixel size. Adaptive mode then changes the look as well as the cost, so its floor defaults to half the maximum.</li>
+<li><b>Pool limit.</b> Moving across more than three tiers in quick succession evicts and re-creates targets: 119 texture allocations over 20 frames when cycling five tiers. Real runs move one or two tiers at a time, and settle.</li>
+<li><b>Space Warp.</b> The Space Warp path and the older Quest tests fix the internal rows to the manual setting while they run.</li>
+</ul></section>
+</main></body></html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixtura · Bottleneck study: resolution-independent costs</title><style>
+:root{color-scheme:dark;--bg:#14121a;--panel:#1d1a25;--ink:#ece6da;--mute:#a69fb3;--acc:#f2b33d;--acc2:#6fb3c9;--line:#2e2a38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#22182c,#14121a);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);padding-top:34px}
+h2{font-size:clamp(24px,3vw,32px);margin:56px 0 10px}
+h2 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute);margin-top:6px}
+p{max-width:70ch}
+a{color:var(--acc2)}
+.lede{font-size:18px;color:#d8d1c4}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;padding:22px 0 36px}
+.hero img{width:87.0%;border-radius:8px;image-rendering:auto;display:block}
+.kpis{display:grid;gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi b{display:block;font:700 34px "Pixelify Sans",sans-serif;color:var(--acc)}
+.kpi span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:14px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--acc)}
+figure{margin:14px 0 0}
+figure img{width:87.0%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;font-size:14px}
+.track{background:#24202c;border-radius:4px;height:22px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.track.sh i{background:var(--acc)}
+.track em{position:absolute;right:8px;top:2px;font-style:normal;font-size:13px}
+.legend{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;color:var(--mute);font-size:13px;margin-top:18px}
+ul{max-width:75ch;padding-left:20px}li{margin:4px 0}
+footer{margin:60px 0 40px;color:var(--mute);font-size:14px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr)}.bar,.legend{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span:first-child,.legend>span:first-child{grid-column:1/-1}}
+table{border-collapse:collapse;width:87.0%;font-size:14px;margin-top:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.tbl{overflow-x:auto}
+.warn{background:#2a1f14;border:1px solid #5a3e1c;border-radius:8px;padding:14px 18px;max-width:80ch}
+.warn b{color:var(--acc)}
+h1,h2,.kpi b{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+img{height:auto}
+.cap{color:var(--mute);font-size:14px;margin-top:6px}
+.pix{image-rendering:pixelated}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:16px 0}
+.ctitle{font-weight:600}.ctitle small{color:var(--mute);font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.panels5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.panels5 svg{width:87.0%;height:auto;display:block}
+svg .gl{stroke:#2e2a38;stroke-width:1}svg .yl{fill:#a69fb3;font-size:10px;text-anchor:end}svg .ct{fill:#ece6da;font-size:12px;font-weight:600}svg .bl{fill:#ece6da;font-size:9.5px;text-anchor:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.keys b{display:block;margin-bottom:4px}
+@media (max-width:900px){.panels5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap;vertical-align:top}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{color:var(--mute);font-size:12px}
+th{color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}
+td.g{color:#7fd98f}td.r{color:#ff8a7a}
+.hero img,figure img{width:100%}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}.keys div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.keys b{display:block;margin-bottom:4px;color:var(--acc)}
+code{background:#26222f;padding:1px 5px;border-radius:4px;font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin-top:12px}th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left}th{color:var(--mute);font-weight:600}ul{max-width:75ch}li{margin:4px 0}</style>
+</head><body>
+<header><div class="wrap"><h1>Bottleneck study: the cost that resolution does not touch</h1>
+<p class="lede">72 Hz stays the target and adaptive resolution stays on hand. The headset sweep showed that about half the frame does not shrink with fewer pixels, so this study goes after that half. The current forest is frozen as the visual reference; every change has to reproduce it, not simplify it. A new headset test switches each part of the frame off in turn, then tries the fixes that keep the image, alone and together.</p>
+<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));display:grid;gap:14px;padding:18px 0 30px">
+<div class="kpi"><b>36 fps</b><span>first milestone: 27.8 ms of render work per frame</span></div>
+<div class="kpi"><b>48 fps</b><span>second milestone: 20.8 ms</span></div>
+<div class="kpi"><b>72 fps</b><span>target: 13.9 ms, the Quest 2 refresh</span></div></div>
+<nav class="scroll"><a href="#ref">Reference</a><a href="#now">Where we are</a><a href="#test">Headset test</a><a href="#counts">Counts</a><a href="#plan">Six lines of investigation</a><a href="#result">Headset result</a><a href="#fixes">Fix check</a></nav></div></header>
+<main class="wrap">
+<section id="ref"><h2>The visual reference</h2>
+<p>The forest as it is today, after the conifer and adaptive-density work, is frozen at <code>baseline/forest-v2/</code> (open <code>baseline/forest-v2/index.html</code>). It is the image every optimisation is compared against, at the reference settings: 270 art rows, alignment ×3 (810 internal rows), population 500. The earlier approved build stays at <code>baseline/forest-v1/</code>.</p>
+<p>The milestones (36 / 48 / 72 fps) are targets for the render work per frame. They are not refresh-rate settings: the headset stays at 72 Hz throughout.</p></section>
+<section id="now"><h2>Where we are on the headset</h2>
+<p>From your adaptive-density sweep (Forest Walk, render work with the GPU waited for):</p>
+<table><tr><th>internal rows</th><th>glade</th><th>trail</th><th>dense</th></tr>
+<tr><td>810 (reference)</td><td>128 ms</td><td>111 ms</td><td>139 ms</td></tr>
+<tr><td>270</td><td>80 ms</td><td>54 ms</td><td>≈ 65 ms</td></tr></table>
+<p>At the reference resolution that is about 7–9 fps of work, so the first milestone needs roughly a 4–5× reduction. Even at 270 rows the frame is 2–3× over 36 fps. Resolution alone cannot get there; the fixed half has to shrink.</p>
+<p>Your free-roaming recording at 180 art rows ran at 17–33 fps.</p></section>
+<section id="test"><h2>The headset test: Bottleneck study (4 min)</h2>
+<p>A new button beside the other Quest tests. It loads the Forest Walk, enters VR, and visits three spots: the glade, the trail and the dense woods. You are moved by a jump, with no motion and no turning. Stand still and look straight ahead.</p>
+<p>At each spot it measures 19 settings, about 4 s each, at the reference settings (270 art rows), whatever your current art rows are:</p>
+<ul>
+<li><b>Removals, one at a time:</b> understory, leaves, trunks and branches, ground, sky. These change the image; they only locate the cost.</li>
+<li><b>Floors:</b> leaves alone; an empty frame (the fixed cost of the frame loop, presentation and the overlay).</li>
+<li><b>Fixes that keep the image:</b> multiview (both eyes in one pass); leaf cut-out before the gravity-cell projection; impostors for far trees.</li>
+<li><b>Level of detail:</b> detail chosen 1.5× and 2× sooner. This is the ceiling for what a cheaper representation of mid-distance trees can save.</li>
+<li><b>Interior culling:</b> buried leaf cards kept, to see what the current hidden-card removal is worth.</li>
+<li><b>Combinations:</b> multiview + cut-out + impostors, then the same with detail 1.5× sooner.</li>
+<li><b>Resolution:</b> the reference at 270 internal rows.</li>
+<li><b>Checks:</b> a per-pass profile, and the reference repeated at the end (heat drift).</li>
+</ul>
+<p>Each cell of the result shows the render work, the frame interval and the milestone reached. The test then ranks every setting by how many milliseconds it saves. There is a copy button for the page.</p></section>
+<section id="counts"><h2>Counts and relative cost (SwiftShader, Quest-sized stereo)</h2>
+<p>Each setting was rendered at Quest eye size (1440 × 1584 per eye, 1472 × 810 internal) to check that it works. Triangles and draw calls are exact and carry over to the headset. Times are SwiftShader, relative to the reference; repeat noise is up to about 10 %. Shown as time vs ref · triangles (both eyes) · draw calls.</p>
+<div class="tw"><table><tr><th>setting</th><th>keeps the image?</th><th>trail<br><small>time vs ref · triangles · draws</small></th><th>dense<br><small>time vs ref · triangles · draws</small></th><th>glade<br><small>time vs ref · triangles · draws</small></th></tr><tr><td>current forest (reference)</td><td>yes</td><td>100 % · 937 k · 108</td><td>100 % · 1052 k · 100</td><td>100 % · 1127 k · 100</td></tr><tr><td>reference at 270 internal rows</td><td>yes</td><td>58 % · 839 k · 104</td><td>58 % · 1052 k · 100</td><td>63 % · 1127 k · 100</td></tr><tr><td>− understory</td><td>no</td><td>96 % · 835 k · 98</td><td>98 % · 1047 k · 94</td><td>100 % · 1116 k · 94</td></tr><tr><td>− leaves</td><td>no</td><td>28 % · 345 k · 58</td><td>29 % · 417 k · 56</td><td>31 % · 467 k · 56</td></tr><tr><td>− trunks and branches</td><td>no</td><td>85 % · 534 k · 58</td><td>96 % · 678 k · 56</td><td>93 % · 707 k · 56</td></tr><tr><td>− ground</td><td>no</td><td>93 % · 802 k · 102</td><td>99 % · 1016 k · 98</td><td>101 % · 1090 k · 98</td></tr><tr><td>− sky</td><td>no</td><td>100 % · 839 k · 102</td><td>103 % · 1052 k · 98</td><td>105 % · 1127 k · 98</td></tr><tr><td>leaves alone</td><td>no</td><td>81 % · 493 k · 48</td><td>88 % · 636 k · 46</td><td>81 % · 660 k · 46</td></tr><tr><td>empty frame (fixed cost)</td><td>no</td><td>4 % · 0 k · 2</td><td>3 % · 0 k · 2</td><td>3 % · 0 k · 2</td></tr><tr><td>multiview (both eyes in one pass)</td><td>yes</td><td>94 % · 419 k · 53</td><td>102 % · 526 k · 51</td><td>99 % · 563 k · 51</td></tr><tr><td>cut-out before projection</td><td>yes</td><td>97 % · 839 k · 104</td><td>104 % · 1052 k · 100</td><td>102 % · 1127 k · 100</td></tr><tr><td>impostors for far trees</td><td>yes</td><td>95 % · 839 k · 104</td><td>101 % · 1052 k · 100</td><td>101 % · 1127 k · 100</td></tr><tr><td>detail 1.5× sooner (LOD)</td><td>changes detail</td><td>77 % · 591 k · 96</td><td>87 % · 742 k · 100</td><td>80 % · 634 k · 88</td></tr><tr><td>detail 2× sooner (LOD)</td><td>changes detail</td><td>65 % · 414 k · 96</td><td>75 % · 587 k · 84</td><td>68 % · 491 k · 76</td></tr><tr><td>keep buried leaf cards</td><td>yes</td><td>95 % · 633 k · 104</td><td>106 % · 765 k · 100</td><td>103 % · 896 k · 100</td></tr><tr><td>multiview + cut-out + impostors</td><td>no</td><td>94 % · 419 k · 53</td><td>102 % · 526 k · 51</td><td>102 % · 563 k · 51</td></tr><tr><td>combo + detail 1.5×</td><td>changes detail</td><td>78 % · 295 k · 49</td><td>87 % · 371 k · 51</td><td>76 % · 317 k · 45</td></tr></table></div>
+<p>What this already says:</p>
+<ul>
+<li><b>Leaves are about 70 % of the work</b> (the frame without leaves takes 28–31 % of the time). Trunks and branches are the next item, 4–15 %. Understory, ground and sky are each under 7 %. The fixed cost of an empty frame is 3–4 %.</li>
+<li><b>Multiview halves the triangles</b> (839 k → 419 k on the trail; draw calls 104 → 53), with the image unchanged. SwiftShader is fragment-bound, so it shows no time gain. On the Quest, vertex work matters more, so this needs the headset to judge.</li>
+<li><b>Impostors don't engage at these spots.</b> No tree there is far enough for the impostor level, so the far trees are not the cost.</li>
+<li><b>Choosing coarser detail sooner</b> saves 13–23 % at 1.5× and 25–35 % at 2×. That is the room a cheaper mid-distance representation could claim, if it can look like the near one.</li>
+</ul></section>
+<section id="plan"><h2>Six lines of investigation, and what decides each</h2>
+<table><tr><th>line</th><th>what exists</th><th>what the evidence says so far</th><th>what the headset test decides</th></tr>
+<tr><td><b>Depth-aware foliage impostors, precompiled tree artwork</b></td><td>Tree artwork is already precompiled: the direct mode reads baked art from an atlas. Flat impostors exist for far trees only. Clusters cover mid-distance trees.</td><td>The cost is in the near and middle trees. Two thirds of the leaf cost is the 17–22 nearest trees. Far impostors cannot help.</td><td>The two LOD rows give the ceiling. If they save a lot, the next step is a depth-carrying crown impostor for the middle distance: a few billboards per crown with a baked depth map, so parallax and the gravity cells still work.</td></tr>
+<tr><td><b>Redundant geometry, hidden foliage</b></td><td>Frustum culling, buried-card removal, near-to-far sorting, tight card outlines on near trees.</td><td>12–16 leaf fragments are rasterised per pixel; 5–6 survive the cut-out; 0.3–0.5 are seen. The waste is overdraw inside visible crowns, not hidden trees. Every geometry draw is also repeated for each eye.</td><td>The multiview and keep-buried-cards rows. If multiview helps on the Quest, it becomes the default. Next would be fewer, larger, depth-sorted cards in crown interiors.</td></tr>
+<tr><td><b>Cached artistic material calculations</b></td><td>Artistic shading is baked into the atlas (direct mode). A per-art-cell shading experiment exists.</td><td>What remains per fragment is the gravity-cell projection, the cut-out and one atlas read. The cut-out-first change gave no gain in software.</td><td>The cut-out row. On a tiled GPU, a discard before the projection may matter; only the Quest can say.</td></tr>
+<tr><td><b>Visibility-driven LOD</b></td><td>LOD by projected size only.</td><td>Occlusion culling has a low ceiling: 4–9 % with safe occluders. A tree behind other crowns could still take a coarser level, without popping.</td><td>The LOD rows bound the gain. If 1.5× sooner saves a lot, detail can follow each tree's visible share (measured cheaply from the previous frame's coverage), instead of applying everywhere.</td></tr>
+<tr><td><b>Understory representation</b></td><td>Instanced cards per chunk, with a distance fade.</td><td>About 4 % in software.</td><td>The understory removal row. Below about 5 % on the Quest, it isn't worth reworking yet.</td></tr>
+<tr><td><b>Per-pass GPU costs, redundant operations</b></td><td>Per-pass timers; sky drawn last.</td><td>Each eye draws everything separately.</td><td>The per-pass row and the empty frame. Anything over a few milliseconds that isn't geometry gets looked at.</td></tr></table>
+<p><b>Next.</b> Once your headset result is in, I'll take the largest saving that keeps the image, build it to match the reference, and re-measure toward 36 fps. I'll check that each step matches the reference image before reporting its speed.</p>
+</section>
+<section id="result"><h2>What the headset study found</h2>
+<p>Render work, ms (median), population 500, 270 art rows.</p>
+<table><tr><th>setting</th><th>trail</th><th>dense</th><th>glade</th></tr>
+<tr><td>reference (810 rows)</td><td>114.8</td><td>144.2</td><td>125.7</td></tr>
+<tr><td>reference at 270 rows</td><td>57.0</td><td>65.8</td><td>81.3</td></tr>
+<tr><td>without leaves</td><td>39.9</td><td>50.8</td><td>51.9</td></tr>
+<tr><td>without trunks and branches</td><td>99.3</td><td>135.0</td><td>110.4</td></tr>
+<tr><td>empty frame</td><td>4.7</td><td>4.8</td><td>4.8</td></tr>
+<tr><td>detail 2× sooner (LOD)</td><td>79.1</td><td>119.2</td><td>88.4</td></tr>
+<tr><td>multiview</td><td>117.3</td><td>154.8</td><td>135.7</td></tr>
+<tr><td>cut-out before projection</td><td>131.7</td><td>171.1</td><td>140.1</td></tr></table>
+<p><b>Per pass:</b> leaves take 75–112 ms and bark 32–37 ms. Everything else is small: ground about 6.5, understory 2–10, sky about 4, present about 3.</p>
+<p><b>Two halves.</b> Fitting the reference and the 270-row result gives about 50 / 56 / 76 ms that doesn't scale with resolution (trail / dense / glade). The part that does scale is about 65 / 88 / 50 ms. Both halves have to shrink for 36 fps (27.8 ms).</p>
+<p><b>Dropped.</b> Multiview, cut-out first and the three combinations were all slower on the Quest. Impostors didn't engage at these spots.</p>
+<p><b>Points to the geometry path.</b> The fixed half is large, and turning off the sky made the frame slower. Both point at the geometry path and the tiled GPU's per-frame memory traffic, rather than at shading.</p></section>
+<section id="fixes"><h2>Fix check (2.5 min): four fixes that keep the exact image</h2>
+<table><tr><th>fix</th><th>what changes</th><th>why it may help on the Quest</th></tr>
+<tr><td>1 full clear</td><td>The pass starts by clearing colour, depth and stencil together, and depth-stencil is discarded afterwards. The old pass cleared depth only.</td><td>A tiled GPU no longer loads last frame's colour and stencil into every tile, and doesn't write depth back out.</td></tr>
+<tr><td>2 indexed cards</td><td>Leaf cards, cluster cards and impostors are drawn through an index list: 4 corners instead of 6 vertices, and 8 outline points instead of 18.</td><td>Fewer vertex shader runs. Each run does 4–6 texture reads.</td></tr>
+<tr><td>3 indexed bark</td><td>Bark vertices that are identical bit for bit are stored once: 105,762 become 26,023 (4.1× fewer).</td><td>Fewer vertex shader runs for 340–415 k bark triangles.</td></tr>
+<tr><td>4 per-pass shaders</td><td>One program per pass (ground, bark, understory, cards, impostors, clusters). The pass and the surface kind are constants, so each program keeps only its own branch.</td><td>Fewer registers per thread, so more threads in flight. The general program carried every pass's code.</td></tr></table>
+<p><b>Same image.</b> In SwiftShader at Quest size (1440×1584 per eye), each fix alone and all four together render the reference's exact pixels: 0 differing pixels at the trail, the dense woods and the glade. Triangles and draw calls are unchanged.</p>
+<p><b>Relative speed in SwiftShader (not a Quest number).</b> All four together are 12–16 % faster: 786 → 689, 977 → 838 and 955 → 807 ms per frame. Most of the gain comes from the per-pass shaders.</p>
+<p><b>The test.</b> At each spot it measures:</p>
+<ul><li>each fix alone, and all four together;</li>
+<li>the fixes at 270 internal rows;</li>
+<li>the reference and the fixes at 90 rows, which shows the remainder no resolution change can remove (same geometry: detail pinned at 270);</li>
+<li>the fixes with detail 1.5× sooner;</li>
+<li>a per-pass profile, and a repeat of the reference.</li></ul>
+<p>Results are sent automatically when it ends. The fixes are off by default until the headset confirms them.</p></section>
+</main></body></html>
