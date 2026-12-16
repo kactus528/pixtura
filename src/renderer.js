@@ -270,7 +270,7 @@ export class Renderer {
   }
   renderTop() {
     this.topVP = m4.mul(m4.ortho(-48, 48, -48, 48, 1, 90), m4.lookAt([0, 60, 0], [0, 0, 0], [0, 0, -1]));
-    this.renderDepth(this.topFb, 512, this.topVP);
+    this.bfGroundOnly = !!(this.scene && this.scene.roofBare); this.renderDepth(this.topFb, 512, this.topVP); this.bfGroundOnly = false;
   }
   freeTargets(T) { const gl = this.gl; if (T.tid) { gl.deleteTexture(T.tid.id); gl.deleteFramebuffer(T.tid.fb); } [...T.g, T.depth, T.color].forEach((t) => gl.deleteTexture(t)); if (T.cell) { [T.cell.id, T.cell.shade].forEach((t) => gl.deleteTexture(t)); [T.cell.vfb, T.cell.sfb].forEach((f) => gl.deleteFramebuffer(f)); } gl.deleteRenderbuffer(T.rb); gl.deleteFramebuffer(T.gfb); gl.deleteFramebuffer(T.cfb); }
   trimTargets(keep) { const pool = this.targetPool || []; while (pool.length > Math.max(0, keep - 1)) this.freeTargets(pool.shift()); }
@@ -558,7 +558,7 @@ export class Renderer {
     const T = this.ensureTargets(x, lh);
     // art-texel cache: everything that shades a texel must be fixed while it is on (this experiment never re-shades)
     const baked = S.arch === 'baked' && S.mode === 4 && !this.scene.bf && (!S.debug || S.debug === 15);
-    const direct = S.arch === 'direct' && S.mode === 4 && !!((this.scene.surf && this.scene.surf.ok) || (this.scene.bf && this.scene.bf.atlas.ok)) && (!S.debug || S.debug === 15 || S.debug === 30 || S.debug === 31 || S.debug === 32 || S.debug === 9 || S.debug === 11 || S.debug === 12 || (S.debug >= 40 && S.debug <= 45));
+    const direct = S.arch === 'direct' && S.mode === 4 && !this.scene.noDirect && !!((this.scene.surf && this.scene.surf.ok) || (this.scene.bf && this.scene.bf.atlas.ok)) && (!S.debug || S.debug === 15 || S.debug === 30 || S.debug === 31 || S.debug === 32 || S.debug === 9 || S.debug === 11 || S.debug === 12 || (S.debug >= 40 && S.debug <= 45));
     const cached = !baked && !direct && !!S.cache && !hybrid && S.arch !== 'forward' && S.mode >= 3 && (!S.debug || S.debug === 15);
     let CC = null, RQ = null; const stride = Math.max(1, S.cacheStride | 0 || 2);
     if (cached) {

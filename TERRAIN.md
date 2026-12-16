@@ -163,6 +163,26 @@ there since the first commit; it also blackened the castle's grass. The Forest W
 path. Fix: the slot material is now `meadowGrass`. Saved material settings that point a slot at an overlay palette fall back to the
 default when they load. Forest Walk and Zombie Lab images are unchanged (identity hashes equal).
 
+### Trees
+The Terrain Lab uses the Forest Walk's tree system unchanged: the same prototypes (broadleaf plus Douglas fir, spruce and
+ponderosa), the same placement (`placeBiome`, with an extra site test), and the same instancing, culling and LOD.
+`buildTreeStand` in `battlefield.js` is the entry point for another terrain. It is not a new grammar.
+- **Where trees stand** (`treeOk` in `lab.js`): only on the top surface where it is the generated ground. That rules out arch
+  tops, carved openings and ledges. The ground must also be gentle (normal y ≥ 0.86) and above water, and off the path, the
+  clearings and the viewpoints, with 3 m kept clear around the arch, the cave mouth and blob features. No tree grows in a
+  cave or under the arch.
+- **Rendering**: the tree pass draws the indexed terrain as its ground. Trees cast shadows but are left out of the sky-exposure
+  map, so grass under trees stays grass while cave floors go bare. "Direct" surface textures stay off here (`scene.noDirect`):
+  they bake the ground from a heightmap, which cannot represent caves.
+- **Edits**: after any edit, trees over the re-meshed chunks are re-seated on the new surface, or hidden if their spot is no
+  longer valid (a carve under a tree hides it; undo brings it back). A whole-map regeneration or a loaded map places a new
+  stand with the same prototypes, so nothing is rebuilt on the GPU (94 trees in 212 ms here).
+- **Walking**: trunks block the player (a circle of 0.3 m + 0.28 m × tree scale).
+- **Amount**: the Trees slider in the Terrain panel, or the left thumbstick click in VR, steps through 0, ¼, ½ and all.
+- **Measured** (`tools/terrain/trees_t.js`, SwiftShader): 94 trees, 15 prototypes, built in 3.3 s on this machine (longer on the
+  Quest); 0 trees off the surface after a regeneration; trunks stop the walker exactly at their radius. At the start view
+  the trees add about 120–240k triangles (both eyes) and 60–100 draw calls. Quest frame time with trees is not measured yet.
+
 ### Next steps
 1. Per-chunk frustum culling or multi-draw, so hidden chunks cost nothing.
 2. LOD for far chunks (1 m voxels, with skirts or transvoxel-style seams).

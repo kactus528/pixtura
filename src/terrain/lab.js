@@ -6,6 +6,7 @@ import { meshChunk } from './mesh.js';
 import { EnvLayers, ENV_LAYERS } from './env.js';
 import { protoDoc, placePrototype } from './protomap.js';
 import { FLOATS, SLOT, Builder, buildSiteEnv, bakeEmphasis } from '../scene.js';
+import { BF, buildTreeStand, restandTrees } from '../battlefield.js';
 
 const capV = (n) => Math.ceil(n * 1.15 + 32), capI = (n) => Math.ceil((n * 1.15 + 48) / 3) * 3; // headroom so most edits rewrite a chunk in place
 
@@ -46,6 +47,54 @@ class ChunkBuffer {
   }
 }
 
+// ---- trees: the Forest Walk's stand (prototypes, placement, instancing, LOD) on the volume's open ground
+const TREE_PATH = [[24, 17], [12, 13], [0, 16], [-6, 8], [-12, 2]];
+function topY(map, x, z) { const h = map.raycast([x, map.max[1] - 0.3, z], [0, -1, 0], map.max[1] - map.min[1]); return h ? h.p[1] : null; }
+function segD(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }
+// may a tree stand at (x, z)? on the top surface only where it is the generated ground (not an arch top, a carved
+// mouth or a cliff ledge), gentle, open to the sky, off the path and clearings, and clear of the built features
+export function treeOk(map, x, z) {
+  const y = topY(map, x, z); if (y == null) return false;
+  if (Math.abs(y - map.heightAt(x, z)) > 0.8 || y < map.gen.waterY + 0.3) return false;
+  if (map.grad(x, y + 0.05, z)[1] < 0.86) return false;
+  for (const c of (map.doc.constraints && map.doc.constraints.paint) || []) if ((c.kind === 'clearing' || c.kind === 'road') && Math.hypot(x - c.p[0], z - c.p[1]) < c.r * 0.85) return false;
+  for (const [ax, az, ar] of map.treeAvoid || []) if (Math.hypot(x - ax, z - az) < ar) return false; // viewpoints stay clear
+  for (let i = 0; i < TREE_PATH.length - 1; i++) if (segD(x, z, TREE_PATH[i], TREE_PATH[i + 1]) < 2.2) return false;
+  for (const F of map.feats || []) { const k = F.src && F.src.op; if ((k === 'arch' || k === 'blob' || F.src.id === 'mouth') && x > F.min[0] - 3 && x < F.max[0] + 3 && z > F.min[2] - 3 && z < F.max[2] + 3) return false; }
+  return true;
+}
+function treeHM(map) { // the top surface on the tree module's grid (root fitting and placement slopes)
+  const n = Math.round(BF.half * 2 / BF.hmStep) + 1, hm = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = -BF.half + i * BF.hmStep, z = -BF.half + j * BF.hmStep; hm[j * n + i] = topY(map, x, z) ?? map.heightAt(x, z); }
+  return { n, hm };
+}
+export const TREE_BIOME = { mix: { broadleaf: 0.4, douglas: 0.25, spruce: 0.15, ponderosa: 0.2 }, density: 320, canopy: 0.42, age: 1, ageVar: 0.6, understory: 0 };
+function buildTrees(map, opt = {}) {
+  const t0 = performance.now(), hm = treeHM(map);
+  const bf = buildTreeStand({ hm, site: { ok: (x, z) => treeOk(map, x, z), steepMax: 0.75 }, biome: { ...TREE_BIOME, ...(opt.biome || {}) }, seed: opt.seed ?? 2024, bakeO: [0, topY(map, 0, 16) ?? 3, 16] });
+  bf.cap = bf.trees.length; standDone(bf);
+  bf.ms = performance.now() - t0; return bf;
+}
+function standDone(bf) {
+  for (const t of bf.trees) t.base = [...t.pos];
+  const N = bf.trees.length; bf.populations = [...new Set([0, Math.round(N / 4), Math.round(N / 2), N])]; // 0 = no trees (left stick click steps through)
+}
+// after a whole-map regeneration: a new stand on the new ground (same prototypes, so nothing is rebuilt on the GPU)
+export function restand(bf, map) {
+  const t0 = performance.now(); restandTrees(bf, treeHM(map), { ok: (x, z) => treeOk(map, x, z), steepMax: 0.75 }, (map.doc.generator.seed | 0) * 7 + 2024, bf.cap);
+  standDone(bf); bf.ms = performance.now() - t0; return bf.trees.length;
+}
+// after an edit: re-seat the trees inside the box on the new surface, hide the ones whose spot is no longer valid
+export function regroundTrees(bf, map, min, max) {
+  let moved = 0, hidden = 0;
+  for (const t of bf.trees) {
+    const [x, , z] = t.base; if (min && (x < min[0] || x > max[0] || z < min[2] || z > max[2])) continue;
+    if (treeOk(map, x, z)) { const y = topY(map, x, z) - 0.04; if (t.pos[1] !== y) { t.pos[1] = y; moved++; } t.hidden = false; }
+    else { if (!t.hidden) hidden++; t.hidden = true; t.pos[1] = -1e4; } // far below the world: culled, and outside the shadow map
+  }
+  return { moved, hidden };
+}
+
 export function buildTerrainScene(opt = {}) {
   const t0 = performance.now();
   const seed = opt.seed ?? (+new URLSearchParams(typeof location !== 'undefined' ? location.search : '').get('tseed') || 7);
@@ -79,10 +128,12 @@ export function buildTerrainScene(opt = {}) {
   const f = Object.fromEntries((doc.features || []).map((q) => [q.id, q]));
   const emph = bakeEmphasis([f.arch && { a: f.arch.a, b: f.arch.b, r: 7, w: 0.8 }, f.mouth && { a: f.mouth.path[0], b: f.mouth.path[1], r: 5, w: 0.7 }].filter(Boolean).map((e) => ({ ...e, a: [e.a[0], Math.max(1, e.a[1]), e.a[2]], b: [e.b[0], Math.max(1, e.b[1]), e.b[2]] })));
   const st = presets.start || { pos: [0, 10, 0], yaw: 0 };
+  map.treeAvoid = Object.entries(presets).map(([k, q]) => [q.pos[0], q.pos[2], k === 'over' ? 9 : 4]);
+  const bf = opt.trees === false ? null : buildTrees(map, opt);
   const T = { map, buf, layers, tris, build: { evalMs: t1 - t0, meshMs: t2 - t1, totalMs: performance.now() - t0, chunks: meshes.size } };
   return {
-    name: 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: 1.2, hour: 15.2, roofBare: true,
-    presets, slots: {}, player: { pos: [st.pos[0], st.pos[1] - 1.7, st.pos[2]], yaw: st.yaw }, terrain: T,
+    name: 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: 1.2, hour: 15.2, roofBare: true, noDirect: true,
+    presets, slots: bf ? { BARK: 'oakBark', FOLIAGE: 'oakLeaves' } : {}, bf: bf || undefined, player: { pos: [st.pos[0], st.pos[1] - 1.7, st.pos[2]], yaw: st.yaw }, terrain: T,
   };
 }
 
@@ -97,6 +148,7 @@ export function initTerrainLab(o) {
     <p class="note">One sparse signed-distance volume in 8 m chunks, meshed with surface nets. Caves, arches, overhangs and crossing tunnels are ordinary geometry: walk through them. Edits re-evaluate and re-upload only the chunks they touch. See TERRAIN.md.</p>
     <div class="row"><button class="btn" id="tlOpen" type="button">Open Terrain Lab</button></div>
     <label class="chk"><input type="checkbox" id="tlWalk" checked>Walk: ground and wall collision (T)</label>
+    <div class="row"><label>Trees <input type="range" id="tlTrees" min="0" max="100" step="5" value="100"></label> <span id="tlTreesV"></span></div>
     <h4>Edit at the crosshair</h4>
     <div class="ctl"><label for="tlBrush">Brush radius <span id="tlBrushV"></span></label><input type="range" id="tlBrush" min="0.8" max="6" step="0.1" value="2.2"></div>
     <div class="row"><button class="btn" id="tlCarve" type="button">Carve (X)</button> <button class="btn" id="tlFill" type="button">Fill (V)</button> <button class="btn" id="tlSmooth" type="button">Smooth (B)</button></div>
@@ -119,6 +171,7 @@ export function initTerrainLab(o) {
   setV('tlBrush', L.brush + ' m'); $('tlBrush').addEventListener('input', () => { L.brush = +$('tlBrush').value; setV('tlBrush', L.brush + ' m'); });
   $('tlOpen').addEventListener('click', () => open());
   $('tlWalk').addEventListener('change', () => setWalk($('tlWalk').checked));
+  $('tlTrees').addEventListener('input', () => { const bf = scene() && scene().bf; if (!bf) return; const n = Math.round(bf.trees.length * $('tlTrees').value / 100); o.setPopulation ? o.setPopulation(n) : R.bfSetPopulation(n); $('tlTreesV').textContent = `${n} of ${bf.trees.length}`; });
   $('tlCarve').addEventListener('click', () => edit('carve'));
   $('tlFill').addEventListener('click', () => edit('fill'));
   $('tlSmooth').addEventListener('click', () => edit('smooth'));
@@ -148,9 +201,16 @@ export function initTerrainLab(o) {
     const e2 = performance.now(); t.buf.bytes = 0;
     for (const [K, mm] of done) t.buf.place(R, K, mm);
     const compacted = t.buf.waste() > 0.35 && t.buf.slots.size > 8; if (compacted) t.buf.compact(R, t.buf.sV, t.buf.sI);
-    R.geomCount(t.buf.V.end); R.idxCount(t.buf.I.end); const e3 = performance.now(); R.geomChanged(); const e4 = performance.now();
+    R.geomCount(t.buf.V.end); R.idxCount(t.buf.I.end); const e3 = performance.now();
+    const bf = scene() && scene().bf; let tr = null;
+    if (bf && keysM.length) { // trees over the re-meshed chunks follow the new surface (before the shadow map is redrawn)
+      const s0 = CH * m.v, mn = [Infinity, 0, Infinity], mx = [-Infinity, 0, -Infinity];
+      for (const K of keysM) { const [x, , z] = K.split(',').map(Number); mn[0] = Math.min(mn[0], m.min[0] + x * s0 - 1); mn[2] = Math.min(mn[2], m.min[2] + z * s0 - 1); mx[0] = Math.max(mx[0], m.min[0] + (x + 1) * s0 + 1); mx[2] = Math.max(mx[2], m.min[2] + (z + 1) * s0 + 1); }
+      tr = regroundTrees(bf, m, mn, mx); R.bfAllKey = null; R.bfUploaded = null;
+    }
+    R.geomChanged(); const e4 = performance.now();
     t.tris = t.buf.used().i / 3;
-    L.last = { label, evaluated: u.evaluated, remeshed: keysM.length, evalMs: e1 - e0, meshMs: e2 - e1, uploadMs: e3 - e2, skyMs: e4 - e3, uploadKB: t.buf.bytes / 1024, compacted, totalMs: e4 - e0 };
+    L.last = { label, trees: tr, evaluated: u.evaluated, remeshed: keysM.length, evalMs: e1 - e0, meshMs: e2 - e1, uploadMs: e3 - e2, skyMs: e4 - e3, uploadKB: t.buf.bytes / 1024, compacted, totalMs: e4 - e0 };
     stats();
     return L.last;
   }
@@ -183,6 +243,9 @@ export function initTerrainLab(o) {
     if (region) { const h = aim(); if (!h) { say('aim at the ground first'); return null; } const p = h.p; m.regenerate({ min: [p[0] - 10, 0, p[2] - 10], max: [p[0] + 10, 0, p[2] + 10], margin: 6, seed, params }); }
     else { g.seed = seed; Object.assign(g.params, params); g.patches = []; m.regenerate(); }
     const r = sync(region ? 'regenerate region' : 'regenerate map'); t.layers = null; drawLayer();
+    const bf = scene().bf;
+    if (bf && !region) { const frac = bf.population / Math.max(1, bf.trees.length), n = restand(bf, m), pop = Math.round(n * Math.min(1, frac));
+      R.bfAllKey = null; R.bfUploaded = null; if (o.setPopulation) o.setPopulation(pop); else R.bfSetPopulation(pop); if (r) r.trees = { placed: n, ms: +bf.ms.toFixed(0) }; }
     for (const [k, q] of Object.entries(scene().presets || {})) { if (k === 'over' || k === 'chamber' || k === 'tunnel') continue; const g0 = m.ground(q.pos[0], 40, q.pos[2], 0, 60); if (g0 != null) q.pos[1] = g0 + 1.7; } // outdoor spots stay on the new ground
     return r;
   }
@@ -193,7 +256,7 @@ export function initTerrainLab(o) {
   }
   async function load(file) {
     if (!file) return; const t = T(); if (!t) return;
-    try { const doc = JSON.parse(await file.text()); if (doc.format !== 'pixtura.map') throw new Error('not a pixtura.map file'); t.map = new TerrainMap(doc); L.undo.length = 0; L.redo.length = 0; sync('load'); t.layers = null; drawLayer(); }
+    try { const doc = JSON.parse(await file.text()); if (doc.format !== 'pixtura.map') throw new Error('not a pixtura.map file'); const av = t.map.treeAvoid; t.map = new TerrainMap(doc); t.map.treeAvoid = av; L.undo.length = 0; L.redo.length = 0; sync('load'); const bf = scene().bf; if (bf) { const n = restand(bf, t.map); R.bfAllKey = null; R.bfUploaded = null; if (o.setPopulation) o.setPopulation(n); else R.bfSetPopulation(n); } t.layers = null; drawLayer(); }
     catch (e) { say('load failed: ' + e.message); }
   }
   // ---- layer preview (top-down) through the common env interface
@@ -224,6 +287,7 @@ export function initTerrainLab(o) {
       `chunks: ${mem.dense} stored, ${mem.uniform} solid/empty (1 value each), ${(mem.bytes / 1024).toFixed(0)} KB of samples`,
       `mesh: ${Math.round(t.tris).toLocaleString()} triangles, ${t.buf.used().v.toLocaleString()} shared vertices in ${t.buf.slots.size} chunk slots; GPU ${((t.buf.V.end * FLOATS * 4 + t.buf.I.end * 4) / 1048576).toFixed(1)} MB`,
       `first build: ${b.evalMs.toFixed(0)} ms field + ${b.meshMs.toFixed(0)} ms meshing (this machine, not the Quest)`,
+      scene().bf ? `trees: ${scene().bf.trees.filter((q) => !q.hidden).length} standing (${scene().bf.protos.length} prototypes, placed in ${scene().bf.ms.toFixed(0)} ms)${l && l.trees ? `; last edit moved ${l.trees.moved}, hid ${l.trees.hidden}` : ''}` : '',
       `features ${m.doc.features.length}, locks ${m.locks.length}, sculpt chunks ${m.sculpt.size}, generator patches ${(m.doc.generator.patches || []).length}`,
       l ? `last ${l.label}: ${l.evaluated} chunks evaluated, ${l.remeshed} re-meshed, ${l.uploadKB.toFixed(0)} KB uploaded; ${l.evalMs.toFixed(1)} + ${l.meshMs.toFixed(1)} + ${l.uploadMs.toFixed(1)} ms (+ ${l.skyMs.toFixed(1)} ms sky/shadow)` : 'no edits yet: aim at the ground and press X',
       L.msg ? '· ' + L.msg : '',
@@ -243,6 +307,9 @@ export function initTerrainLab(o) {
       if (g !== null && feet[1] <= g) { feet[1] = g; L.vy = 0; }
     } else { feet[1] = g; L.vy = 0; }
     m.collide(feet, 0.3, 1.7);
+    const bf = scene().bf; // tree trunks: a soft circle per trunk
+    if (bf) for (const t of bf.trees) { if (t.hidden || t.log) continue; const dx = feet[0] - t.pos[0], dz = feet[2] - t.pos[2], rr = 0.3 + 0.28 * t.scale, d2 = dx * dx + dz * dz;
+      if (d2 < rr * rr && d2 > 1e-8 && feet[1] > t.pos[1] - 1 && feet[1] < t.pos[1] + 6) { const d = Math.sqrt(d2); feet[0] = t.pos[0] + dx / d * rr; feet[2] = t.pos[2] + dz / d * rr; } }
     if (feet[1] < m.min[1] + 1) { const p = scene().presets.start; feet[0] = p.pos[0]; feet[1] = p.pos[1] - 1.7; feet[2] = p.pos[2]; L.vy = 0; }
   }
   function deskStep(dt, stepDesktop) {
@@ -273,7 +340,7 @@ export function initTerrainLab(o) {
     enter() { L.active = true; L.feet = null; L.vrPrev = null; L.undo.length = 0; L.redo.length = 0; L.last = null; L.msg = ''; const t = T(); if (t) t.layers = null; stats(); drawLayer(); },
     leave() { L.active = false; L.feet = null; },
     deskStep, xrStep, edit, undo, redo, regen, sync, aim, setWalk, stats, drawLayer,
-    lock: (min, max) => T().map.locks.push({ min, max }), state: L,
+    lock: (min, max) => T().map.locks.push({ min, max }), state: L, walkTest: (feet, mx, mz) => walkStep(feet, mx, mz, 1 / 72, false),
     hudLines: () => (inVR() ? [`Terrain Lab · ${L.walk ? 'walking' : 'flying'}`] : []),
   };
 }

@@ -834,7 +834,7 @@ zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, 
   soundOn: () => soundLab && soundLab.setOn(true), soundOff: () => soundLab && soundLab.setOn(false),
   perfInfo: () => { const st = (xrSession ? perfVR : perf).stats(), f = (v) => (v == null ? '–' : v.toFixed(1));
     return { fps: xrSession ? S.fps : fps, frame: `${f(st.interval.avg)} ms avg, ${f(st.interval.p95)} p95`, cpu: cpuMs, gpu: R.timerExt ? `${R.gpuMs.toFixed(2)} ms` : 'no timer here', internal: `${lastInfo.w}×${lastInfo.h}` }; } });
-tl = initTerrainLab({ root: $('tTerrain'), R, S, cam, player, keys, scene: () => scene, open: () => switchScene('terrain'), inVR: () => !!xrSession });
+tl = initTerrainLab({ root: $('tTerrain'), R, S, cam, player, keys, scene: () => scene, open: () => switchScene('terrain'), inVR: () => !!xrSession, setPopulation });
 setInterval(() => { if (simPaused) return; const tab = $('tSound'); if (soundLab) soundLab.update(tab && !tab.hidden); }, 250);
 $('pauseBtn').addEventListener('click', () => setPaused(!simPaused));
 $('pausedVeil').addEventListener('click', () => setPaused(false));

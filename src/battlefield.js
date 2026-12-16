@@ -277,15 +277,15 @@ export function crownCover(list, protos) {
       if (!g[j * N + i] && Math.hypot(i + 0.5 - cx, j + 0.5 - cz) < R) { g[j * N + i] = 1; c++; } }
   return c / (N * N);
 }
-export function placeBiome(H, biome, protos, seed = 2024) {
+export function placeBiome(H, biome, protos, seed = 2024, site = null) { // site (optional): { ok(x, z), steepMax } from another terrain
   const r = rng(seed), mix = biome.mix, keys = SPECIES_KEYS.filter((k) => (mix[k] || 0) > 0);
   const byKey = {}; protos.forEach((pr, i) => { (byKey[pr.species] = byKey[pr.species] || []).push(i); });
   const spacing = Math.sqrt(10000 / Math.max(20, biome.density)), minD = Math.max(1.6, 0.72 * spacing);
-  const steepMax = TERRAIN === 'slopes' ? 1.5 : 0.55;
+  const steepMax = site && site.steepMax ? site.steepMax : TERRAIN === 'slopes' ? 1.5 : 0.55;
   const grid = new Map(), G = minD, gk = (x, z) => Math.floor((x + 60) / G) * 1000 + Math.floor((z + 60) / G);
   const near = (x, z, d) => { const i0 = Math.floor((x + 60) / G), j0 = Math.floor((z + 60) / G); for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const t of grid.get(i * 1000 + j) || []) if (Math.hypot(t.pos[0] - x, t.pos[2] - z) < d) return true; return false; };
   const ok = (x, z) => Math.abs(x) < BF.half - 3 && Math.abs(z) < BF.half - 3 && pathDist(x, z) > LY.pathClear + 0.9 && clearingK(x, z) < 0.05 // conifer boles are wider: a little more room beside the trail
-    && Math.abs(H(x + 1, z) - H(x - 1, z)) < steepMax && Math.abs(H(x, z + 1) - H(x, z - 1)) < steepMax;
+    && Math.abs(H(x + 1, z) - H(x - 1, z)) < steepMax && Math.abs(H(x, z + 1) - H(x, z - 1)) < steepMax && (!site || site.ok(x, z));
   // candidates: Poisson-disc darts at the stocking density; species by mix x site preference; age by the distribution
   const cand = [];
   for (let tries = 0; tries < 60000 && cand.length < 4000; tries++) {
@@ -388,6 +388,23 @@ export function buildBattlefieldScene(opt = {}) {
     bf: { ...P, trees, population, populations: pops, layout: opt.layout || 'battlefield', H, understoryOn: opt.layout === 'forest', walk: LY.walk ? LY.walk.map(([x, z]) => [x, H(x, z), z]) : null, hm: hmd, bakeO, imp: impostorLayout(P.protos), vimp: vimpLayout(P.protos),
       biome, stand, ly: LY, terrain: TERRAIN },
   };
+}
+// a tree stand for another terrain (the Terrain Lab): the same prototypes, placement, instancing and LOD as the Forest Walk,
+// on a caller's surface. hm = { n, hm } on this module's grid (+-BF.half, BF.hmStep); site.ok(x, z) says where a tree may stand.
+export function buildTreeStand({ hm, site, biome: bo = {}, seed = 2024, bakeO }) {
+  const biome = { ...BIOMES.mixed, ...bo, mix: { ...(bo.mix || BIOMES.mixed.mix) } };
+  LY = { paths: [], clearings: [], pathClear: 0, pathW: [0, 0], populations: [1], walk: null }; TERRAIN = 'forest';
+  const H = sampler(hm), P = buildPrototypes(protoSet(biome.mix, false, biome.sprayK || 1));
+  const stand = placeBiome(H, biome, P.protos, seed, site), trees = stand.trees;
+  return { ...P, trees, population: trees.length, populations: [...new Set([0.25, 0.5, 0.75, 1].map((f) => Math.max(1, Math.round(trees.length * f))))],
+    layout: 'stand', H, understoryOn: false, walk: null, hm, bakeO: bakeO || [0, H(0, 0), 0], imp: impostorLayout(P.protos), vimp: vimpLayout(P.protos),
+    biome, stand, ly: LY, terrain: TERRAIN };
+}
+// place a stand again (same prototypes) on a changed surface; at most cap trees (the renderer's instance buffers)
+export function restandTrees(bf, hm, site, seed = 2024, cap = bf.trees.length) {
+  LY = bf.ly; TERRAIN = bf.terrain; bf.hm = hm; bf.H = sampler(hm);
+  const stand = placeBiome(bf.H, bf.biome, bf.protos, seed, site); bf.stand = stand; bf.trees = stand.trees.slice(0, cap);
+  return bf.trees;
 }
 // understory (Forest Walk): ecology from the terrain and the trees of the current population; regenerated when either
 // the population or an ecological control changes (a fraction of a second, never per frame)
