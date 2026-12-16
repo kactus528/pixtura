@@ -120,15 +120,45 @@ export class Renderer {
     this.targets = null;
     this.setScene(scene);
   }
+  // editable geometry (Terrain Lab): grow the vertex buffer keeping its contents, rewrite a vertex range, set the draw count.
+  // Lets an edit re-upload only the chunks it re-meshed (bufferSubData), never the whole scene.
+  geomReserve(verts) {
+    const gl = this.gl; if (verts <= this.vcap) return false;
+    const cap = Math.max(verts, Math.ceil(this.vcap * 1.5)), nb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, cap * FLOATS * 4, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.COPY_WRITE_BUFFER, nb);
+    gl.bindBuffer(gl.COPY_READ_BUFFER, this.vbuf); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, this.vcap * FLOATS * 4);
+    gl.deleteBuffer(this.vbuf); this.vbuf = nb; this.vcap = cap;
+    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+    const st = FLOATS * 4, attrs = [[0, 3, 0], [1, 3, 12], [2, 3, 24], [3, 3, 36], [4, 2, 48], [5, 4, 56], [6, 3, 72]];
+    for (const [loc, size, off] of attrs) gl.vertexAttribPointer(loc, size, gl.FLOAT, false, st, off);
+    gl.bindVertexArray(null); return true;
+  }
+  geomWrite(first, data) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.vbuf); gl.bufferSubData(gl.ARRAY_BUFFER, first * FLOATS * 4, data); }
+  geomCount(n) { this.count = n; if (this.scene) this.scene.count = n; }
+  // indexed scenes (shared vertices): the same for the element buffer, which the scene's VAO holds
+  idxReserve(n) {
+    const gl = this.gl; if (n <= this.icap) return false;
+    const cap = Math.max(n, Math.ceil(this.icap * 1.5)), nb = gl.createBuffer();
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, nb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, cap * 4, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.COPY_WRITE_BUFFER, nb);
+    gl.bindBuffer(gl.COPY_READ_BUFFER, this.ebo); gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, this.icap * 4);
+    gl.deleteBuffer(this.ebo); this.ebo = nb; this.icap = cap;
+    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, nb); gl.bindVertexArray(null); return true;
+  }
+  idxWrite(first, u32) { const gl = this.gl; gl.bindVertexArray(this.vao); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, first * 4, u32); gl.bindVertexArray(null); }
+  idxCount(n) { this.icount = n; if (this.scene) this.scene.icount = n; }
+  geomChanged() { this.renderTop(); if (this.tod) this.renderShadow(this.tod); } // the sky-exposure map and shadows follow the new shape
   // swap the whole scene in place (geometry, environment maps, emphasis volume, sky-exposure map)
   setScene(scene) {
     const gl = this.gl;
-    this.scene = scene; this.count = scene.count;
+    this.scene = scene; this.count = scene.count; this.vcap = scene.data.length / FLOATS;
     if (this.vao) { gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbuf); }
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
     this.vbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbuf); gl.bufferData(gl.ARRAY_BUFFER, scene.data, gl.STATIC_DRAW);
     const st = FLOATS * 4, attrs = [[0, 3, 0], [1, 3, 12], [2, 3, 24], [3, 3, 36], [4, 2, 48], [5, 4, 56], [6, 3, 72]];
     for (const [loc, size, off] of attrs) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, st, off); }
+    if (this.ebo) { gl.deleteBuffer(this.ebo); this.ebo = null; } // indexed scenes (Terrain Lab: shared vertices)
+    this.icount = 0; this.icap = 0;
+    if (scene.index) { this.ebo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ebo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, scene.index, gl.DYNAMIC_DRAW); this.icount = scene.icount ?? scene.index.length; this.icap = scene.index.length; }
     // fixed surface-texture addresses (Tree Lab, approach D): a parallel per-vertex buffer at location 11
     if (this.surfBuf) { gl.deleteBuffer(this.surfBuf); this.surfBuf = null; }
     if (scene.surf) {
@@ -210,8 +240,9 @@ export class Renderer {
   }
   drawScene() {
     if (this.scene.bf) { this.bfDraw(); return; }
-    const gl = this.gl; gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, this.count);
-    this.tris += this.count / 3 + this.leafCount * 2;
+    const gl = this.gl; gl.bindVertexArray(this.vao);
+    if (this.ebo) { gl.drawElements(gl.TRIANGLES, this.icount, gl.UNSIGNED_INT, 0); this.tris += this.icount / 3 + this.leafCount * 2; }
+    else { gl.drawArrays(gl.TRIANGLES, 0, this.count); this.tris += this.count / 3 + this.leafCount * 2; }
     if (!this.leafCount) return;
     // same program, same uniforms: the vertex shader switches to the instanced leaf path
     const p = gl.getParameter(gl.CURRENT_PROGRAM);

@@ -35,7 +35,7 @@ async function open(pop = 500) {
     a.S.mode = 4; a.S.arch = 'direct'; a.S.align = 1; a.S.alignSS = 3; a.S.artRows = 270; a.S.surfPerFrame = 60; a.S.wind = 0; a.setPopulation(pop);
   }, { EW, EH, pop });
   // finish the bake
-  await p.evaluate(() => { const PR = window.__app.R.scene.presets, P = PR.edge || PR.trail; for (let i = 0; i < 400; i++) { const f = window.__pf.frame(P); if (!f.info.bake || f.info.bake.done >= f.info.bake.total) break; } });
+  await p.evaluate(() => { const PR = window.__app.R.scene.presets, P = PR.edge || PR.trail; if (P) for (let i = 0; i < 400; i++) { const f = window.__pf.frame(P); if (!f.info.bake || f.info.bake.done >= f.info.bake.total) break; } });
   return { b, p, logs };
 }
 // median frame with per-segment (synced) timings

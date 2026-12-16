@@ -1,0 +1,167 @@
+# Pixtura terrain: volumetric world generator and map editor
+
+Status: architecture proposal + technical prototype (brief steps 1–6). The full editor and generator UI (step 7) come next.
+
+## 1. What exists today
+
+### Pixtura
+- `battlefield.js`: one heightmap (0.5 m grid, ±48 m) sampled by `H(x, z)`; the Forest Walk ground mesh, tree placement, understory,
+  EnvWorld (hearing, sight, flow-field navigation, collision), gait, acoustics and ecology all assume **one surface per (x, z)**.
+- `bfrender.js` bakes ground shading top-down (`GROUND_N` mip chain plus camera clip layers): also one surface per column.
+- The classic mesh path (`renderer.js` `setScene`, `scene.js` `Builder`, 21-float vertices) draws **arbitrary triangles**. The
+  `TERRAIN` material slot already shades per pixel by dominant axis (top / side projection, folded strata on walls) and picks
+  rock (`CLIFF`) over grass by slope, so ceilings and cave walls come out as rock with no new shader work.
+- Sky exposure is a top-down depth render (`renderTop`), and the sun has a shadow map: both are true 3D, so ground under an arch or
+  inside a cave already reads as covered and in shadow.
+
+### Dragon Emperor IV terrain builder (README builds 229–255 and `index.html`)
+Worth reusing (as ideas and UI, not code):
+- Tool set and feel: raise, lower, flatten, smooth, terrace, roughen, dig, tunnel, paint, water, drain; brush size and strength.
+- A stroke aims at the surface **as it was when the stroke began**; pointing from inside the land passes through to the first ground beyond.
+- Chunked meshes (48×48 tiles), strokes re-send only touched chunks, full rebuild only after the stroke.
+- Pass-based seeded generation with per-pass seeds (land, trail, sculpt, river, nav, scenery, validation) and validation checks.
+- Worlds made of blocks, autosave plus IndexedDB, VR builder board.
+
+Why caves and arches did not work well (heightmap limits, confirmed in the code):
+- `encCaveTunnel` builds a cave as a hard-coded box of quads (floor, two walls, ceiling) behind a "lip" cut into the hill;
+  the inside is a separate 80×80 canvas reached through a portal (`encCaveEnter`). Not one continuous world.
+- Tunnels store one roof layer per tile, so only two levels can overlap and branches cannot cross.
+- `encCrag` push/pull moves heightmap vertices sideways for looks only; collision and placement still see the heightmap.
+- Arches are short tunnel spans, with the same two-level limit.
+- Undo clones the whole custom state (`encEdUndo`), so undo is bounded by cell count.
+
+Conclusion: keep Dragon Emperor's tools, interaction and pass structure. Replace its storage with a 3D representation.
+
+## 2. Representation: hybrid vs unified sparse volume
+
+| | Hybrid: heightmap mesh + SDF patches | Unified sparse chunked SDF (chosen) |
+|---|---|---|
+| Caves, arches, overhangs, crossing tunnels | Only inside SDF patches | Everywhere, from the start |
+| Seams | Heightmap-to-volume stitching (cracks, T-junctions, two normal sources) | One mesher; chunk seams are exact by construction |
+| Sculpt from any direction / from inside a cave | Only in patches; a patch must be grown first | Everywhere |
+| Collision, ground queries, AI | Two code paths | One field query |
+| Memory | Smallest | Sparse: only chunks that hold surface store samples; solid or empty chunks are one byte |
+| Lighting | Two meshes, two normal schemes | One mesh, normals from the field gradient |
+
+The hybrid's only real advantage is memory on flat land. Sparse storage removes most of that. So: **one sparse volume**, with the
+**heightmap kept as a generator layer**, not as geometry. Ordinary terrain is still authored and generated as a height field,
+then turned into distance (`(y − h) / √(1 + |∇h|²)`) inside the volume. Layers that only make sense in 2D (moisture, drainage, erosion)
+stay 2D; anything about shape goes through the volume.
+
+### Field and chunks
+- Signed distance `d(x, y, z)`: negative inside rock. Voxel 0.5 m; chunk = 16³ cells = 8 m.
+- Stored per chunk as Int8 (`d / voxel × 32`, clamped to ±4 voxels = ±2 m): 4 KB per surface chunk. A chunk whose samples all clamp
+  to the same sign is stored as one value. Precision at the surface is 1.6 cm.
+- **Meshing: surface nets (dual contouring without QEF)**. One vertex per surface cell (the average of its edge crossings), one quad per
+  sign-changing edge. Each edge belongs to the chunk holding its start sample, and both chunks read the **same stored samples** for
+  the shared cells, so neighbours make the same vertex there: no cracks, no stitching, no skirts. Normals come from the field gradient.
+  Surface nets gives smoother, lower-triangle meshes than marching cubes and has no ambiguous cases. A QEF (sharp edges) can be
+  added per material later.
+- Vertex ambient occlusion is computed from the field: occupancy sampled along the normal and in a few cone directions. Cave interiors
+  and arch undersides darken without any lighting pass.
+
+### Layers: everything is regenerable
+The stored samples are a **cache**. Each chunk is rebuilt from these layers, in this order:
+1. **Generation**: seed + parameters → height field (fractal, ridged, domain-warped noise, thermal erosion, drainage carving) plus
+   3D ruggedness near steep ground.
+2. **Features**: parametric volume operations, each with its own bounds and seed: `cave` (a chamber), `tunnel`
+   (spline + cross-section), `arch` (rock fin minus a tunnel), `blob` add or subtract. They stay editable after placement.
+3. **Sculpt**: a sparse per-chunk Int8 delta from brush strokes (raise, dig, smooth, add, subtract from any direction).
+4. **Constraints**: locked regions (boxes) that keep their cached samples through regeneration and refuse edits; painted intents
+   (mountain, forest, river, cave, clearing, road) that bias generation.
+5. **Environmental data**: derived 2D/3D fields (below), regenerated from 1–3.
+6. **Objects**: placed things (id, kind, transform, properties), independent of the game.
+7. **Caches / bake**: chunk samples, meshes, AO. They can always be rebuilt and are never the source of truth.
+
+### Dirty tracking
+Each operation knows its bounds. An edit marks the chunks it touches (plus the one-voxel apron that meshing reads) **dirty for samples**.
+A chunk with new samples marks itself and its 26 neighbours **dirty for meshing**, but only where the shared border actually changed.
+Environmental layers depend on chunk columns, and grammars (later) depend on environmental cells, so the dependencies chain:
+`params/feature/sculpt → samples → mesh + env → grammar → GPU`. Only dirty items are recomputed.
+
+### Modes
+- **Draft**: field, mesh and AO only (fast). This is the mode for sculpting and regenerating.
+- **Populate**: environmental layers and grammars (trees, understory, scatter) over the dirty region.
+- **Bake**: final meshes, sky/top map, impostor and visibility bakes, acoustics. Run on save or on demand, never during play.
+
+## 3. Map format (game-independent)
+
+```json
+{
+  "format": "pixtura.map", "version": 1, "units": "m", "up": "+y",
+  "bounds": { "min": [-48, -16, -48], "max": [48, 32, 48] },
+  "voxel": 0.5, "chunk": 16,
+  "generator": { "seed": 7, "params": { "elevation": [0, 22], "mountains": 0.55, "ruggedness": 0.5, "water": 0.12,
+                 "erosion": 0.4, "caves": 0.3, "geology": "layered" } },
+  "features": [ { "id": "arch1", "op": "arch", "a": [x, y, z], "b": [x, y, z], "span": 7, "thick": 2.4, "seed": 3 },
+                { "id": "t1", "op": "tunnel", "path": [[x, y, z], ...], "radius": [1.6, 2.2], "shape": "round", "op2": "sub" } ],
+  "sculpt": { "encoding": "int8-delta-b64", "scale": 0.015625, "chunks": { "cx,cy,cz": "..." } },
+  "constraints": { "locks": [ { "min": [..], "max": [..] } ], "paint": [ { "kind": "clearing", "points": [...], "r": 6 } ] },
+  "objects": [ { "id": "o1", "kind": "tree.oak", "pos": [..], "rotY": 0, "scale": 1, "props": {} } ],
+  "materials": { "default": "terrain.auto" }
+}
+```
+Only the source layers are saved, so a map is a few KB plus its sculpt chunks. Caches are rebuilt on load. Draft takes well under a
+second for the prototype map. A baked bundle can be stored separately for fast startup.
+
+## 4. Environmental data layers (one interface)
+`env.sample(name, x, y, z)` and `env.grid(name)` for: `elevation`, `slope`, `curvature`, `moisture`, `drainage`
+(flow accumulation), `sun` (exposure to the key light), `wind` (exposure from the prevailing direction),
+`geology` (stratum index plus soil depth), `waterDist`, `enclosure` (overhead cover, from the volume, so it is right
+under arches and in caves). Grammars read only this interface. New grammars are out of scope for now.
+
+## 5. Prototype (step 4–6)
+`src/terrain/` — `noise.js`, `generate.js` (height field, erosion, drainage), `field.js` (layers, features, sparse chunks, sculpt,
+queries), `mesh.js` (surface nets with seam ownership and field AO), `env.js` (data layers), `lab.js` (Terrain Lab scene, chunked GPU
+upload, walking and collision, carve/fill edits, panel). Scene `?scene=terrain`.
+
+The prototype map contains ordinary hills and valley, a **natural arch**, a **hillside cave** whose chamber connects to an
+**interconnected tunnel** that branches and comes out on the far side of a ridge, and a blob overhang.
+
+Verification and measurements: see the "Results" section below.
+
+## 6. Results (prototype, step 5–6)
+All timings below come from SwiftShader (software GL) in the test container. They show relative cost and correctness only.
+**They are not Quest 2 numbers**; headset timings still have to be taken with the Quest test button.
+
+**Build and memory** (`tools/terrain/core_t.mjs`, 96 × 48 × 96 m map, 0.5 m voxels)
+- Generation 96 ms; evaluate 864 chunks 688 ms; mesh 919 ms (with field AO).
+- 358 stored chunks + 506 uniform; 1.4 MB of samples.
+- 104,703 shared vertices, 192,360 triangles: 10.6 MB indexed (non-indexed would be 46.2 MB). After a full regenerate and compaction: 17.1 MB.
+
+**Seams and winding**
+- 0 open edges inside the world border.
+- 2,201 over-shared edges: known surface-nets non-manifold cases. They are invisible and do not leak.
+- 0.8% of triangles disagree with the field normal (near-degenerate quads).
+
+**Collision**
+- Walk test mouth → chamber → east exit: 241 steps, ground found on every step, largest step 0.28 m, head clearance ≥ 0.73 m. Junction → north exit OK.
+- Desktop walk reaches the chamber and the tunnel with 0 frames inside rock.
+- VR step: a slope limit stops wall climbing. The wall stops the player at x −14.64; 0 frames inside rock.
+
+**Lighting** (mean luminance, deferred / forward): start 99 / 117.5, cave chamber 37.2 / 49.1, tunnel 79.2 / 92.5, arch 109.6 / 119.3.
+The cave is darker because enclosure AO and the 3D shadow map both see the rock overhead.
+
+**Stereo**: left and right eyes have mean luminance 109 / 108.8 and differ in 8.2% of pixels (parallax only, no eye-only artefacts).
+
+**Localised editing**
+- Carve: 12 chunks evaluated, 8–10 re-meshed, about 52–62 ms, 403 KB uploaded, pixels change only inside the edit box. Undo restores the frame exactly (0 pixels differ). Sculpt smoothing: about 19 ms.
+- Regenerate 20 m around the aim: 180 chunks evaluated, 72 re-meshed, about 245 ms. Points far away stay untouched.
+- Full regenerate with a lock (seed 99, mountains 0.8): 864 evaluated, 442 re-meshed, about 1.3–1.5 s. Locked samples kept 40/40.
+- Save 44 KB (103.6 KB with 32 frozen lock chunks). Reload gives 0 chunks that differ.
+
+**Frame time** (SwiftShader, stereo): start 118 ms, chamber 103 ms, overview 138 ms; 214k triangles.
+
+**Regressions**: Forest Walk image hashes are identical before and after; the smoke and Zombie Lab tests pass.
+
+**Known issue, not caused by this work**: under SwiftShader, grass renders black in the deferred mode. It already happens with the
+castle scene at the first renderer commit (5e7ceb0). Its cause on real hardware is unverified.
+
+### Next steps
+1. Per-chunk frustum culling or multi-draw, so hidden chunks cost nothing.
+2. LOD for far chunks (1 m voxels, with skirts or transvoxel-style seams).
+3. Bake: refresh AO in neighbouring chunks after edits; QEF vertex placement (dual contouring) for sharp edges.
+4. Water shading for wide lakes; the prototype map uses water 0.
+5. VR editing (the right trigger is taken by Space Warp, so use another binding).
+6. Full editor UI (step 7): top-down view, free-fly camera, brush strength and falloff, raise/lower/flatten/terrace, tunnel-spline
+   tool, constraint painting, layer views, Draft/Populate/Bake.

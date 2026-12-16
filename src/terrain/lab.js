@@ -1,0 +1,292 @@
+// Terrain Lab: the volumetric terrain prototype as a Pixtura scene. Builds the prototype map, meshes its chunks into one vertex
+// buffer (each chunk in its own slot, so an edit re-uploads only the chunks it re-meshed), walks the volume with ground and wall
+// collision (desktop and VR), and offers a few edits (carve, fill, smooth, lock, regenerate a region) to show localized updates.
+import { TerrainMap, CH } from './field.js';
+import { meshChunk } from './mesh.js';
+import { EnvLayers, ENV_LAYERS } from './env.js';
+import { protoDoc, placePrototype } from './protomap.js';
+import { FLOATS, SLOT, Builder, buildSiteEnv, bakeEmphasis } from '../scene.js';
+
+const capV = (n) => Math.ceil(n * 1.15 + 32), capI = (n) => Math.ceil((n * 1.15 + 48) / 3) * 3; // headroom so most edits rewrite a chunk in place
+
+class Arena { // first-fit allocator over a growing range; freed ranges are reused
+  constructor(base) { this.base = base; this.end = base; this.free = []; }
+  alloc(cap) { const i = this.free.findIndex((f) => f.cap >= cap); if (i >= 0) { const f = this.free[i]; this.free.splice(i, 1); return f; } const f = { first: this.end, cap }; this.end += cap; return f; }
+  release(f) { this.free.push({ first: f.first, cap: f.cap }); }
+}
+// chunk -> a vertex slot and an index slot; indices are written with the slot's base vertex added (WebGL2 has no base-vertex draw)
+class ChunkBuffer {
+  constructor(vbase, ibase) { this.slots = new Map(); this.V = new Arena(vbase); this.I = new Arena(ibase); this.bytes = 0; }
+  layout(staticV, staticI, meshes) {
+    for (const [K, m] of meshes) if (m.idx.length) { const v = this.V.alloc(capV(m.verts)), i = this.I.alloc(capI(m.idx.length)); this.slots.set(K, { v, i, nv: m.verts, ni: m.idx.length, m }); }
+    const data = new Float32Array(this.V.end * FLOATS), index = new Uint32Array(this.I.end);
+    data.set(staticV, 0); index.set(staticI, 0);
+    for (const s of this.slots.values()) { data.set(s.m.data, s.v.first * FLOATS); for (let k = 0; k < s.ni; k++) index[s.i.first + k] = s.m.idx[k] + s.v.first; }
+    return { data, index };
+  }
+  write(R, s, m) {
+    R.geomWrite(s.v.first, m.data);
+    const g = new Uint32Array(Math.max(s.ni, m.idx.length)); for (let k = 0; k < m.idx.length; k++) g[k] = m.idx[k] + s.v.first; // the rest stays 0: degenerate
+    R.idxWrite(s.i.first, g); this.bytes += m.data.byteLength + g.byteLength;
+  }
+  place(R, K, m) {
+    let s = this.slots.get(K); const nv = m.verts, ni = m.idx.length;
+    if (s && nv <= s.v.cap && ni <= s.i.cap) { this.write(R, s, m); s.nv = nv; s.ni = ni; s.m = m; if (!ni) { this.V.release(s.v); this.I.release(s.i); this.slots.delete(K); } return; }
+    if (s) { R.idxWrite(s.i.first, new Uint32Array(s.ni)); this.bytes += s.ni * 4; this.V.release(s.v); this.I.release(s.i); this.slots.delete(K); }
+    if (!ni) return;
+    s = { v: this.V.alloc(capV(nv)), i: this.I.alloc(capI(ni)), nv: 0, ni: 0, m };
+    R.geomReserve(this.V.end); R.idxReserve(this.I.end);
+    this.write(R, s, m); s.nv = nv; s.ni = ni; this.slots.set(K, s);
+  }
+  used() { let v = 0, i = 0; for (const s of this.slots.values()) { v += s.nv; i += s.ni; } return { v, i }; }
+  waste() { const u = this.used(); return 1 - (u.i + this.I.base) / Math.max(1, this.I.end); }
+  compact(R, staticV, staticI) { // re-lay every chunk end to end (after a big regeneration left holes)
+    const meshes = [...this.slots].map(([K, s]) => [K, s.m]); this.slots.clear(); this.V = new Arena(this.V.base); this.I = new Arena(this.I.base);
+    const { data, index } = this.layout(staticV, staticI, meshes); R.geomReserve(this.V.end); R.idxReserve(this.I.end); R.geomWrite(0, data); R.idxWrite(0, index); this.bytes += data.byteLength + index.byteLength;
+  }
+}
+
+export function buildTerrainScene(opt = {}) {
+  const t0 = performance.now();
+  const seed = opt.seed ?? (+new URLSearchParams(typeof location !== 'undefined' ? location.search : '').get('tseed') || 7);
+  const { doc, presets: guess } = opt.doc ? { doc: opt.doc, presets: opt.presets } : placePrototype(protoDoc(seed));
+  const map = new TerrainMap(doc); map.update();
+  const t1 = performance.now(), meshes = new Map(); let tris = 0;
+  for (const K of map.dirtyM) { const [x, y, z] = K.split(',').map(Number), m = meshChunk(map, x, y, z); meshes.set(K, m); tris += m.tris; }
+  map.dirtyM.clear();
+  const t2 = performance.now();
+  // static geometry: a water plane at the generated water level
+  const b = new Builder(), wy = Math.max(map.gen.waterY, map.hmin - 1);
+  if (map.gen.waterY > map.hmin) b.quad([map.min[0], wy, map.max[2]], [map.max[0] - map.min[0], 0, 0], [0, 0, -(map.max[2] - map.min[2])], SLOT.WATER, { noEdge: true }); // (the prototype map has none: wide water shades too dark in this path)
+  const sV = new Float32Array(b.d), sI = Uint32Array.from({ length: b.count }, (_, k) => k);
+  const buf = new ChunkBuffer(b.count, b.count), { data, index } = buf.layout(sV, sI, meshes); buf.sV = sV; buf.sI = sI;
+  // presets: put the camera on the real floor (outdoors from above, underground from the guessed spot)
+  const presets = {};
+  for (const [k, p] of Object.entries(guess || {})) {
+    let g = null; const [x, y, z] = p.pos;
+    if (k === 'over') { presets[k] = { ...p }; continue; }
+    if (k === 'chamber' || k === 'tunnel') g = map.ground(x, y - 1.2, z, 0.6, 4); else g = map.ground(x, 40, z, 0, 60);
+    presets[k] = { ...p, pos: [x, (g ?? y - 1.7) + 1.7, z] };
+  }
+  const env = buildSiteEnv({
+    height: (x, z) => map.heightAt(x, z), rocks: [], isWater: (x, z, h) => h < wy, isSolid: () => false,
+    path: [[24, 17], [12, 13], [0, 16], [-6, 8], [-12, 2]], moist: () => 0.05,
+  });
+  for (let k = 2; k < env.A.length; k += 4) env.A[k] = Math.min(env.A[k], 64); // open water: the shader darkens with distance from shore (made for a moat); keep a lake blue
+  // moisture from the terrain's own data layers (drainage, water distance, shade); the site bake assumes a map with water in it
+  const layers = new EnvLayers(map), EN = Math.sqrt(env.A.length / 4), ec = (map.max[0] - map.min[0]) / EN;
+  for (let j = 0; j < EN; j++) for (let i = 0; i < EN; i++) env.A[(j * EN + i) * 4] = Math.round(Math.min(1, layers.sample('moisture', map.min[0] + (i + 0.5) * ec, 0, map.min[2] + (j + 0.5) * ec) * 0.8 + 0.1) * 255);
+  const f = Object.fromEntries((doc.features || []).map((q) => [q.id, q]));
+  const emph = bakeEmphasis([f.arch && { a: f.arch.a, b: f.arch.b, r: 7, w: 0.8 }, f.mouth && { a: f.mouth.path[0], b: f.mouth.path[1], r: 5, w: 0.7 }].filter(Boolean).map((e) => ({ ...e, a: [e.a[0], Math.max(1, e.a[1]), e.a[2]], b: [e.b[0], Math.max(1, e.b[1]), e.b[2]] })));
+  const st = presets.start || { pos: [0, 10, 0], yaw: 0 };
+  const T = { map, buf, layers, tris, build: { evalMs: t1 - t0, meshMs: t2 - t1, totalMs: performance.now() - t0, chunks: meshes.size } };
+  return {
+    name: 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: 1.2, hour: 15.2,
+    presets, slots: {}, player: { pos: [st.pos[0], st.pos[1] - 1.7, st.pos[2]], yaw: st.yaw }, terrain: T,
+  };
+}
+
+// ---------------------------------------------------------------- runtime (panel, editing, walking)
+export function initTerrainLab(o) {
+  const { root, R, S, cam, player, keys, scene, open, inVR } = o;
+  const L = { active: false, walk: true, brush: 2.2, feet: null, vy: 0, undo: [], redo: [], last: null, view: 'enclosure', vrPrev: null };
+  const T = () => (scene() && scene().terrain) || null;
+  const $ = (id) => root.querySelector('#' + id);
+  root.innerHTML = `
+    <h3>Terrain Lab <small>(volumetric prototype)</small></h3>
+    <p class="note">One sparse signed-distance volume in 8 m chunks, meshed with surface nets. Caves, arches, overhangs and crossing tunnels are ordinary geometry: walk through them. Edits re-evaluate and re-upload only the chunks they touch. See TERRAIN.md.</p>
+    <div class="row"><button class="btn" id="tlOpen" type="button">Open Terrain Lab</button></div>
+    <label class="chk"><input type="checkbox" id="tlWalk" checked>Walk: ground and wall collision (T)</label>
+    <h4>Edit at the crosshair</h4>
+    <div class="ctl"><label for="tlBrush">Brush radius <span id="tlBrushV"></span></label><input type="range" id="tlBrush" min="0.8" max="6" step="0.1" value="2.2"></div>
+    <div class="row"><button class="btn" id="tlCarve" type="button">Carve (X)</button> <button class="btn" id="tlFill" type="button">Fill (V)</button> <button class="btn" id="tlSmooth" type="button">Smooth (B)</button></div>
+    <div class="row"><button class="btn" id="tlUndo" type="button">Undo (Ctrl+Z)</button> <button class="btn" id="tlRedo" type="button">Redo (Ctrl+Y)</button></div>
+    <div class="row"><button class="btn" id="tlLock" type="button">Lock 10 m around aim</button> <button class="btn" id="tlUnlock" type="button">Clear locks</button></div>
+    <h4>Generate</h4>
+    <div class="ctl"><label for="tlSeed">Seed</label><input type="number" id="tlSeed" value="7" style="width:6em"></div>
+    <div class="ctl"><label for="tlMount">Mountains <span id="tlMountV"></span></label><input type="range" id="tlMount" min="0" max="1" step="0.05" value="0.4"></div>
+    <div class="ctl"><label for="tlRug">Ruggedness <span id="tlRugV"></span></label><input type="range" id="tlRug" min="0" max="1" step="0.05" value="0.55"></div>
+    <div class="ctl"><label for="tlEro">Erosion <span id="tlEroV"></span></label><input type="range" id="tlEro" min="0" max="1" step="0.05" value="0.45"></div>
+    <div class="row"><button class="btn" id="tlRegen" type="button">Regenerate map</button> <button class="btn" id="tlRegion" type="button">Regenerate 20 m around aim</button></div>
+    <div class="row"><button class="btn" id="tlSave" type="button">Save map</button> <label class="btn" style="cursor:pointer">Load map<input type="file" id="tlLoad" accept=".json,application/json" hidden></label></div>
+    <h4>Data layers</h4>
+    <div class="ctl"><label for="tlView">Show</label><select id="tlView">${Object.keys(ENV_LAYERS).map((k) => `<option value="${k}"${k === 'enclosure' ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
+    <canvas id="tlCanvas" width="192" height="192" style="width:192px;height:192px;image-rendering:pixelated;border:1px solid #3a3546;border-radius:4px"></canvas>
+    <p class="note" id="tlViewNote"></p>
+    <pre id="tlStats" class="note" style="white-space:pre-wrap"></pre>`;
+  const setV = (id, v) => { const e = $(id + 'V'); if (e) e.textContent = v; };
+  for (const id of ['tlMount', 'tlRug', 'tlEro']) { setV(id, $(id).value); $(id).addEventListener('input', () => setV(id, $(id).value)); }
+  setV('tlBrush', L.brush + ' m'); $('tlBrush').addEventListener('input', () => { L.brush = +$('tlBrush').value; setV('tlBrush', L.brush + ' m'); });
+  $('tlOpen').addEventListener('click', () => open());
+  $('tlWalk').addEventListener('change', () => setWalk($('tlWalk').checked));
+  $('tlCarve').addEventListener('click', () => edit('carve'));
+  $('tlFill').addEventListener('click', () => edit('fill'));
+  $('tlSmooth').addEventListener('click', () => edit('smooth'));
+  $('tlUndo').addEventListener('click', () => undo());
+  $('tlRedo').addEventListener('click', () => redo());
+  $('tlLock').addEventListener('click', () => lockAim());
+  $('tlUnlock').addEventListener('click', () => { const t = T(); if (!t) return; t.map.locks.length = 0; say('locks cleared'); stats(); });
+  $('tlRegen').addEventListener('click', () => regen(false));
+  $('tlRegion').addEventListener('click', () => regen(true));
+  $('tlSave').addEventListener('click', () => save());
+  $('tlLoad').addEventListener('change', (e) => load(e.target.files[0]));
+  $('tlView').addEventListener('change', () => { L.view = $('tlView').value; drawLayer(); });
+
+  function say(m) { L.msg = m; stats(); }
+  function setWalk(on) { L.walk = on; $('tlWalk').checked = on; if (on) L.feet = null; }
+  function aim() { // desktop: camera ray through the screen centre
+    const t = T(); if (!t) return null;
+    const cp = Math.cos(cam.pitch), d = [-Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), -Math.cos(cam.yaw) * cp];
+    const h = t.map.raycast(cam.pos, d, 80); return h ? { ...h, d } : null;
+  }
+  // bring the GPU up to date with the field: evaluate dirty chunks, re-mesh, re-upload only those slots
+  function sync(label) {
+    const t = T(); if (!t) return;
+    const m = t.map, e0 = performance.now(), ev = m.stats.evalMs, u = m.update(), e1 = performance.now();
+    const keysM = [...m.dirtyM]; m.dirtyM.clear(); const done = [];
+    for (const K of keysM) { const [x, y, z] = K.split(',').map(Number); done.push([K, meshChunk(m, x, y, z)]); }
+    const e2 = performance.now(); t.buf.bytes = 0;
+    for (const [K, mm] of done) t.buf.place(R, K, mm);
+    const compacted = t.buf.waste() > 0.35 && t.buf.slots.size > 8; if (compacted) t.buf.compact(R, t.buf.sV, t.buf.sI);
+    R.geomCount(t.buf.V.end); R.idxCount(t.buf.I.end); const e3 = performance.now(); R.geomChanged(); const e4 = performance.now();
+    t.tris = t.buf.used().i / 3;
+    L.last = { label, evaluated: u.evaluated, remeshed: keysM.length, evalMs: e1 - e0, meshMs: e2 - e1, uploadMs: e3 - e2, skyMs: e4 - e3, uploadKB: t.buf.bytes / 1024, compacted, totalMs: e4 - e0 };
+    stats();
+    return L.last;
+  }
+  function edit(kind, at) {
+    const t = T(); if (!t) return null; const h = at || aim(); if (!h) { say('aim at the ground first'); return null; }
+    if (t.map.locked(h.p)) { say('that spot is locked'); return null; }
+    const r = L.brush, m = t.map, d = h.d || [0, -1, 0];
+    if (kind === 'carve' || kind === 'fill') {
+      const s = kind === 'carve' ? 0.35 : -0.35, c = [h.p[0] + d[0] * r * s, h.p[1] + d[1] * r * s, h.p[2] + d[2] * r * s];
+      const f = { id: 'e' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), op: 'blob', mode: kind === 'carve' ? 'sub' : 'add', c: c.map((v) => +v.toFixed(3)), r, seed: (Math.random() * 1e6) | 0 };
+      m.addFeature(f); push({ undo: () => m.removeFeature(f), redo: () => m.addFeature(f) });
+    } else if (kind === 'smooth') {
+      const p = h.p, v = m.v, before = snapSculpt(m, p, r + 1);
+      m.sculptBox(p.map((q) => q - r - v), p.map((q) => q + r + v), (x, y, z, dd) => {
+        const w = 1 - Math.hypot(x - p[0], y - p[1], z - p[2]) / r; if (w <= 0 || Math.abs(dd) > 1.5) return undefined;
+        const avg = (m.d(x + v, y, z) + m.d(x - v, y, z) + m.d(x, y + v, z) + m.d(x, y - v, z) + m.d(x, y, z + v) + m.d(x, y, z - v)) / 6;
+        return dd + (avg - dd) * 0.8 * w;
+      });
+      const after = snapSculpt(m, p, r + 1); push({ undo: () => restoreSculpt(m, before), redo: () => restoreSculpt(m, after) });
+    }
+    return sync(kind);
+  }
+  function push(e) { L.undo.push(e); if (L.undo.length > 200) L.undo.shift(); L.redo.length = 0; }
+  function undo() { const e = L.undo.pop(); if (!e) { say('nothing to undo'); return; } e.undo(); L.redo.push(e); sync('undo'); }
+  function redo() { const e = L.redo.pop(); if (!e) { say('nothing to redo'); return; } e.redo(); L.undo.push(e); sync('redo'); }
+  function lockAim() { const t = T(); const h = aim(); if (!t || !h) { say('aim at the ground first'); return; } const p = h.p; t.map.locks.push({ min: [p[0] - 5, p[1] - 5, p[2] - 5], max: [p[0] + 5, p[1] + 5, p[2] + 5] }); say(`locked a 10 m box (${t.map.locks.length} lock${t.map.locks.length > 1 ? 's' : ''})`); }
+  function regen(region) {
+    const t = T(); if (!t) return null; const m = t.map, g = m.doc.generator;
+    const params = { mountains: +$('tlMount').value, ruggedness: +$('tlRug').value, erosion: +$('tlEro').value }, seed = +$('tlSeed').value | 0;
+    if (region) { const h = aim(); if (!h) { say('aim at the ground first'); return null; } const p = h.p; m.regenerate({ min: [p[0] - 10, 0, p[2] - 10], max: [p[0] + 10, 0, p[2] + 10], margin: 6, seed, params }); }
+    else { g.seed = seed; Object.assign(g.params, params); g.patches = []; m.regenerate(); }
+    const r = sync(region ? 'regenerate region' : 'regenerate map'); t.layers = null; drawLayer();
+    for (const [k, q] of Object.entries(scene().presets || {})) { if (k === 'over' || k === 'chamber' || k === 'tunnel') continue; const g0 = m.ground(q.pos[0], 40, q.pos[2], 0, 60); if (g0 != null) q.pos[1] = g0 + 1.7; } // outdoor spots stay on the new ground
+    return r;
+  }
+  function save() {
+    const t = T(); if (!t) return; const js = JSON.stringify(t.map.toJSON());
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([js], { type: 'application/json' })); a.download = 'pixtura-map.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    say(`saved ${(js.length / 1024).toFixed(1)} KB`);
+  }
+  async function load(file) {
+    if (!file) return; const t = T(); if (!t) return;
+    try { const doc = JSON.parse(await file.text()); if (doc.format !== 'pixtura.map') throw new Error('not a pixtura.map file'); t.map = new TerrainMap(doc); L.undo.length = 0; L.redo.length = 0; sync('load'); t.layers = null; drawLayer(); }
+    catch (e) { say('load failed: ' + e.message); }
+  }
+  // ---- layer preview (top-down) through the common env interface
+  function drawLayer() {
+    const t = T(), cv = $('tlCanvas'); if (!t || !cv || root.hidden) return;
+    if (!t.layers) t.layers = new EnvLayers(t.map);
+    const E = t.layers, ctx = cv.getContext('2d'), N = 192, img = ctx.createImageData(N, N), M = t.map;
+    let lo = Infinity, hi = -Infinity; const vals = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = M.min[0] + (i + 0.5) * (M.max[0] - M.min[0]) / N, z = M.min[2] + (j + 0.5) * (M.max[2] - M.min[2]) / N;
+      let v;
+      if (L.view === 'enclosure') { // cover over the walkable floor nearest the generated surface (caves show through)
+        v = 0; for (let y = M.hmin - 1; y < M.heightAt(x, z) + 1; y += 1.5) { if (M.d(x, y, z) > 0.3 && M.d(x, y - 0.6, z) < 0) { v = Math.max(v, M.d(x, y + 2.5, z) < 0.5 ? 1 : 0); } }
+      } else v = E.sample(L.view, x, 0, z);
+      vals[j * N + i] = v; lo = Math.min(lo, v); hi = Math.max(hi, v);
+    }
+    for (let k = 0; k < N * N; k++) { const q = (vals[k] - lo) / (hi - lo || 1), c = ramp(q); img.data[k * 4] = c[0]; img.data[k * 4 + 1] = c[1]; img.data[k * 4 + 2] = c[2]; img.data[k * 4 + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+    const p = L.feet || cam.pos; ctx.fillStyle = '#fff'; ctx.fillRect(((p[0] - M.min[0]) / (M.max[0] - M.min[0])) * N - 2, ((p[2] - M.min[2]) / (M.max[2] - M.min[2])) * N - 2, 4, 4);
+    $('tlViewNote').textContent = `${ENV_LAYERS[L.view]} (${lo.toFixed(2)} … ${hi.toFixed(2)})${L.view === 'enclosure' ? ' — covered floor (caves, arch) in bright' : ''}`;
+  }
+  function stats() {
+    const t = T(), el = $('tlStats'); if (!el) return;
+    if (!t) { el.textContent = 'Open the Terrain Lab to see the volume.'; return; }
+    const m = t.map, mem = m.memory(), b = t.build, l = L.last;
+    el.textContent = [
+      `world ${m.max[0] - m.min[0]}×${m.max[1] - m.min[1]}×${m.max[2] - m.min[2]} m, voxel ${m.v} m, ${m.nc.join('×')} chunks of ${CH}³`,
+      `chunks: ${mem.dense} stored, ${mem.uniform} solid/empty (1 value each), ${(mem.bytes / 1024).toFixed(0)} KB of samples`,
+      `mesh: ${Math.round(t.tris).toLocaleString()} triangles, ${t.buf.used().v.toLocaleString()} shared vertices in ${t.buf.slots.size} chunk slots; GPU ${((t.buf.V.end * FLOATS * 4 + t.buf.I.end * 4) / 1048576).toFixed(1)} MB`,
+      `first build: ${b.evalMs.toFixed(0)} ms field + ${b.meshMs.toFixed(0)} ms meshing (this machine, not the Quest)`,
+      `features ${m.doc.features.length}, locks ${m.locks.length}, sculpt chunks ${m.sculpt.size}, generator patches ${(m.doc.generator.patches || []).length}`,
+      l ? `last ${l.label}: ${l.evaluated} chunks evaluated, ${l.remeshed} re-meshed, ${l.uploadKB.toFixed(0)} KB uploaded; ${l.evalMs.toFixed(1)} + ${l.meshMs.toFixed(1)} + ${l.uploadMs.toFixed(1)} ms (+ ${l.skyMs.toFixed(1)} ms sky/shadow)` : 'no edits yet: aim at the ground and press X',
+      L.msg ? '· ' + L.msg : '',
+    ].filter(Boolean).join('\n');
+  }
+  // ---- walking: the floor under you and push-out from walls, queried from the same field as the mesh
+  function walkStep(feet, mx, mz, dt, jump) {
+    const m = T().map, nx = feet[0] + mx, nz = feet[2] + mz;
+    let g = m.ground(nx, feet[1], nz, 0.6, 30), ok = g !== null && g <= feet[1] + 0.6;
+    if (ok && m.d(nx, Math.max(g, feet[1]) + 1.62, nz) < 0.12) ok = false; // no headroom
+    if (ok && g > feet[1] + 0.02 && m.grad(nx, g + 0.05, nz)[1] < 0.55) ok = false; // too steep to climb (walls, tunnel sides)
+    if (ok) { feet[0] = nx; feet[2] = nz; } else g = m.ground(feet[0], feet[1], feet[2], 0.6, 30);
+    if (jump && L.vy === 0 && g !== null && feet[1] - g < 0.05) L.vy = 4.2;
+    if (L.vy > 0 || g === null || g < feet[1] - 0.4) { // airborne
+      L.vy -= 9.8 * dt; feet[1] += L.vy * dt;
+      if (L.vy > 0 && m.d(feet[0], feet[1] + 1.75, feet[2]) < 0.1) L.vy = 0;
+      if (g !== null && feet[1] <= g) { feet[1] = g; L.vy = 0; }
+    } else { feet[1] = g; L.vy = 0; }
+    m.collide(feet, 0.3, 1.7);
+    if (feet[1] < m.min[1] + 1) { const p = scene().presets.start; feet[0] = p.pos[0]; feet[1] = p.pos[1] - 1.7; feet[2] = p.pos[2]; L.vy = 0; }
+  }
+  function deskStep(dt, stepDesktop) {
+    if (!L.walk) { stepDesktop(dt); L.feet = null; return; }
+    const m = T().map;
+    if (!L.feet) { const g = m.ground(cam.pos[0], cam.pos[1] - 1.0, cam.pos[2], 0.9, 60); L.feet = [cam.pos[0], g ?? cam.pos[1] - 1.7, cam.pos[2]]; L.vy = 0; }
+    const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+    const s = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+    const sp = S.speed * 0.8 * (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2 : 1) * dt, c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw);
+    let mx = -sn * f + c * s, mz = -c * f - sn * s; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
+    walkStep(L.feet, mx * sp, mz * sp, dt, keys.has('Space'));
+    cam.pos[0] = L.feet[0]; cam.pos[1] = L.feet[1] + 1.7; cam.pos[2] = L.feet[2];
+  }
+  function xrStep(dt) { // after the stick locomotion moved player.pos: follow the floor, refuse walls (no turning, no automatic motion)
+    if (!L.walk || !T()) { L.vrPrev = null; return; }
+    const p = player.pos, prev = L.vrPrev || [...p], mx = p[0] - prev[0], mz = p[2] - prev[2];
+    const feet = [prev[0], prev[1], prev[2]]; walkStep(feet, mx, mz, dt, false);
+    p[0] = feet[0]; p[1] = feet[1]; p[2] = feet[2]; L.vrPrev = [...p];
+  }
+  addEventListener('keydown', (e) => {
+    if (!L.active || /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+    if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); if (e.code === 'KeyY' || e.shiftKey) redo(); else undo(); return; }
+    if (e.code === 'KeyX') edit('carve'); else if (e.code === 'KeyV') edit('fill'); else if (e.code === 'KeyB') edit('smooth'); else if (e.code === 'KeyT') setWalk(!L.walk);
+  });
+  setInterval(() => { if (L.active && !root.hidden) drawLayer(); }, 1500);
+  return {
+    get active() { return L.active; },
+    enter() { L.active = true; L.feet = null; L.vrPrev = null; L.undo.length = 0; L.redo.length = 0; L.last = null; L.msg = ''; const t = T(); if (t) t.layers = null; stats(); drawLayer(); },
+    leave() { L.active = false; L.feet = null; },
+    deskStep, xrStep, edit, undo, redo, regen, sync, aim, setWalk, stats, drawLayer,
+    lock: (min, max) => T().map.locks.push({ min, max }), state: L,
+    hudLines: () => (inVR() ? [`Terrain Lab · ${L.walk ? 'walking' : 'flying'}`] : []),
+  };
+}
+
+function snapSculpt(m, p, r) { // copies of the sculpt chunks a brush at p (radius r) can touch, for undo
+  const out = new Map(), s = CH * m.v;
+  for (let cz = Math.floor((p[2] - r - m.min[2]) / s); cz <= Math.floor((p[2] + r - m.min[2]) / s); cz++)
+    for (let cy = Math.floor((p[1] - r - m.min[1]) / s); cy <= Math.floor((p[1] + r - m.min[1]) / s); cy++)
+      for (let cx = Math.floor((p[0] - r - m.min[0]) / s); cx <= Math.floor((p[0] + r - m.min[0]) / s); cx++) { const K = m.key(cx, cy, cz), a = m.sculpt.get(K); out.set(K, a ? a.slice() : null); }
+  return out;
+}
+function restoreSculpt(m, snap) { for (const [K, a] of snap) { if (a) m.sculpt.set(K, a.slice()); else m.sculpt.delete(K); m.dirtyS.add(K); } }
+function ramp(q) { // dark violet -> teal -> pale yellow
+  const s = [[22, 16, 40], [40, 70, 120], [40, 150, 140], [170, 210, 110], [250, 245, 190]], f = Math.min(0.9999, Math.max(0, q)) * (s.length - 1), i = Math.floor(f), t = f - i;
+  return [0, 1, 2].map((k) => s[i][k] + (s[i + 1][k] - s[i][k]) * t);
+}

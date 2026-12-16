@@ -153,6 +153,7 @@ li{margin:3px 0}
     <button role="tab" aria-selected="false" aria-controls="tField" id="tabF">Battlefield</button>
     <button role="tab" aria-selected="false" aria-controls="tSound" id="tabS">Sound</button>
     <button role="tab" aria-selected="false" aria-controls="tZombie" id="tabZ">Zombie Lab</button>
+    <button role="tab" aria-selected="false" aria-controls="tTerrain" id="tabTr">Terrain</button>
     <button role="tab" aria-selected="false" aria-controls="tBench" id="tabB">Bench</button>
     <button role="tab" aria-selected="false" aria-controls="tAbout" id="tabA">Pipeline</button>
   </div>
@@ -161,6 +162,7 @@ li{margin:3px 0}
     <div class="scenes" role="group" aria-label="Scene">
       <button data-scene="forest" class="feat" aria-pressed="false">Forest Walk<small>walk the gravity-aligned forest</small></button>
       <button data-scene="zombie" aria-pressed="false">Zombie Lab<small>survive the forest on foot</small></button>
+      <button data-scene="terrain" aria-pressed="false">Terrain Lab<small>caves, arches, tunnels (volume)</small></button>
       <button data-scene="battlefield" aria-pressed="false">Battlefield</button>
       <button data-scene="tree" aria-pressed="false">Tree Lab</button>
       <button data-scene="spire" aria-pressed="false">Spire</button>
@@ -224,7 +226,7 @@ li{margin:3px 0}
     <div class="ctl"><label for="snow">Winter (snow, ice)</label><output id="snowV"></output><input id="snow" type="range" min="0" max="1" step="0.05"></div>
     <div class="ctl"><label for="wind">Wind</label><output id="windV"></output><input id="wind" type="range" min="0" max="1.5" step="0.05"></div>
     <h3>Navigation</h3>
-    <div class="ctl"><label for="sceneSel">Scene</label><select id="sceneSel"><option value="castle">Castle (test scene)</option><option value="spire">Spire section (showcase)</option><option value="tree">Tree Lab (Artistic Study 001)</option><option value="battlefield">Battlefield Lab (scalability)</option><option value="forest">Forest Walk (stability benchmark)</option><option value="biome">Battlefield biomes (conifer study)</option><option value="zombie">Zombie Lab (sandbox)</option></select></div>
+    <div class="ctl"><label for="sceneSel">Scene</label><select id="sceneSel"><option value="castle">Castle (test scene)</option><option value="spire">Spire section (showcase)</option><option value="tree">Tree Lab (Artistic Study 001)</option><option value="battlefield">Battlefield Lab (scalability)</option><option value="forest">Forest Walk (stability benchmark)</option><option value="biome">Battlefield biomes (conifer study)</option><option value="zombie">Zombie Lab (sandbox)</option><option value="terrain">Terrain Lab (volumetric prototype)</option></select></div>
     <div class="presets" id="presetBox"></div>
     <div class="ctl"><label for="spd">Movement speed</label><output id="spdV"></output><input id="spd" type="range" min="1" max="20" step="1"></div>
     <label class="chk"><input type="checkbox" id="loco">VR smooth locomotion (left stick)</label>
@@ -257,6 +259,7 @@ li{margin:3px 0}
   <section role="tabpanel" id="tField" hidden></section>
   <section role="tabpanel" id="tSound" hidden></section>
   <section role="tabpanel" id="tZombie" hidden></section>
+  <section role="tabpanel" id="tTerrain" hidden></section>
   <section role="tabpanel" id="tBench" hidden>
     <h3>Benchmark</h3>
     <p class="note">Renders all four modes, plus deferred vs forward for mode 4, at the current pixel settings into a 960×540 offscreen target. It measures frame cost along a dolly, and shimmer during a slow sub-pixel camera drift.</p>
