@@ -326,6 +326,15 @@ export function reloadClack(sr, seed) { // magazine out, a pause, magazine in, t
   const y = resonate(x, [[1800 + 200 * r(), 18, 1], [3600 + 300 * r(), 25, 0.6], [700, 10, 0.4]], sr);
   return normalize(fadeEdges(y, sr, 0.0002, 0.05), 0.75);
 }
+// the reload in three parts, played in time with the reload (player.js): magazine out, magazine in, the slide racked
+export function magOut(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.25 * sr)); grain(x, 0, sr * 0.0007, 0.8, r); grain(x, Math.round(0.035 * sr), sr * 0.0012, 0.5, r); const n = white(Math.round(0.12 * sr), r); filt(n, 'bp', 2400, 1.2, sr); for (let i = 0; i < n.length; i++) x[Math.round(0.04 * sr) + i] += n[i] * 0.12 * Math.exp(-i / (0.03 * sr));
+  return normalize(fadeEdges(resonate(x, [[1500 + 200 * r(), 16, 1], [3300 + 300 * r(), 22, 0.5]], sr), sr, 0.0002, 0.04), 0.7); }
+export function magIn(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.22 * sr)); grain(x, 0, sr * 0.0006, 1, r); grain(x, Math.round((0.018 + 0.006 * r()) * sr), sr * 0.0005, 0.9, r); thump(x, sr, r, 0, 0.03, 320, 0.5);
+  return normalize(fadeEdges(resonate(x, [[2000 + 200 * r(), 20, 1], [4200 + 300 * r(), 28, 0.6], [800, 10, 0.3]], sr), sr, 0.0002, 0.04), 0.85); }
+export function slideRack(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.3 * sr)); grain(x, 0, sr * 0.0008, 0.7, r); const n = white(Math.round(0.05 * sr), r); filt(n, 'bp', 3000, 1, sr); for (let i = 0; i < n.length; i++) x[i] += n[i] * 0.2; grain(x, Math.round((0.075 + 0.01 * r()) * sr), sr * 0.0006, 1, r);
+  return normalize(fadeEdges(resonate(x, [[2500 + 300 * r(), 24, 1], [5200 + 400 * r(), 34, 0.6], [1100, 12, 0.4]], sr), sr, 0.0002, 0.06), 0.9); }
+export function ammoPick(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.35 * sr)); for (let k = 0; k < 7; k++) grain(x, Math.round((0.01 + 0.2 * r()) * sr), sr * 0.0004, 0.4 + 0.6 * r(), r);
+  return normalize(fadeEdges(resonate(x, [[3800 + 500 * r(), 40, 1], [6200 + 500 * r(), 50, 0.7], [2300, 30, 0.4]], sr), sr, 0.0002, 0.05), 0.75); }
 export function hitFlesh(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.18 * sr)); thump(x, sr, r, 0, 0.06, 240 + 80 * r(), 1); const n = white(Math.round(0.08 * sr), r); filt(n, 'bp', 700, 0.9, sr); for (let i = 0; i < n.length; i++) x[i] += n[i] * 0.4 * Math.exp(-i / (0.02 * sr)); return normalize(fadeEdges(x, sr, 0.0005, 0.04), 0.85); }
 export function hitWood(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.3 * sr)); grain(x, 0, sr * 0.001, 2, r); const y = resonate(Float32Array.from(x), [[420 + 160 * r(), 10, 1], [1150 + 300 * r(), 14, 0.5]], sr); const c = new Float32Array(x.length); crackles(c, sr, r, 14, 0.005, 0.08, 0.5); filt(c, 'hp', 1800, 0.7, sr); for (let i = 0; i < x.length; i++) x[i] += y[i] * 0.7 + c[i]; return normalize(fadeEdges(x, sr, 0.0002, 0.05), 0.85); }
 export function zombieAttack(sr, seed) { // a rasping snarl: a faster, rougher groan with a breathy rush
@@ -337,7 +346,7 @@ export function zombieAttack(sr, seed) { // a rasping snarl: a faster, rougher g
 }
 export function zombieFall(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.8 * sr)); thump(x, sr, r, 0, 0.12, 120, 1); thump(x, sr, r, 0.18 + 0.05 * r(), 0.1, 150, 0.7); const y = new Float32Array(x.length); crackles(y, sr, r, 60, 0.0, 0.45, 0.5, [0.4, 2]); filt(y, 'bp', 1400, 0.6, sr); for (let i = 0; i < x.length; i++) x[i] += y[i]; return normalize(fadeEdges(x, sr, 0.001, 0.1), 0.85); }
 export function hurt(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.35 * sr)); thump(x, sr, r, 0, 0.09, 200, 1); const b = breath(sr, seed + 3, true); for (let i = 0; i < x.length && i < b.length; i++) x[i] += b[i] * 0.6 * Math.exp(-i / (0.12 * sr)); return normalize(fadeEdges(x, sr, 0.001, 0.05), 0.8); }
-export const ZBANK = [['shot', 3, gunshot], ['dry', 2, dryFire], ['reload', 2, reloadClack], ['hit_flesh', 3, hitFlesh], ['hit_wood', 3, hitWood], ['zattack', 3, zombieAttack], ['zdeath', 2, zombieFall], ['hurt', 2, hurt]];
+export const ZBANK = [['shot', 3, gunshot], ['dry', 2, dryFire], ['reload', 2, reloadClack], ['mag_out', 2, magOut], ['mag_in', 2, magIn], ['slide', 2, slideRack], ['ammo', 2, ammoPick], ['hit_flesh', 3, hitFlesh], ['hit_wood', 3, hitWood], ['zattack', 3, zombieAttack], ['zdeath', 2, zombieFall], ['hurt', 2, hurt]];
 export const bankList = (extra) => (extra === 'zombie' ? [...BANK, ...ZBANK] : BANK);
 // in a worker when possible (no main-thread work at all), else on the main thread in slices of ~6 ms
 export function buildBankWorker(sr, onProgress, extra = '') {

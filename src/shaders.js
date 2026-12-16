@@ -2975,28 +2975,29 @@ void main(){
 // dark rgb, emissive | mid rgb | light rgb. One instance per shape, no vertex attributes.
 export const ACTOR_VS = BF_VS.slice(0, BF_VS.indexOf('void main(){')) + `
 uniform highp sampler2D uActShapes; uniform vec3 uCam; // this eye: near shapes must face the eye itself, not the 2 m LOD origin
-flat out vec4 vS0; flat out vec4 vS1; flat out vec3 vC0; flat out vec3 vC1; flat out vec3 vC2; flat out float vEm;
+flat out vec4 vS0; flat out vec4 vS1; flat out vec3 vC0; flat out vec3 vC1; flat out vec3 vC2; flat out float vEm; flat out float vFlat;
 vec4 ash(int i, int k){ int t = i * 5 + k; return texelFetch(uActShapes, ivec2(t % 1024, t / 1024), 0); }
 void main(){
   int i = gl_InstanceID; vScale = 1.0; vTint = 0.0;
   vec4 a = ash(i, 0), b = ash(i, 1), d0 = ash(i, 2), d1 = ash(i, 3), d2 = ash(i, 4);
-  vC0 = d0.rgb; vC1 = d1.rgb; vC2 = d2.rgb; vEm = d0.w;
+  vC0 = d0.rgb; vC1 = d1.rgb; vC2 = d2.rgb; vEm = d0.w; vFlat = d1.w; // flat: a disc at A facing B - A (blood, bullet holes)
   vec2 q2 = QC[gl_VertexID % 6];
   vFace = vec4(0.0); vSlot = S_FOLIAGE; vAO = 1.0; vSeed = 0.0;
   vec3 A = a.xyz, B = b.xyz; float ra = a.w, rb = b.w, len = length(B - A);
   vec3 q = normalize(uCam - (A + B) * 0.5), Ax;
+  if (vFlat > 0.5) { q = normalize(B - A); B = A; len = 0.0; }
   if (len < 1e-3) { Ax = normalize(cross(q, normalize(cross(vec3(0.0, 1.0, 0.0), q) + vec3(1e-4, 0.0, 0.0)))); len = 0.0; } else Ax = (B - A) / len;
   vec3 S = cross(Ax, q); float sl = length(S); S = sl > 1e-3 ? S / sl : normalize(cross(Ax, vec3(0.31, 0.0, 0.95)));
   vec3 Nq = cross(S, Ax); if (dot(Nq, q) < 0.0) Nq = -Nq;
   float t = q2.y * 0.5 + 0.5, w = max(ra, rb) * 1.05, ext = max(ra, rb);
-  vW = A - Ax * ext + Ax * (len + 2.0 * ext) * t + S * q2.x * w + Nq * ext * 0.5; vN = Nq; vT = S; vB = Ax;
+  vW = A - Ax * ext + Ax * (len + 2.0 * ext) * t + S * q2.x * w + Nq * (vFlat > 0.5 ? 0.0 : ext * 0.5); vN = Nq; vT = S; vB = Ax;
   vUV = vec2(q2.x * w, (len + 2.0 * ext) * t - ext);
   vS0 = vec4(A, ra); vS1 = vec4(len < 1e-3 ? A : B, rb);
   vAtlas = vec4(0.0, 0.0, 0.0, -9.0);
   gl_Position = uVP * vec4(vW, 1.0);
 }`;
 export const ACTOR_FS = (() => { const f = directFS(true); return f.slice(0, f.lastIndexOf('void main(){')); })() + `
-flat in vec4 vS0; flat in vec4 vS1; flat in vec3 vC0; flat in vec3 vC1; flat in vec3 vC2; flat in float vEm;
+flat in vec4 vS0; flat in vec4 vS1; flat in vec3 vC0; flat in vec3 vC1; flat in vec3 vC2; flat in float vEm; flat in float vFlat;
 float actHash(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float actShadow(vec3 Ws){ vec4 lp = uLightVP * vec4(Ws + uSunDir * 0.08, 1.0); vec3 lc = lp.xyz / lp.w * 0.5 + 0.5;
   if (all(greaterThan(lc.xy, vec2(0.0))) && all(lessThan(lc.xy, vec2(1.0)))) return lc.z - 0.0015 > texture(uShadowTex, lc.xy).r ? 0.0 : 1.0; return 1.0; }
@@ -3018,9 +3019,10 @@ void main(){
   vec3 Wc = P + vT * (uvc.x - UVp.x) + vB * (uvc.y - UVp.y);
   vec3 A = vS0.xyz, B = vS1.xyz, ab = B - A; float tt = clamp(dot(Wc - A, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
   vec3 cl = A + ab * tt, dv = Wc - cl; float w = mix(vS0.w, vS1.w, tt), s = length(dv) / max(w, 1e-4);
-  if (s > 1.0) discard;
+  if (s > (vFlat > 0.5 ? 0.62 + 0.38 * actHash(floor(Wc / tsz) + floor(A * 7.0)) : 1.0)) discard; // flat discs: a ragged edge, art pixel by art pixel
   vec3 col;
   if (vEm > 0.5) col = vC2;
+  else if (vFlat > 0.5) { float sv = actShadow(Wc + vN * 0.02), sc = 0.5 + 0.3 * dot(vN, uSunDir) - 0.3 * (1.0 - sv) + 0.25 * (actHash(floor(Wc / tsz) + 3.7) - 0.5) - 0.25 * s; col = sc > 0.62 ? vC2 : sc < 0.36 ? vC0 : vC1; }
   else {
     float sd = sign(dot(dv, vT)); vec3 n = normalize(vT * sd * s + vN * sqrt(max(1.0 - s * s, 0.0)));
     float sv = actShadow(cl + n * w), ndl = dot(n, uSunDir), dab = actHash(floor(Wc / (tsz * 1.5)) + floor(A * 3.0)) - 0.5;

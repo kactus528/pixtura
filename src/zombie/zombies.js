@@ -6,9 +6,11 @@
 //   sight     a periodic look at the player's head and chest through the world's sight march (terrain, trunks, understory,
 //             daylight), inside a field of view; seeing long enough turns investigating into pursuit.
 // Movement: flow fields over the 2 m cells toward the goal, collision sliding round trunks and logs, terrain following.
+// Gore: a hit leaves a wound on the struck capsule and sprays blood (gore.js); a headshot kills and takes the head.
 // Body: 11 capsules posed procedurally every frame near the player (walk cycle by distance travelled, reaching arms, a
 // lunge, a flinch, a fall); they are both what is drawn (the actor pass) and what bullets hit.
 import { rng } from '../sound/synth.js';
+import { BLOOD } from './gore.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const Z_DEFAULTS = { count: 12, speed: 1, aggression: 1, detection: 1, hp: 100, damage: 15, respawn: true, respawnDelay: 20, aiHz: 10, simDist: 60, animDist: 25, drawDist: 70, audioDist: 45 };
@@ -62,7 +64,7 @@ export class Horde {
     for (const Z of this.list.slice()) {
       const dP = Math.hypot(Z.x - P.head[0], Z.z - P.head[2]); Z.dP = dP;
       if (Z.state === 'dead') { if (cfg.respawn && t - Z.deadT > cfg.respawnDelay) { this.remove(Z); if (this.list.length < cfg.count) this.spawn(P.head, 30); } continue; }
-      if (dP > cfg.simDist && Z.state !== 'pursue') { frozen++; Z.speed = 0; continue; }
+      if (dP > cfg.simDist && Z.state !== 'pursue' && !Z.called) { frozen++; Z.speed = 0; continue; }
       sim++;
       if (t >= Z.aiNext) { Z.aiNext = t + 1 / cfg.aiHz; this.think(Z, P, t); }
       this.move(Z, dt, P, t);
@@ -126,12 +128,27 @@ export class Horde {
     const px = Z.x - P.head[0], pz = Z.z - P.head[2], pd = Math.hypot(px, pz); if (pd < 0.55 && pd > 1e-4 && P.alive) { Z.x = P.head[0] + px / pd * 0.55; Z.z = P.head[2] + pz / pd * 0.55; }
   }
   // ---- damage from the player's weapon
-  hit(Z, part, dmg, at, from) {
+  // part: head, body or limb; at: the world point struck; ci: the capsule struck (for the wound); d: the bullet's direction
+  hit(Z, part, dmg, at, from, ci, d) {
     const W = this.W; if (Z.state === 'dead') return false;
     Z.hp -= dmg * (part === 'head' ? 2.5 : part === 'limb' ? 0.7 : 1); Z.hitT = W.now; Z.lastSeen = [from[0], from[2]]; Z.seenT = W.now - 0.5;
-    if (Z.hp <= 0) { Z.state = 'dead'; Z.deadT = W.now; Z.speed = 0; Z.fallDir = this.r() < 0.6 ? -1 : 1; this.st.kills++; this.syncEar(Z);
+    if (part === 'head' && this.cfg.headshotKills !== false) { Z.hp = 0; Z.headless = true; } // one headshot kills (and takes the head)
+    this.wound(Z, ci, at);
+    const dead = Z.hp <= 0; if (this.gore && d) this.gore.spray(at, d, part, dead);
+    if (dead) { Z.state = 'dead'; Z.deadT = W.now; Z.speed = 0; Z.fallDir = this.r() < 0.6 ? -1 : 1; this.st.kills++; this.syncEar(Z);
+      if (this.gore) { const f = Z.fallDir * 0.75; this.gore.pool(Z.x + Math.sin(Z.yaw) * f, Z.z + Math.cos(Z.yaw) * f); }
+      this.onKill && this.onKill(Z);
       W.sound({ kind: 'zdeath', x: Z.x, y: Z.y + 0.5, z: Z.z, db: 70, src: 'zombie', srcObj: Z, who: `zombie ${Z.id}` }, { name: 'zdeath', cat: 'zombie', prio: 7 }); return true; }
     Z.state = 'hit'; return false;
+  }
+  // a wound stays where the bullet went in: on the struck capsule, at the same height along it, on the same side (zombie frame)
+  wound(Z, ci, p) {
+    const c = Z.shapes && Z.shapes[ci]; if (!c) return;
+    const [a, , b] = c, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], uu = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
+    const q = uu > 1e-8 ? clamp(((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] + (p[2] - a[2]) * u[2]) / uu, 0, 1) : 0;
+    let dx = p[0] - a[0] - u[0] * q, dy = p[1] - a[1] - u[1] * q, dz = p[2] - a[2] - u[2] * q; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+    const cy = Math.cos(Z.yaw), sy = Math.sin(Z.yaw); // into the zombie's frame (undo its yaw)
+    (Z.wounds = Z.wounds || []).push({ ci, q, d: [dx * cy - dz * sy, dy, dx * sy + dz * cy] }); if (Z.wounds.length > 10) Z.wounds.shift();
   }
   // ---- pose: capsules [ax, ay, az, ra, bx, by, bz, rb, tones, part] in world space
   pose(Z, t) {
@@ -167,10 +184,14 @@ export class Horde {
     }
     const sh = Z.shirt;
     add(toW(pts.pelvis), 0.15, toW(pts.chest), 0.19, sh, 'body');
-    add(toW(pts.neck), 0.06, toW(pts.head), 0.06, SKIN, 'body');
-    add(toW(pts.head), 0.12, toW(pts.head), 0.12, SKIN, 'head');
+    if (Z.headless) { const top = toW(up([0, 1.58, 0.05])); add(toW(pts.neck), 0.065, top, 0.055, BLOOD, 'body'); add(top, 0.05, top, 0.05, BLOOD, 'body'); } // the stump (two shapes, as many as neck and head)
+    else { add(toW(pts.neck), 0.06, toW(pts.head), 0.06, SKIN, 'body'); add(toW(pts.head), 0.12, toW(pts.head), 0.12, SKIN, 'head'); }
     for (const [hip, knee, ank] of legs) { add(toW(hip), 0.075, toW(knee), 0.065, PANTS, 'limb'); add(toW(knee), 0.06, toW(ank), 0.05, PANTS, 'limb'); }
     for (const [s0, el, wr] of arms) { add(toW(s0), 0.06, toW(el), 0.05, sh, 'limb'); add(toW(el), 0.045, toW(wr), 0.04, SKIN, 'limb'); }
+    if (Z.wounds) { const cy = Math.cos(Z.yaw), sy = Math.sin(Z.yaw);
+      for (const w of Z.wounds) { const c = caps[w.ci]; if (!c) continue; const [a, ra, b, rb] = c, r = ra + (rb - ra) * w.q;
+        const d = [w.d[0] * cy + w.d[2] * sy, w.d[1], -w.d[0] * sy + w.d[2] * cy], o = [a[0] + (b[0] - a[0]) * w.q + d[0] * r * 0.85, a[1] + (b[1] - a[1]) * w.q + d[1] * r * 0.85, a[2] + (b[2] - a[2]) * w.q + d[2] * r * 0.85];
+        caps.push([o, 0.045, o, 0.045, BLOOD, 'wound']); } }
     return caps;
   }
   // every zombie's capsules for this frame (animation LOD: far ones re-posed every 4th frame), within the draw distance
@@ -189,7 +210,7 @@ export class Horde {
     let best = null;
     for (const Z of this.list) {
       if (Z.state === 'dead' || !Z.shapes || Z.dP > maxD + 2) continue;
-      for (const [a, ra, b, rb, , part] of Z.shapes) { const tt = raySeg(o, d, a, b, Math.max(ra, rb) * 1.1); if (tt != null && tt < maxD && (!best || tt < best.t)) best = { Z, part, t: tt }; }
+      Z.shapes.forEach(([a, ra, b, rb, , part], ci) => { if (part === 'wound') return; const tt = raySeg(o, d, a, b, Math.max(ra, rb) * 1.1); if (tt != null && tt < maxD && (!best || tt < best.t)) best = { Z, part, t: tt, ci }; });
     }
     return best;
   }

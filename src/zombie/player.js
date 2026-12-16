@@ -4,7 +4,8 @@
 //               collided too: the world is pushed back, never the view swung), physical crouching (a low head is quieter
 //               and harder to see). No head bobbing, no camera shake, nothing moves the view unasked.
 //   weapon      a handgun in the dominant hand: aim with the hand, trigger fires, A/X reloads (desktop: click, R).
-//               Recoil animates the gun only; the hand vibrates. Bullets hit zombies (head, body, limbs), trunks or ground.
+//               Recoil animates the gun only; the hand vibrates. Bullets hit zombies (head, body, limbs), trunks or ground, and
+//               leave a mark: a wound and blood, or a hole in bark or earth.
 //   body        health, damage from zombies, death and a quick restart; unlimited ammunition and invulnerability optional.
 // Every sound the player makes goes through world.sound (heard by birds, insects and zombies whether or not it is played).
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -62,10 +63,11 @@ export class ZPlayer {
     const best = Math.min(hz ? hz.t : Infinity, tt, tg); if (!isFinite(best)) { this.lastHit = null; return null; }
     const p = [mz[0] + d[0] * best, mz[1] + d[1] * best, mz[2] + d[2] * best];
     if (hz && hz.t === best) {
-      this.hits++; const killed = horde.hit(hz.Z, hz.part, c.damage, p, this.head);
+      this.hits++; const killed = horde.hit(hz.Z, hz.part, c.damage, p, this.head, hz.ci, d);
       W.sound({ kind: 'impact', x: p[0], y: p[1], z: p[2], db: 66, src: 'player', who: 'you (hit a zombie)' }, { name: 'hit_flesh', cat: 'weapon', prio: 20 });
       this.lastHit = { what: hz.part, killed, d: best, t }; return this.lastHit;
     }
+    if (horde.gore) horde.gore.hole(p, d, tt === best); // every shot leaves a mark
     W.sound({ kind: 'impact', x: p[0], y: p[1], z: p[2], db: tt === best ? 74 : 62, src: 'player', who: 'you (bullet impact)' }, { name: tt === best ? 'hit_wood' : 'step_dirt', cat: 'weapon', prio: 15, rate: tt === best ? 1 : 0.7 });
     this.lastHit = { what: tt === best ? 'tree' : 'ground', d: best, t }; return this.lastHit;
   }
@@ -74,8 +76,14 @@ export class ZPlayer {
     const take = c.unlimited ? c.mag - this.mag : Math.min(c.mag - this.mag, this.reserve);
     this.reloadUntil = t + c.reloadTime; this.pendingAmmo = take; if (!c.unlimited) this.reserve -= take;
     const mz = frame ? this.muzzle(frame) : this.head;
-    W.sound({ kind: 'reload', x: mz[0], y: mz[1], z: mz[2], db: 52, src: 'player', who: 'you (reloading)' }, { name: 'reload', cat: 'weapon', prio: 10 });
-    return true;
+    W.sound({ kind: 'reload', x: mz[0], y: mz[1], z: mz[2], db: 52, src: 'player', who: 'you (reloading)' }, null); // heard by zombies; what you hear is staged below
+    this.rStage = 0; this.reloadStep(); return true;
+  }
+  // the reload's sound and feel, in time with it: magazine out (at once), magazine in (55%), slide racked (88%: ready)
+  reloadStep() {
+    if (!this.reloadUntil) return; const W = this.W, rt = this.cfg.reloadTime, u = 1 - (this.reloadUntil - W.now) / rt;
+    const stages = [[0, 'mag_out', 58, 0.35, 25], [0.55, 'mag_in', 62, 0.6, 35], [0.88, 'slide', 64, 0.8, 45]];
+    while (this.rStage < stages.length && u >= stages[this.rStage][0]) { const [, n, db, k, ms] = stages[this.rStage++]; W.playHead(n, db, 0.96 + 0.08 * W.r()); this.buzz(this.allPads, k, ms); }
   }
   muzzle(f) { return this.local(f, [0, 0.035, -0.19]); }
   local(f, p) { return [f.o[0] + f.X[0] * p[0] + f.Y[0] * p[1] + f.Z[0] * p[2], f.o[1] + f.X[1] * p[0] + f.Y[1] * p[1] + f.Z[1] * p[2], f.o[2] + f.X[2] * p[0] + f.Y[2] * p[1] + f.Z[2] * p[2]]; }
@@ -91,6 +99,7 @@ export class ZPlayer {
   update(dt) {
     const t = this.W.now;
     this.recoil *= Math.exp(-dt * 14);
+    this.reloadStep();
     if (this.reloadUntil && t >= this.reloadUntil) { this.mag += this.pendingAmmo || 0; this.pendingAmmo = 0; this.reloadUntil = 0; }
     const want = this.alive ? this.cfg.vignette * Math.max(this.moving ? 1 : 0, this.turning) : 0;
     this.vig += (want - this.vig) * Math.min(1, dt * (want > this.vig ? 10 : 4));

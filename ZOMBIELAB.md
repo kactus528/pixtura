@@ -38,7 +38,9 @@ One bake per forest (2 m cells, 48 × 48), redone when the density changes (debo
 * **Weapon:** a handgun in the chosen hand, aimed with the hand. Trigger fires, A/X reloads.
   * Recoil animates the gun only; the controller vibrates. Hits on zombies (head ×2.5, body, limbs), trunks or ground.
   * Adjustable magazine, ammunition and damage; unlimited ammunition and invulnerability are optional.
+  * **Reload feedback:** three sounds in time with the reload (magazine out at once, magazine in at 55%, slide racked at 88%), each with a haptic click on the controllers. They play at the head, so they are always clear. The world still receives one `reload` event, so zombies nearby can hear you reload.
 * **Health:** a red ring flashes when you are hit; death draws a dark-red ring, and the trigger restarts.
+* **Ammunition boxes:** a killed zombie drops a box by chance (35% by default). It always drops one when your magazine, spare rounds and the boxes on the ground add up to less than a magazine. If you have no rounds at all and none are lying about, the nearest living zombie sheds a box, so a level can always be finished. Walk over a box to take it (12 rounds by default; a rattle and a haptic tick). Boxes never spin or bob. A small glint blinks above each one, and it never moves.
 * **Desktop:** click the view to aim with the mouse (pointer lock), click fires, W A S D move, R reloads, C crouches, Shift sprints, the arrow keys turn.
 
 ## Zombies
@@ -51,6 +53,21 @@ One type (`src/zombie/zombies.js`).
 * **Movement:** along flow fields, with sliding collision, terrain following and separation from each other.
 * **Sounds:** footsteps (the walker's scuffs), groans and attack and death cries, emitted as events (birds react to them).
 * **Body:** 11 capsules posed procedurally (walk cycle by distance, reaching arms, lunge, flinch, fall). They are both what is drawn and what bullets hit.
+* **Gore** (`src/zombie/gore.js`):
+  * Every hit leaves a wound on the struck capsule. It stays at the same place on the body as the zombie moves, up to 10 wounds per zombie.
+  * Every hit sprays blood: droplets fly from the exit side, with some coming back toward you. They fall under gravity as short streaks and leave splats where they land.
+  * A kill leaves a pool that spreads under the body over 4 s.
+  * **One headshot kills** (switchable) and takes the head: a bloody stump is left, with a much larger spray.
+  * Shots that miss leave bullet holes in bark and earth.
+  * Marks are flat discs with a ragged edge at the art-pixel scale, drawn by the actor pass. They are kept in a ring buffer (300 by default), and the oldest go first.
+  * Adjustable: blood on or off, blood amount, marks kept.
+* **Levels** (on by default):
+  * Kill every zombie to clear a level. Then either go to the next level (trigger, click or Enter) or quit to the Forest Walk (Q; in VR, B/Y or the off-hand A/X).
+  * Level *n* has *population + (n − 1) × step* zombies (step 6 by default), placed afresh: the level number is part of the seed.
+  * Starting a new level refills your health and keeps your ammunition.
+  * Dying restarts the current level.
+  * When three or fewer zombies remain, they are drawn toward you every 12 s, and they are not frozen by distance, so a lost straggler cannot stall the level.
+  * Switching levels off gives the endless sandbox, where the dead respawn.
 * **Adjustable:** population, speed, aggression, detection, health, damage and respawning. Cost controls: AI rate, animation LOD distance, simulation distance (frozen beyond, unless hunting), drawing distance, and the distance within which their sounds are played (perception is unaffected).
 
 ## Rendering of actors
@@ -109,7 +126,10 @@ Ribbons face each eye, not the 2 m LOD origin: facing the LOD origin made near s
 
 ## Compromises and incomplete parts
 
-* Actors cast no shadows and do not appear in the shadow map. Zombies have no hit decals or gore.
+* Actors cast no shadows and do not appear in the shadow map.
+* Blood marks lie on the bake's terrain, slightly above it. Tall understory plants hide them, and on uneven ground a mark can sink at one edge.
+* Bullet holes in bark sit on the collision circle facing the shooter, not on the drawn bark, so a hole may float a few centimetres off a gnarled trunk.
+* Droplets do not hit trunks, and zombies do not lose limbs (only the head).
 * Navigation is a 2 m grid plus local sliding. Zombies can bunch at a trunk before sliding round it, and they do not plan around logs (they step over low ones).
 * Sight ignores leaves in the canopy above 3 m beyond a light term. The understory density is per 2 m cell, not per plant.
 * One zombie type, one weapon. No story, inventory, quests or progression, by design.
@@ -122,5 +142,7 @@ Ribbons face each eye, not the 2 m LOD origin: facing the LOD origin made near s
 
 * `ident_t.js` (Forest Walk frames): run alone, the code before and after the lab gives identical hashes, four runs out of four. Runs in parallel vary for both versions (timing).
 * `ctrl_t.js` (control): a plain scene round trip, with no lab, does not reproduce the frames bit for bit. That is pre-existing renderer behaviour. So after a lab visit the smoke test checks the settings instead, and none differ.
+* `gore_t.js`: the staged reload sounds (`mag_out` at 0.00 s, `mag_in` at 0.80 s, `slide` at 1.30 s), a body hit (wound, spray, 34 damage), a headshot (one-shot kill, headless), a ground hole, 37 marks after 2 s, a box that lands and is picked up by walking onto it (+12 rounds and the pickup sound), a level cleared then level 2 with 18 zombies, a box shed when out of ammunition, and Q quitting to the Forest Walk. Waits are in world time, because SwiftShader frames are slow.
+* `gore_still_t.js`: stills of a body hit, a headshot in mid-spray and the aftermath.
 * `smoke_t.js`: entering, hearing with sound off, sound on (the engine uses the world's bake and ecosystem, and the gunshot bank is built), sight → pursue → attack → damage, two shots to kill, presets, the rebake on a density change, stills, and leaving.
 * `dbg_t.js`: actor geometry against known capsules.

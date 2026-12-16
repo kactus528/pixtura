@@ -819,7 +819,7 @@ soundLab = initSoundLab({ root: $('tSound'), atmo,
   },
   snap: () => atmo.snap(), reset: () => atmo.reset() });
 zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, AR, scene: () => scene,
-  setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), inVR: () => !!xrSession,
+  setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), quit: () => switchScene('forest'), inVR: () => !!xrSession,
   syncCheck: (id, v) => { const e = $(id); if (e && e.checked !== !!v) { e.checked = !!v; e.dispatchEvent(new Event('change')); } },
   getCheck: (id) => !!($(id) && $(id).checked),
   syncSelect: (id, v) => { const e = $(id); if (e && e.value !== v) { e.value = v; e.dispatchEvent(new Event('change')); } },
@@ -844,7 +844,7 @@ if ($('qtAtmoBtn')) { // Atmosphere check: cost, direction, places, time and wea
     qt = new AtmoCheck(S, qtPlace, atmo, (k) => PRESETS[k]); qtStart = now0(); enterVR();
   });
 }
-window.__app = { zl: () => zl, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene };
+window.__app = { zl: () => zl, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene, keys, player };
 if (initialScene !== 'castle') switchScene(initialScene);
 if (initialScene === 'tree') treeLab.setInfo(treeInfo());
 standInfo();
