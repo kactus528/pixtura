@@ -131,7 +131,7 @@ export function initZombieLab(app) {
     ZL.pl.allPads = [];
     start();
     ZL.level = 1; ZL.clearedT = 0; ZL.gore = new Gore(W, ZL.zc);
-    ZL.horde = new Horde(W, { ...ZL.zc, count: wantCount(), respawn: ZL.zc.respawn && !ZL.zc.levels }, 11); ZL.horde.gore = ZL.gore; ZL.horde.onKill = onKill; ZL.horde.reset(ZL.pl.head);
+    ZL.horde = new Horde(W, { ...ZL.zc, count: wantCount(), respawn: ZL.zc.respawn && !ZL.zc.levels }, 11); ZL.horde.gore = ZL.gore; ZL.horde.onKill = onKill; ZL.horde.reset(ZL.pl.head); levelBegin();
     atmo.cfg.zombie = true; atmo.cfg.walker = false; atmo.attach(W);
     applyRender();
     hudEl.hidden = false; info();
@@ -139,7 +139,7 @@ export function initZombieLab(app) {
   function start() { const sc = app.scene(), p = sc.player; ZL.pl.reset(); ZL.pl.place(p.pos[0], p.pos[2], p.yaw); cam.yaw = p.yaw; cam.pitch = 0; ZL.pitch = 0; syncHead(); }
   function leave() {
     if (!ZL.active) return;
-    ZL.active = false; R.actors = null; atmo.detach();
+    ZL.active = false; R.actors = null; if (ZL.dread) { ZL.dread.stop(); ZL.dread = null; ZL.dreadCtx = null; } if (ZL.meterWas != null) { S.meter = ZL.meterWas; ZL.meterWas = null; } atmo.detach();
     if (ZL.prev) {
       for (const k of touched) { if (!(k in ZL.prev)) continue; const v = ZL.prev[k], cur = S[k]; // objects in place (other panels hold them)
         if (v && typeof v === 'object' && cur && typeof cur === 'object') { for (const q of Object.keys(cur)) delete cur[q]; Object.assign(cur, v); } else S[k] = v; }
@@ -152,15 +152,47 @@ export function initZombieLab(app) {
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     ZL.world = null; ZL.horde = null; ZL.gore = null; hudEl.hidden = true; sBtn.setAttribute('aria-pressed', 'false'); sBtn.textContent = 'Sound on';
   }
-  function restart() { if (!ZL.active) return; start(); ZL.gore.clear(); ZL.clearedT = 0; ZL.horde.cfg.count = wantCount(); ZL.horde.reset(ZL.pl.head); } // after dying: this level again, from the start
+  function restart() { if (!ZL.active) return; start(); ZL.gore.clear(); ZL.clearedT = 0; ZL.lastKillT = ZL.world.now; ZL.horde.cfg.count = wantCount(); ZL.horde.reset(ZL.pl.head); levelBegin(); } // after dying: this level again, from the start
   // ---------- levels, kills and pickups
   function nextLevel() { // health back to full, ammunition kept, more zombies (new places: the level is part of the seed)
-    const P = ZL.pl, H = ZL.horde; ZL.level++; ZL.clearedT = 0; P.hp = P.cfg.health; H.seed = 11 + 31 * (ZL.level - 1); H.cfg.count = wantCount(); H.reset(P.head);
-    ZL.gore.loot.length = 0; ZL.pickMsg = { text: `level ${ZL.level}: ${H.cfg.count} zombies`, t: ZL.world.now };
+    const P = ZL.pl, H = ZL.horde; ZL.level++; ZL.clearedT = 0; P.hp = P.cfg.health; H.seed = 11 + 31 * (ZL.level - 1); H.cfg.count = wantCount(); H.reset(P.head); levelBegin();
+    ZL.gore.loot.length = 0; ZL.lastKillT = ZL.world.now; ZL.pickMsg = { text: `level ${ZL.level}: ${H.cfg.count} zombies`, t: ZL.world.now };
   }
   function quit() { app.quit(); }
+  // ---------- per-level statistics and the ranking shown when a level is cleared
+  const tally = () => { const P = ZL.pl, H = ZL.horde; return { t: ZL.world.now, shots: P.shots, hits: P.hits, heads: H.st.heads || 0, kills: H.st.kills, dmg: P.dmgTaken || 0, picked: ZL.gore.st.picked }; };
+  function levelBegin() { ZL.ls = tally(); ZL.summary = null; ZL.nextWail = ZL.world.now + 15; if (ZL.meterWas != null) { S.meter = ZL.meterWas; ZL.meterWas = null; } }
+  function levelEnd() {
+    const a = ZL.ls, b = tally(), shots = b.shots - a.shots, hits = b.hits - a.hits, heads = b.heads - a.heads, kills = b.kills - a.kills, dmg = b.dmg - a.dmg, time = b.t - a.t;
+    const acc = shots ? hits / shots : 0, headRate = kills ? Math.min(1, heads / kills) : 0, spk = kills ? shots / kills : 0, tpk = kills ? time / kills : 0;
+    const score = Math.round(40 * headRate + 30 * acc + 15 * clamp(1 - dmg / ZL.pl.cfg.health, 0, 1) + 15 * clamp(1 - (tpk - 8) / 40, 0, 1));
+    const rank = score >= 88 ? 'S' : score >= 75 ? 'A' : score >= 60 ? 'B' : score >= 45 ? 'C' : 'D';
+    const key = `pixtura.zombielab.best.${ZL.level}`; let best = null; try { best = JSON.parse(localStorage.getItem(key) || 'null'); if (!best || score > best.score) localStorage.setItem(key, JSON.stringify({ score, rank })); } catch (e) { /* private mode */ }
+    ZL.summary = { level: ZL.level, shots, hits, heads, kills, dmg, time, acc, headRate, spk, score, rank, picked: b.picked - a.picked, best, newBest: !best || score > best.score };
+    if (app.inVR() && !S.meter) { ZL.meterWas = false; S.meter = true; } // the overlay shows the results in the headset
+  }
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function summaryLines() {
+    const m = ZL.summary; if (!m) return [];
+    return [`LEVEL ${m.level} CLEARED · RANK ${m.rank} (${m.score}/100)`, `time ${mmss(m.time)} · kills ${m.kills}`, `headshots ${m.heads} (${Math.round(m.headRate * 100)}% of kills)`,
+      `shots ${m.shots} · hits ${m.hits} · accuracy ${Math.round(m.acc * 100)}%`, `${m.spk.toFixed(1)} shots per kill · damage taken ${Math.round(m.dmg)}`,
+      `ammo picked up ${m.picked}${m.newBest ? ' · NEW BEST' : m.best ? ` · best ${m.best.rank} (${m.best.score})` : ''}`,
+      `next: trigger / click / Enter · level ${ZL.level + 1} (${levelCount(ZL.level + 1)} zombies)`, 'quit: Q (VR: B/Y)'];
+  }
+  // ---------- dread: a howl only the zombies make, more often and louder the longer a level lasts, over a looped drone that rises with it
+  function dreadStep() {
+    const W = ZL.world, H = ZL.horde, P = ZL.pl, t = W.now, on = ZL.zc.dread && !ZL.clearedT && P.alive && ZL.ls, k = on ? clamp((t - ZL.ls.t) / Math.max(10, ZL.zc.dreadTime), 0, 1) : 0;
+    ZL.dreadK = k;
+    if (atmo.state === 'on' && atmo.ctx && ZL.dreadCtx !== atmo.ctx) { if (ZL.dread) ZL.dread.stop(); ZL.dread = W.loopHead('dread', 'zombie'); ZL.dreadCtx = ZL.dread ? atmo.ctx : null; }
+    if (ZL.dread) ZL.dread.set(k > 0.03 ? 30 + 30 * k : 0);
+    if (!on || t < (ZL.nextWail || 0)) return;
+    const live = H.list.filter((z) => z.state !== 'dead'); if (!live.length) return;
+    const z = live[Math.floor(W.r() * live.length)], db = 68 + 18 * k;
+    W.sound({ kind: 'wail', x: z.x, y: z.y + z.h - 0.1, z: z.z, db, src: 'zombie', srcObj: z, who: `zombie ${z.id} (howl)` }, z.dP < ZL.ps.audioDist * 2 ? { name: 'wail', cat: 'zombie', prio: 12, rate: 0.85 + 0.25 * W.r() } : null);
+    ZL.wails = (ZL.wails || 0) + 1; ZL.nextWail = t + (24 - 18 * k) * (0.7 + 0.6 * W.r());
+  }
   const ammoAround = () => ZL.gore.loot.reduce((a, b) => a + b.ammo, 0);
-  function onKill(Z) { // a box of ammunition by chance, or surely when you are running low
+  function onKill(Z) { ZL.lastKillT = ZL.world.now; // a box of ammunition by chance, or surely when you are running low
     const P = ZL.pl, c = P.cfg, G = ZL.gore, low = !c.unlimited && P.mag + P.reserve + (P.pendingAmmo || 0) + ammoAround() < c.mag;
     if (low || ZL.world.r() < ZL.zc.dropChance) G.drop([Z.x, Z.y + 1.1, Z.z], ZL.zc.dropAmmo);
   }
@@ -170,9 +202,18 @@ export function initZombieLab(app) {
     // out of ammunition with none lying about: the nearest zombie sheds a box (so a level can always be finished)
     if (P.alive && !P.cfg.unlimited && P.mag + P.reserve + (P.pendingAmmo || 0) === 0 && !ZL.gore.loot.length && live.length) { let best = live[0]; for (const z of live) if (z.dP < best.dP) best = z; ZL.gore.drop([best.x, best.y + 1.1, best.z], ZL.zc.dropAmmo); }
     if (!ZL.zc.levels) return;
-    if (!live.length && H.list.length && !ZL.clearedT && P.alive) ZL.clearedT = t;
-    if (live.length && live.length <= 3 && t - ZL.calledT > 12) { ZL.calledT = t; // the last few are drawn toward you, so the level does not stall on a lost straggler
-      for (const z of live) { z.called = true; if (z.state === 'idle' || z.state === 'wander') { z.state = 'investigate'; z.tx = P.head[0] + (W.r() - 0.5) * 16; z.tz = P.head[2] + (W.r() - 0.5) * 16; z.until = t + 30; } } }
+    if (!live.length && H.list.length && !ZL.clearedT && P.alive) { ZL.clearedT = t; levelEnd(); }
+    // the last zombies of a level (a quarter, at least 3), or all of them after 45 s without a kill, come for you:
+    // they know where you are, are never frozen by distance, groan often (follow the sound), and one that has not
+    // closed in for 20 s, or is still over 45 m away after 8 s, is moved to 18-32 m away, out of sight
+    if (!ZL.lastKillT || ZL.lastKillT > t) ZL.lastKillT = t;
+    const callAll = live.length && (live.length <= Math.max(3, Math.ceil(H.cfg.count / 4)) || t - ZL.lastKillT > 45);
+    for (const z of live) {
+      if (callAll && !z.called) { z.called = true; z.calledBest = z.dP; z.calledT = t; z.calledAt = t; }
+      if (!z.called) continue;
+      if (z.dP < z.calledBest - 3) { z.calledBest = z.dP; z.calledT = t; }
+      else if ((t - z.calledT > 20 && z.dP > 15 || z.dP > 45 && t - z.calledAt > 8) && P.alive) { H.relocate(z, P); z.calledBest = Math.hypot(z.x - P.head[0], z.z - P.head[2]); z.calledT = t; }
+    }
   }
   const clearedReady = () => ZL.clearedT && ZL.world.now - ZL.clearedT > 1.5;
 
@@ -182,7 +223,7 @@ export function initZombieLab(app) {
   const edge = (code) => { const on = keys.has(code), was = ZL.keyPrev[code]; ZL.keyPrev[code] = on; return on && !was; };
   function deskStep(dt) {
     const P = ZL.pl;
-    rig.yaw = cam.yaw; // the mouse (drag or pointer lock) turns the view; the arrow keys turn too
+    rig.yaw = cam.yaw; ZL.viewYaw = null; // the mouse (drag or pointer lock) turns the view; the arrow keys turn too
     if (edge('KeyC')) P.crouch = !P.crouch;
     P.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
     const my = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0), mx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
@@ -221,7 +262,7 @@ export function initZombieLab(app) {
     const L = session.inputSources && [...session.inputSources].find((s) => s.handedness === 'left'), Rr = [...session.inputSources].find((s) => s.handedness === 'right');
     mx = ax(L || moveSrc, 2); my = -ax(L || moveSrc, 3); tx = ax(Rr || turnSrc, 2);
     P.sprint = btn(L, 3);
-    let yawRef = Math.atan2(-hf[0], -hf[2]);
+    let yawRef = Math.atan2(-hf[0], -hf[2]); ZL.viewYaw = yawRef;
     if (c.moveRel === 'controller' && L) { const lp = xf.getPose(L.targetRaySpace, xrRef); if (lp) { const M = m4.mul(pm, new Float32Array(lp.transform.matrix)); yawRef = Math.atan2(M[8], M[10]); } }
     P.stick(dt, head, yawRef, mx, my, tx);
     // the rig may have moved: the head and hands follow it this frame
@@ -245,7 +286,7 @@ export function initZombieLab(app) {
     const feet = P.alive ? [P.head[0], W.H(P.head[0], P.head[2]), P.head[2]] : null;
     W.tick(dt, P.head, feet, S);
     H.update(dt, { head: P.head, alive: P.alive, crouch: P.crouch, moving: P.moving, damage: (n, Z) => P.damage(n, Z) });
-    P.update(dt); ZL.gore.update(dt, P, pick); levelStep();
+    P.update(dt); ZL.gore.update(dt, P, pick); levelStep(); dreadStep();
     const shapes = H.shapes(W.now); ZL.gore.shapes(shapes, P.head, ZL.ps.drawDist * 0.7); P.shapes(shapes); vignette(shapes, fwd, up);
     pack(shapes);
     ZL.st.ms = ZL.st.ms * 0.95 + (performance.now() - t0) * 0.05; ZL.st.frames++;
@@ -283,15 +324,24 @@ export function initZombieLab(app) {
     if (!ZL.active || app.inVR()) { hudEl.hidden = true; return; }
     const r = canvas.getBoundingClientRect(); Object.assign(hudEl.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); hudEl.hidden = false;
     const x = hudEl.querySelector('.x'); x.style.left = r.width / 2 + 'px'; x.style.top = r.height / 2 + 'px';
-    hudEl.querySelector('.t').textContent = statusLines().join('\n') + (document.pointerLockElement === canvas ? '' : '\nclick the view to aim with the mouse (Esc frees it)');
+    const tEl = hudEl.querySelector('.t'), card = !!(ZL.summary && ZL.clearedT);
+    Object.assign(tEl.style, card ? { top: '30%', left: '50%', right: 'auto', transform: 'translateX(-50%)', background: 'rgba(12,10,8,0.82)', padding: '14px 22px', border: '1px solid #6b5a3a', borderRadius: '6px', font: '600 15px/1.6 ui-monospace,monospace' } : { top: '58%', left: '0', right: '0', transform: '', background: '', padding: '', border: '', borderRadius: '', font: '' });
+    tEl.textContent = statusLines().join('\n') + (document.pointerLockElement === canvas ? '' : '\nclick the view to aim with the mouse (Esc frees it)');
   }
   function statusLines() {
     const P = ZL.pl, H = ZL.horde, c = P.cfg; if (!P) return [];
     const hunt = H.list.filter((z) => z.state === 'pursue' || z.state === 'attack').length, search = H.list.filter((z) => z.state === 'investigate').length, alive = H.list.filter((z) => z.state !== 'dead').length;
     return [P.alive ? `health ${Math.round(P.hp)}${c.invulnerable ? ' (invulnerable)' : ''} · ammo ${P.mag}/${c.unlimited ? '∞' : P.reserve}${ZL.world.now < P.reloadUntil ? ' reloading' : P.mag === 0 ? ' EMPTY: reload' : ''}` : 'YOU DIED · trigger, click or R to start again',
-      ZL.zc.levels && ZL.clearedT ? `LEVEL ${ZL.level} CLEARED · trigger, click or Enter: level ${ZL.level + 1} (${levelCount(ZL.level + 1)} zombies) · Q (VR: B/Y): quit` :
-      `${ZL.zc.levels ? `level ${ZL.level} · ` : ''}zombies ${alive}: ${hunt} hunting, ${search} searching · kills ${H.st.kills}${P.crouch ? ' · crouching' : ''}`,
-      ...(ZL.pickMsg && ZL.world.now - ZL.pickMsg.t < 2 ? [ZL.pickMsg.text] : [])];
+      ...(ZL.zc.levels && ZL.clearedT ? summaryLines() : [
+      `${ZL.zc.levels ? `level ${ZL.level} · ` : ''}zombies ${alive}: ${hunt} hunting, ${search} searching · kills ${H.st.kills}${P.crouch ? ' · crouching' : ''}`]),
+      ...(ZL.pickMsg && ZL.world.now - ZL.pickMsg.t < 2 ? [ZL.pickMsg.text] : []), ...nearestLine()];
+  }
+  function nearestLine() { // once the last zombies are coming for you: the nearest one's distance and side
+    const H = ZL.horde, P = ZL.pl, live = H.list.filter((z) => z.state !== 'dead' && z.called); if (!live.length || !P.alive || ZL.clearedT) return [];
+    let n = live[0]; for (const z of live) if (z.dP < n.dP) n = z;
+    const a = Math.atan2(n.x - P.head[0], n.z - P.head[2]), f = Math.atan2(-Math.sin(ZL.viewYaw ?? cam.yaw), -Math.cos(ZL.viewYaw ?? cam.yaw));
+    const d = ((a - f + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI, side = Math.abs(d) < 0.5 ? 'ahead' : Math.abs(d) > 2.4 ? 'behind you' : d < 0 ? 'to your right' : 'to your left';
+    return [`the last ${live.length > 1 ? `${live.length} are` : 'one is'} coming for you · nearest ${Math.round(n.dP)} m ${side}`];
   }
   function hudLines() { // in-headset overlay (first lines of the perf HUD)
     if (!ZL.active) return [];
@@ -416,6 +466,8 @@ export function initZombieLab(app) {
   root.append(slider(zcO, 'marks', 'Marks kept (blood, bullet holes; oldest go first)', 0, 1000, 25, (v) => (+v ? `${v}` : 'none'), pApply));
   root.append(slider(zcO, 'dropChance', 'Ammunition drop chance per kill (always when you run low)', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`, pApply));
   root.append(slider(zcO, 'dropAmmo', 'Rounds per box', 1, 60, 1, (v) => `${v}`, pApply));
+  root.append(chk(zcO, 'dread', 'Dread: the zombies howl more often and louder as a level drags on, over a rising drone', pApply));
+  root.append(slider(zcO, 'dreadTime', 'Dread reaches its peak after', 30, 600, 10, (v) => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`, pApply));
   root.append(chk(zcO, 'respawn', 'Endless sandbox: respawn the dead (away from you)', pApply));
   root.append(slider(zcO, 'respawnDelay', 'Respawn after', 3, 120, 1, (v) => `${v} s`, pApply));
 
@@ -436,7 +488,7 @@ export function initZombieLab(app) {
       `zombies ${H.list.length}: ${Object.entries(states).map(([k, v]) => `${k} ${v}`).join(', ')} · simulated ${H.st.simulated}, frozen ${H.st.frozen}, drawn ${H.st.drawn}`,
       `lab CPU ${ZL.st.ms.toFixed(2)} ms/frame (AI ${H.st.aiMs.toFixed(2)}, poses ${H.st.poseMs.toFixed(2)}) · ${ZL.st.shapes} actor shapes · actor pass ${R.actorFrames ? 'drawing' : 'not drawn'}`,
       `environment bake ${W.bakeMs.toFixed(0)} ms (${W.pop} trees, ${W.ob.circ.length} trunks, ${W.ob.caps.length} log pieces) · paths ${W.st.flows} (${W.st.flowMs.toFixed(0)} ms total)`,
-      `gore: ${ZL.gore.drops.length} drops in flight, ${ZL.gore.marks.length} marks · boxes dropped ${ZL.gore.st.drops}, picked up ${ZL.gore.st.picked}${ZL.zc.levels ? ` · level ${ZL.level}` : ''}`,
+      `gore: ${ZL.gore.drops.length} drops in flight, ${ZL.gore.marks.length} marks · boxes dropped ${ZL.gore.st.drops}, picked up ${ZL.gore.st.picked}${ZL.zc.levels ? ` · level ${ZL.level}` : ''} · dread ${Math.round((ZL.dreadK || 0) * 100)}%, howls ${ZL.wails || 0}${ZL.dread ? ', drone on' : ''}`,
       `sound events ${W.st.events}, played ${W.st.played} · zombies heard ${H.st.heard}, saw you ${H.st.seen} · ${atmo.state === 'on' ? `${atmo.busy || 0} voices busy` : 'sound off (perception still runs)'}`,
     ].join('<br>');
     if (ZL.st.drawnSeen === 0 && ZL.st.frames > 5) ZL.st.actorsDrawn = false; else ZL.st.actorsDrawn = true;

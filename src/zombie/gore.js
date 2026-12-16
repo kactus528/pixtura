@@ -3,14 +3,14 @@
 //             they fly under gravity as short streaks and, where they land, leave a splat on the ground.
 //   marks     flat discs (actor shapes with the "flat" flag: a disc facing a given normal, ragged at the art-pixel scale):
 //             blood splats and pools on the ground, bullet holes in bark and earth. A ring buffer (cfg.marks) bounds them.
-//   pickups   ammunition boxes tossed out of zombies (on a kill, by chance; or by a living zombie when you have none left
+//   pickups   ammunition boxes (with a magazine floating still above them) tossed out of zombies (on a kill, by chance; or by a living zombie when you have none left
 //             and none is lying about). Walk over one to take it. They never spin or bob: a still box with a blinking glint.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-export const G_DEFAULTS = { blood: true, bloodAmount: 1, marks: 300, headshotKills: true, dropChance: 0.35, dropAmmo: 12, levels: true, levelStep: 6 };
+export const G_DEFAULTS = { blood: true, bloodAmount: 1, marks: 300, headshotKills: true, dropChance: 0.35, dropAmmo: 12, levels: true, levelStep: 6, dread: true, dreadTime: 180 };
 export const BLOOD = [[0.2, 0.012, 0.012], [0.4, 0.025, 0.02], [0.58, 0.06, 0.045]];
 const POOL = [[0.11, 0.008, 0.008], [0.24, 0.015, 0.012], [0.34, 0.03, 0.022]];
 const HOLE_WOOD = [[0.04, 0.03, 0.02], [0.07, 0.05, 0.035], [0.1, 0.075, 0.05]], HOLE_DIRT = [[0.05, 0.04, 0.03], [0.09, 0.07, 0.05], [0.13, 0.1, 0.07]];
-const BOX = [[0.12, 0.14, 0.06], [0.24, 0.28, 0.12], [0.36, 0.4, 0.2]], BRASS = [[0.45, 0.33, 0.1], [0.75, 0.58, 0.2], [0.95, 0.82, 0.4]], GLINT = [[1, 0.9, 0.5], [1, 0.9, 0.5], [1, 0.95, 0.7]];
+const MAG = [[0.2, 0.2, 0.23], [0.42, 0.42, 0.47], [0.75, 0.75, 0.8]], BOX = [[0.12, 0.14, 0.06], [0.24, 0.28, 0.12], [0.36, 0.4, 0.2]], BRASS = [[0.45, 0.33, 0.1], [0.75, 0.58, 0.2], [0.95, 0.82, 0.4]], GLINT = [[1, 0.9, 0.5], [1, 0.9, 0.5], [1, 0.95, 0.7]];
 
 export class Gore {
   constructor(world, cfg) { this.W = world; this.cfg = { ...G_DEFAULTS, ...cfg }; this.drops = []; this.marks = []; this.mi = 0; this.loot = []; this.st = { drops: 0, marks: 0, picked: 0 }; }
@@ -70,7 +70,11 @@ export class Gore {
       const fx = Math.cos(b.yaw) * 0.11, fz = Math.sin(b.yaw) * 0.11, rx = -fz * 0.4, rz = fx * 0.4;
       out.push([[b.x - fx, b.y, b.z - fz], 0.06, [b.x + fx, b.y, b.z + fz], 0.06, BOX, 0]); // the box
       for (const s of [-1, 0, 1]) out.push([[b.x + rx * s - fx * 0.3, b.y + 0.06, b.z + rz * s - fz * 0.3], 0.014, [b.x + rx * s - fx * 0.3, b.y + 0.1, b.z + rz * s - fz * 0.3], 0.012, BRASS, 0]); // cartridges
-      if ((t - b.t0) % 1.1 < 0.25) out.push([[b.x, b.y + 0.13, b.z], 0.022, [b.x, b.y + 0.13, b.z], 0.022, GLINT, 1]); // a blinking glint (it never moves)
+      // a magazine floating above the box: still (it never spins or bobs), lit, with a blinking glint
+      const my = b.y + 0.8;
+      out.push([[b.x - fx * 0.15, my - 0.15, b.z - fz * 0.15], 0.055, [b.x + fx * 0.1, my + 0.13, b.z + fz * 0.1], 0.055, MAG, 0]); // the magazine, slightly tilted
+      out.push([[b.x + fx * 0.12, my + 0.19, b.z + fz * 0.12], 0.038, [b.x + fx * 0.3, my + 0.2, b.z + fz * 0.3], 0.032, BRASS, 1]); // the top round, bright
+      if ((t - b.t0) % 1.1 < 0.3) out.push([[b.x, my + 0.32, b.z], 0.035, [b.x, my + 0.32, b.z], 0.035, GLINT, 1]);
     }
     return out;
   }

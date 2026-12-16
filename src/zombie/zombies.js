@@ -15,7 +15,7 @@ import { BLOOD } from './gore.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const Z_DEFAULTS = { count: 12, speed: 1, aggression: 1, detection: 1, hp: 100, damage: 15, respawn: true, respawnDelay: 20, aiHz: 10, simDist: 60, animDist: 25, drawDist: 70, audioDist: 45 };
 // hearing: how much each kind of event interests a zombie (0 = ignored)
-const HEARS = { step: 1, brush: 0.9, snap: 1.1, breath: 0.8, shot: 1.2, impact: 0.8, reload: 0.7, dry: 0.6, zattack: 0.6, alarm: 0.35, flutter: 0.4, groan: 0.12 };
+const HEARS = { step: 1, brush: 0.9, snap: 1.1, breath: 0.8, shot: 1.2, impact: 0.8, reload: 0.7, dry: 0.6, zattack: 0.6, wail: 0.25, alarm: 0.35, flutter: 0.4, groan: 0.12 };
 const SKIN = [[0.16, 0.2, 0.15], [0.34, 0.4, 0.31], [0.56, 0.6, 0.47]];
 const CLOTH = [[[0.12, 0.1, 0.09], [0.27, 0.22, 0.17], [0.42, 0.35, 0.26]], [[0.09, 0.11, 0.15], [0.2, 0.24, 0.3], [0.33, 0.38, 0.44]], [[0.14, 0.13, 0.08], [0.3, 0.29, 0.18], [0.46, 0.44, 0.29]]];
 const PANTS = [[0.07, 0.07, 0.08], [0.15, 0.15, 0.17], [0.25, 0.25, 0.27]];
@@ -78,6 +78,8 @@ export class Horde {
     const W = this.W, cfg = this.cfg, r = this.r;
     if (Z.state === 'hit' && t - Z.hitT > 0.35) Z.state = 'pursue';
     if (Z.state === 'hit') return;
+    // called (the last of a level): it knows where you are and keeps coming, wherever it is on the map
+    if (Z.called && P.alive && Z.state !== 'pursue' && Z.state !== 'attack') { Z.state = 'investigate'; Z.tx = P.head[0]; Z.tz = P.head[2]; Z.until = t + 10; if (t > Z.nextGroan) Z.nextGroan = Math.min(Z.nextGroan, t + 1); }
     // sight
     const range = 26 * cfg.detection * W.daylight() * (P.crouch ? 0.7 : 1);
     if (P.alive && Z.dP < range) {
@@ -102,12 +104,12 @@ export class Horde {
   }
   groan(Z, t, kind) {
     const W = this.W, play = Z.dP < this.cfg.audioDist;
-    if (kind === 'groan') { W.sound({ kind: 'groan', x: Z.x, y: Z.y + Z.h - 0.1, z: Z.z, db: 66 + 4 * this.r(), src: 'zombie', srcObj: Z, who: `zombie ${Z.id}` }, play ? { name: 'groan', cat: 'zombie', prio: 6, rate: 0.78 + 0.15 * this.r() } : null); Z.nextGroan = t + (Z.state === 'pursue' ? 3 + 4 * this.r() : 9 + 14 * this.r()); }
+    if (kind === 'groan') { W.sound({ kind: 'groan', x: Z.x, y: Z.y + Z.h - 0.1, z: Z.z, db: 66 + 4 * this.r(), src: 'zombie', srcObj: Z, who: `zombie ${Z.id}` }, play ? { name: 'groan', cat: 'zombie', prio: 6, rate: 0.78 + 0.15 * this.r() } : null); Z.nextGroan = t + (Z.state === 'pursue' || Z.called ? 3 + 4 * this.r() : 9 + 14 * this.r()); }
     else W.sound({ kind: 'zattack', x: Z.x, y: Z.y + Z.h - 0.1, z: Z.z, db: 74, src: 'zombie', srcObj: Z, who: `zombie ${Z.id}` }, play ? { name: 'zattack', cat: 'zombie', prio: 8, rate: 0.9 + 0.2 * this.r() } : null);
   }
   move(Z, dt, P, t) {
     const W = this.W, cfg = this.cfg, sp = cfg.speed * Z.gait;
-    let want = { idle: 0, wander: 0.45, investigate: 0.95, pursue: 1.1 + 0.55 * cfg.aggression, attack: 0, hit: 0 }[Z.state] * sp;
+    let want = { idle: 0, wander: 0.45, investigate: Z.called ? 1.1 + 0.55 * cfg.aggression : 0.95, pursue: 1.1 + 0.55 * cfg.aggression, attack: 0, hit: 0 }[Z.state] * sp;
     let dx = Z.tx - Z.x, dz = Z.tz - Z.z, d = Math.hypot(dx, dz);
     if (Z.state === 'attack' || Z.state === 'pursue' && Z.dP < 1.0) { dx = P.head[0] - Z.x; dz = P.head[2] - Z.z; d = Math.hypot(dx, dz); if (Z.dP < 1.0) want = 0; }
     if (want > 0 && d > 0.3) {
@@ -127,11 +129,22 @@ export class Horde {
     // keep out of the player
     const px = Z.x - P.head[0], pz = Z.z - P.head[2], pd = Math.hypot(px, pz); if (pd < 0.55 && pd > 1e-4 && P.alive) { Z.x = P.head[0] + px / pd * 0.55; Z.z = P.head[2] + pz / pd * 0.55; }
   }
+  // a called zombie that has not closed in for a while (stuck behind trunks or logs) is moved to a walkable spot
+  // 18-32 m from the player, out of sight, so the level can always be finished
+  relocate(Z, P) {
+    const W = this.W, A = W.A, r = this.r;
+    for (let k = 0; k < 200; k++) { const a = r() * 6.283, d = 18 + 14 * r(); let x = P.head[0] + Math.cos(a) * d, z = P.head[2] + Math.sin(a) * d;
+      if (Math.abs(x) > A.half - 4 || Math.abs(z) > A.half - 4) continue;
+      const c = W.cost[Math.floor((z + A.half) / A.cs) * A.n + Math.floor((x + A.half) / A.cs)]; if (!isFinite(c)) continue;
+      if (k < 150 && W.sight(x, W.H(x, z) + 1.6, z, P.head[0], P.head[1], P.head[2], 40) > 0.05) continue;
+      [x, z] = W.collide(x, z, 0.35); Object.assign(Z, { x, z, y: W.H(x, z), shapes: null }); this.syncEar(Z); return true; }
+    return false;
+  }
   // ---- damage from the player's weapon
   // part: head, body or limb; at: the world point struck; ci: the capsule struck (for the wound); d: the bullet's direction
   hit(Z, part, dmg, at, from, ci, d) {
     const W = this.W; if (Z.state === 'dead') return false;
-    Z.hp -= dmg * (part === 'head' ? 2.5 : part === 'limb' ? 0.7 : 1); Z.hitT = W.now; Z.lastSeen = [from[0], from[2]]; Z.seenT = W.now - 0.5;
+    Z.hp -= dmg * (part === 'head' ? 2.5 : part === 'limb' ? 0.7 : 1); if (part === 'head') this.st.heads = (this.st.heads || 0) + 1; Z.hitT = W.now; Z.lastSeen = [from[0], from[2]]; Z.seenT = W.now - 0.5;
     if (part === 'head' && this.cfg.headshotKills !== false) { Z.hp = 0; Z.headless = true; } // one headshot kills (and takes the head)
     this.wound(Z, ci, at);
     const dead = Z.hp <= 0; if (this.gore && d) this.gore.spray(at, d, part, dead);

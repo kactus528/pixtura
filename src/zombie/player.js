@@ -90,7 +90,7 @@ export class ZPlayer {
   buzz(pads, k, ms) { for (const gp of pads || []) { const h = gp && gp.hapticActuators && gp.hapticActuators[0]; try { if (h && h.pulse) h.pulse(k, ms); else if (gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k }); } catch (e) { /* unsupported */ } } }
   damage(n, Z) {
     const W = this.W; if (!this.alive) return;
-    this.hurtT = W.now; W.playHead('hurt', 58, 0.95 + 0.1 * W.r()); this.buzz(this.allPads, 0.8, 120);
+    this.hurtT = W.now; this.dmgTaken = (this.dmgTaken || 0) + n; W.playHead('hurt', 58, 0.95 + 0.1 * W.r()); this.buzz(this.allPads, 0.8, 120);
     if (this.cfg.invulnerable) return;
     this.hp = Math.max(0, this.hp - n);
     if (this.hp <= 0) { this.alive = false; this.deadT = W.now; }

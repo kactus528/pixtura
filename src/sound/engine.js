@@ -163,6 +163,9 @@ export class Atmosphere {
   }
   playFeet(name, db, rate = 1) { const list = this.buf[name], c = this.ctx; if (!list) return; const b = list[Math.floor(this.r() * list.length)], s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = dbg(db) * b.k; s.connect(g).connect(this.feet.g); s.start(c.currentTime + (this.offline ? 0.005 : 0.02)); }
   playHead(name, db, rate = 1) { const list = this.buf[name], c = this.ctx; if (!list) return; const b = list[Math.floor(this.r() * list.length)], s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = dbg(db) * b.k; s.connect(g).connect(this.head); s.start(c.currentTime + (this.offline ? 0.005 : 0.02)); }
+  // a looped sound at the head on a bus, its level set from outside (the Zombie Lab's dread); null until the bank has it
+  loopHead(name, cat = 'zombie') { const list = this.buf[name], c = this.ctx; if (!list || !c) return null; const b = list[0], s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.bus[cat] || this.head); s.start();
+    return { set: (db) => g.gain.setTargetAtTime(db <= 0 ? 0 : dbg(db) * b.k, c.currentTime, 0.4), stop: () => { try { s.stop(); } catch (e) { /* stopped */ } } }; }
   // ---- per frame
   // lis: { pos, fwd, up } in world space (the head); feet: [x, y, z] on the ground when the player stands on it, else null
   tick(lis, feet, S) {

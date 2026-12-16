@@ -40,7 +40,7 @@ One bake per forest (2 m cells, 48 × 48), redone when the density changes (debo
   * Adjustable magazine, ammunition and damage; unlimited ammunition and invulnerability are optional.
   * **Reload feedback:** three sounds in time with the reload (magazine out at once, magazine in at 55%, slide racked at 88%), each with a haptic click on the controllers. They play at the head, so they are always clear. The world still receives one `reload` event, so zombies nearby can hear you reload.
 * **Health:** a red ring flashes when you are hit; death draws a dark-red ring, and the trigger restarts.
-* **Ammunition boxes:** a killed zombie drops a box by chance (35% by default). It always drops one when your magazine, spare rounds and the boxes on the ground add up to less than a magazine. If you have no rounds at all and none are lying about, the nearest living zombie sheds a box, so a level can always be finished. Walk over a box to take it (12 rounds by default; a rattle and a haptic tick). Boxes never spin or bob. A small glint blinks above each one, and it never moves.
+* **Ammunition boxes:** a killed zombie drops a box by chance (35% by default). It always drops one when your magazine, spare rounds and the boxes on the ground add up to less than a magazine. If you have no rounds at all and none are lying about, the nearest living zombie sheds a box, so a level can always be finished. Walk over a box to take it (12 rounds by default; a rattle and a haptic tick). A magazine floats about 0.8 m above each box, so you can see it from a distance. The magazine never spins or bobs, and a glint blinks above it.
 * **Desktop:** click the view to aim with the mouse (pointer lock), click fires, W A S D move, R reloads, C crouches, Shift sprints, the arrow keys turn.
 
 ## Zombies
@@ -66,7 +66,21 @@ One type (`src/zombie/zombies.js`).
   * Level *n* has *population + (n − 1) × step* zombies (step 6 by default), placed afresh: the level number is part of the seed.
   * Starting a new level refills your health and keeps your ammunition.
   * Dying restarts the current level.
-  * When three or fewer zombies remain, they are drawn toward you every 12 s, and they are not frozen by distance, so a lost straggler cannot stall the level.
+  * **The last zombies come for you:**
+    * This starts when a quarter of the level, and at least 3 zombies, remain. It also starts for every zombie when 45 s pass without a kill.
+    * Those zombies know where you are, move at pursuit speed, are never frozen by distance, and groan often, so you can follow the sound.
+    * A zombie that has not closed in by 3 m in 20 s is moved to a walkable spot 18 to 32 m from you, out of sight. So is one that is still over 45 m away 8 s after it is called.
+    * The HUD shows the nearest one's distance and side, for example "nearest 23 m to your left".
+  * **Results screen** after each level:
+    * time, kills, headshots (and the share of kills), shots, hits, accuracy, shots per kill, damage taken, ammunition picked up;
+    * a rank from S to D, out of 100: 40 for the headshot share, 30 for accuracy, 15 for damage avoided, 15 for speed (seconds per kill);
+    * the best score for each level is kept in the browser.
+    * On the desktop it is a card; in VR it appears on the overlay, which opens for it.
+  * **Dread:**
+    * A howl that only the zombies make: two dissonant voices rising into a cry and breaking into a rattle. A random living zombie howls from where it stands, and other zombies hear it.
+    * Under it, an 8 s looped drone: beating low tones, a slow heartbeat and a thin whine.
+    * Both grow with the level's time, peaking after 3 minutes by default (adjustable). The gap between howls shrinks from about 24 s to about 6 s, and the howl rises from 68 to 86 dB.
+    * The drone stops when the level is cleared.
   * Switching levels off gives the endless sandbox, where the dead respawn.
 * **Adjustable:** population, speed, aggression, detection, health, damage and respawning. Cost controls: AI rate, animation LOD distance, simulation distance (frozen beyond, unless hunting), drawing distance, and the distance within which their sounds are played (perception is unaffected).
 
@@ -143,6 +157,8 @@ Ribbons face each eye, not the 2 m LOD origin: facing the LOD origin made near s
 * `ident_t.js` (Forest Walk frames): run alone, the code before and after the lab gives identical hashes, four runs out of four. Runs in parallel vary for both versions (timing).
 * `ctrl_t.js` (control): a plain scene round trip, with no lab, does not reproduce the frames bit for bit. That is pre-existing renderer behaviour. So after a lab visit the smoke test checks the settings instead, and none differ.
 * `gore_t.js`: the staged reload sounds (`mag_out` at 0.00 s, `mag_in` at 0.80 s, `slide` at 1.30 s), a body hit (wound, spray, 34 damage), a headshot (one-shot kill, headless), a ground hole, 37 marks after 2 s, a box that lands and is picked up by walking onto it (+12 rounds and the pickup sound), a level cleared then level 2 with 18 zombies, a box shed when out of ammunition, and Q quitting to the Forest Walk. Waits are in world time, because SwiftShader frames are slow.
+* `straggle_t.js`: three zombies left in the far corners all close in. HUD: "the last 3 are coming for you · nearest 14 m ahead". Also a still of the floating magazine.
+* `levels_t.js`: the dread (howls, the drone), a far straggler moved closer, and the results screen with its rank, followed by the next level.
 * `gore_still_t.js`: stills of a body hit, a headshot in mid-spray and the aftermath.
 * `smoke_t.js`: entering, hearing with sound off, sound on (the engine uses the world's bake and ecosystem, and the gunshot bank is built), sight → pursue → attack → damage, two shots to kill, presets, the rebake on a density change, stills, and leaving.
 * `dbg_t.js`: actor geometry against known capsules.

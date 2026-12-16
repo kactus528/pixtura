@@ -158,6 +158,7 @@ export class EnvWorld {
     return this.eco.emit(ev, this.now);
   }
   play(name, pos, db, o) { return this.sink && this.sink.state === 'on' ? this.sink.play(name, pos, db, o) : null; } // the ecosystem's own creatures
+  loopHead(name, cat) { return this.sink && this.sink.state === 'on' && this.sink.loopHead ? this.sink.loopHead(name, cat) : null; }
   playHead(name, db, rate) { return this.sink && this.sink.state === 'on' ? this.sink.playHead(name, db, rate) : null; }
   snap(why = 'button') { const f = this.gait.pl.last || [this.listener[0], this.H(this.listener[0], this.listener[2]), this.listener[2]]; return this.gait.snap(this.now, f, why); }
   // ---- the clock and the creatures: once per frame (dt in seconds); feet = the player's feet on the ground, or null
