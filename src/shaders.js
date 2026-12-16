@@ -139,7 +139,7 @@ float windWave(vec2 m){ return sin(dot(m, vec2(0.8, 0.6)) * 0.7 - uTime * 2.2 + 
 // ---------------------------------------------------------------- GATHER (G-buffer construction)
 const GATHER = `
 uniform highp sampler3D uEmph; uniform vec3 uLodOrigin; uniform mat4 uLightVP; uniform sampler2D uShadowTex;
-uniform mat4 uTopVP; uniform sampler2D uTopTex; uniform sampler2D uEnvA; uniform sampler2D uEnvB;
+uniform mat4 uTopVP; uniform sampler2D uTopTex; uniform sampler2D uEnvA; uniform sampler2D uEnvB; uniform int uRoofBare;
 uniform vec3 uFirePos; uniform int uFixedL; uniform mat4 uVP; uniform vec4 uViewport;
 struct GOut { vec4 o0; vec4 o1; vec4 o2; vec4 o3; bool kill; };
 float bedDip(vec2 xz){ return dot(xz, vec2(0.05, 0.035)) + (vnoise(xz * 0.03 + 7.0) - 0.5) * 5.0; }
@@ -207,7 +207,10 @@ GOut gather(vec3 W, vec3 Nin, vec3 T, vec3 B, vec2 UV, vec4 face, int slot, floa
   if (terrain) { // per-texel substance selection: irregular, deterministic boundaries
     n1 = vnoise(Wc.xz * 0.45) * 0.6 + vnoise(Wc.xz * 1.9) * 0.4;
     float slope = 1.0 - N.y;
+    vec4 tq = uTopVP * vec4(Wc + N * 0.12, 1.0); vec3 tcq = tq.xyz / tq.w * 0.5 + 0.5; // sky exposure (same test as below)
+    bool roofed = uRoofBare == 1 && tcq.z > texture(uTopTex, tcq.xy).r + 0.002; // opt-in: tree canopies also roof the ground
     if (slope + n1 * 0.22 > 0.44) sl = S_CLIFF;
+    else if (roofed) sl = n1 > 0.62 ? S_ROCK : S_DIRT; // under rock (caves, tunnels, arches): bare floor, no grass
     else if (Wc.y < 0.45 + (n1 - 0.5) * 0.5) sl = S_SAND;
     else if (A.g + (n1 - 0.5) * 0.55 > 0.5) sl = S_DIRT;
     else if (A.r < 0.25 && n1 > 0.78) sl = S_DIRT;

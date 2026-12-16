@@ -73,7 +73,7 @@ export const DEFAULT_LIBRARY = {
 
   grass: { name: 'Grass (base)', palette: ['#10221a', '#183520', '#244c25', '#35652a', '#4f802e', '#729b37', '#a1b948', '#d7d67a'],
     params: P({ cluster: 3.5, stretch: 1, angular: 0.4, detail: 0.25, edgeHi: 0.2, crevice: 0.4, hiSparse: 0.6, toneVar: 0.55, dither: 0.15, rim: 0.4, outline: 0.15, lodBias: 1, moss: 0, snow: 1, wet: 0.6, anim: 1, structA: 3, structB: 0.55, variant: 0, weather: 0, family: FAMILY.grass, rampLo: 1, rampHi: 6, extra: 0.5 }) },
-  meadow: { name: 'Meadow grass', parent: 'grass', params: {} },
+  meadowGrass: { name: 'Meadow grass', parent: 'grass', params: {} }, // was 'meadow', which the understory overlay row of the same name replaced (grass shaded black)
   lawn: { name: 'Quiet lawn (Tree Lab ground)', parent: 'grass', palette: ['#1a2420', '#22302a', '#2d3e30', '#3a4d35', '#4b5e3c', '#5f7046', '#7a8656', '#a3a676'], params: { detail: 0, toneVar: 0.25, structB: 0.35, extra: 0.1, emphasis: 0.2 } },
   dryGrass: { name: 'Dry grass', parent: 'grass', palette: ['#241e14', '#3a3019', '#544620', '#6f5e27', '#8c7a33', '#a99744', '#c8b660', '#e9dc97'], params: { variant: 1, structA: 2, detail: 0.05 } },
 
@@ -157,7 +157,7 @@ export const PAL_ROWS = 56;
 
 export const DEFAULT_SLOTS = {
   [SLOT.WALL]: 'polygonal', [SLOT.PLINTH]: 'cyclopean', [SLOT.FRIEZE]: 'carvedFrieze', [SLOT.CLIFF]: 'strataCliff', [SLOT.TOWER]: 'towerAshlar', [SLOT.STAIRS]: 'carvedTrim', [SLOT.ROCK]: 'naturalRock',
-  [SLOT.GRASS]: 'meadow', [SLOT.DIRT]: 'path', [SLOT.SAND]: 'sand', [SLOT.TIMBER]: 'timber', [SLOT.GATE]: 'polished',
+  [SLOT.GRASS]: 'meadowGrass', [SLOT.DIRT]: 'path', [SLOT.SAND]: 'sand', [SLOT.TIMBER]: 'timber', [SLOT.GATE]: 'polished',
   [SLOT.BARK]: 'bark', [SLOT.FOLIAGE]: 'oak', [SLOT.IRON]: 'iron', [SLOT.BRONZE]: 'bronze', [SLOT.GOLD]: 'gold',
   [SLOT.WATER]: 'water', [SLOT.ROOF]: 'shingles', [SLOT.FIRE]: 'fire', [SLOT.STEEL]: 'steel',
 };
@@ -173,15 +173,18 @@ export class MaterialLibrary {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (s && s.lib) { this.lib = { ...structuredClone(DEFAULT_LIBRARY), ...s.lib }; this.slots = { ...DEFAULT_SLOTS, ...s.slots }; }
+      this.fixSlots();
     } catch (e) { /* storage unavailable */ }
   }
+  // a slot must hold a surface material, never an overlay palette (overlays carry no shading parameters)
+  fixSlots() { for (const k of Object.keys(this.slots)) { const m = this.lib[this.slots[k]]; if (!m || m.overlay) this.slots[k] = DEFAULT_SLOTS[k]; } }
   save() { try { localStorage.setItem(KEY, JSON.stringify({ lib: this.lib, slots: this.slots })); } catch (e) { /* ignore */ } }
   reset() { this.lib = structuredClone(DEFAULT_LIBRARY); this.slots = { ...DEFAULT_SLOTS }; this.save(); }
   exportJSON() { return JSON.stringify({ lib: this.lib, slots: this.slots }, null, 1); }
   importJSON(txt) {
     const s = JSON.parse(txt);
     if (!s || typeof s.lib !== 'object') throw new Error('Expected {"lib":{...},"slots":{...}}');
-    this.lib = { ...structuredClone(DEFAULT_LIBRARY), ...s.lib }; this.slots = { ...DEFAULT_SLOTS, ...(s.slots || {}) }; this.save();
+    this.lib = { ...structuredClone(DEFAULT_LIBRARY), ...s.lib }; this.slots = { ...DEFAULT_SLOTS, ...(s.slots || {}) }; this.fixSlots(); this.save();
   }
   // resolve inheritance chain
   resolve(id, depth = 0) {

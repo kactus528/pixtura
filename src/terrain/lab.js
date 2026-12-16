@@ -81,7 +81,7 @@ export function buildTerrainScene(opt = {}) {
   const st = presets.start || { pos: [0, 10, 0], yaw: 0 };
   const T = { map, buf, layers, tris, build: { evalMs: t1 - t0, meshMs: t2 - t1, totalMs: performance.now() - t0, chunks: meshes.size } };
   return {
-    name: 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: 1.2, hour: 15.2,
+    name: 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: 1.2, hour: 15.2, roofBare: true,
     presets, slots: {}, player: { pos: [st.pos[0], st.pos[1] - 1.7, st.pos[2]], yaw: st.yaw }, terrain: T,
   };
 }

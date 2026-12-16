@@ -64,7 +64,7 @@ export function initEditor({ ml, onChange }) {
     });
     root.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); delete ml.lib[cur].params[b.dataset.reset]; render(); changed(); }));
   }
-  const isDefault = (id) => ['stone', 'castleMasonry', 'towerAshlar', 'limestone', 'granite', 'ruins', 'naturalRock', 'carvedTrim', 'grass', 'meadow', 'dryGrass', 'dirt', 'path', 'looseSoil', 'sand', 'wood', 'timber', 'polished', 'bark', 'shingles', 'metal', 'iron', 'steel', 'bronze', 'gold', 'water', 'foliage', 'oak', 'pine', 'fire', 'polygonal', 'cyclopean', 'strataCliff', 'carvedFrieze', 'moss', 'snow', 'ice', 'rust', 'patina', 'soot', 'foam', 'flowers', 'weathered', 'dryLeaf'].includes(id);
+  const isDefault = (id) => ['stone', 'castleMasonry', 'towerAshlar', 'limestone', 'granite', 'ruins', 'naturalRock', 'carvedTrim', 'grass', 'meadow', 'meadowGrass', 'dryGrass', 'dirt', 'path', 'looseSoil', 'sand', 'wood', 'timber', 'polished', 'bark', 'shingles', 'metal', 'iron', 'steel', 'bronze', 'gold', 'water', 'foliage', 'oak', 'pine', 'fire', 'polygonal', 'cyclopean', 'strataCliff', 'carvedFrieze', 'moss', 'snow', 'ice', 'rust', 'patina', 'soot', 'foam', 'flowers', 'weathered', 'dryLeaf'].includes(id);
 
   function renderSlots() {
     const box = $('slotEditor');

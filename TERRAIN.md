@@ -139,8 +139,10 @@ All timings below come from SwiftShader (software GL) in the test container. The
 - Desktop walk reaches the chamber and the tunnel with 0 frames inside rock.
 - VR step: a slope limit stops wall climbing. The wall stops the player at x −14.64; 0 frames inside rock.
 
-**Lighting** (mean luminance, deferred / forward): start 99 / 117.5, cave chamber 37.2 / 49.1, tunnel 79.2 / 92.5, arch 109.6 / 119.3.
-The cave is darker because enclosure AO and the 3D shadow map both see the rock overhead.
+**Lighting** (mean luminance, deferred, after the grass fix below): start 125, arch 127, cave mouth 124, cave chamber 53,
+tunnel 99, overview 147. The cave is darker because enclosure AO and the 3D shadow map both see the rock overhead. Ground with
+no open sky above it (cave and tunnel floors, under the arch) is bare earth and stone, not grass (`scene.roofBare`, terrain only,
+because tree canopies would also count as a roof).
 
 **Stereo**: left and right eyes have mean luminance 109 / 108.8 and differ in 8.2% of pixels (parallax only, no eye-only artefacts).
 
@@ -154,8 +156,12 @@ The cave is darker because enclosure AO and the 3D shadow map both see the rock 
 
 **Regressions**: Forest Walk image hashes are identical before and after; the smoke and Zombie Lab tests pass.
 
-**Known issue, not caused by this work**: under SwiftShader, grass renders black in the deferred mode. It already happens with the
-castle scene at the first renderer commit (5e7ceb0). Its cause on real hardware is unverified.
+**Fixed: black grass.** The first Quest run showed large near-black areas. Cause: the material library had two entries
+named `meadow`. The grass slot's material (`meadow`, a grass variant) was replaced by the understory overlay palette of the same
+name, which has no shading parameters. Grass therefore had a light ramp of 0 and always used its darkest colour. This had been
+there since the first commit; it also blackened the castle's grass. The Forest Walk never showed it because its ground uses another
+path. Fix: the slot material is now `meadowGrass`. Saved material settings that point a slot at an overlay palette fall back to the
+default when they load. Forest Walk and Zombie Lab images are unchanged (identity hashes equal).
 
 ### Next steps
 1. Per-chunk frustum culling or multi-draw, so hidden chunks cost nothing.

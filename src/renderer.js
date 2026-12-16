@@ -481,7 +481,7 @@ export class Renderer {
       .set('uFireBoost', S.fireBoost).set('uAtmos', S.atmos).set('uCam', view.cam).set('uPixAngle', view.pixAngle || 0.005).set('uArtPix', view.artPix || view.pixAngle || 0.005)
       .set('uCellK', view.cellK || [1, 1]).set('uStrokeScale', S.strokeScale || 1)
       .set('uLodOrigin', S.lodOrigin).set('uLightVP', this.lightVP).tex('uShadowTex', this.shadowTex)
-      .set('uTopVP', this.topVP).tex('uTopTex', this.topTex).tex('uEnvA', this.envA).tex('uEnvB', this.envB).tex('uEmph', this.emphTex).tex('uBrush', this.brushTex).set('uBrushMeta', this.brush.meta).set('uBrushInfo', this.brush.info).set('uBrushDir', this.brush.dir).set('uBrushKind', this.brush.kinds)
+      .set('uTopVP', this.topVP).set('uRoofBare', this.scene && this.scene.roofBare ? 1 : 0).tex('uTopTex', this.topTex).tex('uEnvA', this.envA).tex('uEnvB', this.envB).tex('uEmph', this.emphTex).tex('uBrush', this.brushTex).set('uBrushMeta', this.brush.meta).set('uBrushInfo', this.brush.info).set('uBrushDir', this.brush.dir).set('uBrushKind', this.brush.kinds)
       .set('uFirePos', this.firePos).set('uFixedL', S.fixedL).set('uStages', S.stages ?? 7)
       .set('uLightCol', this.lightCols.uLightCol).set('uSkyCol', this.lightCols.uSkyCol).set('uBounceCol', this.lightCols.uBounceCol)
       .set('uHazeCol', this.lightCols.uHazeCol).set('uHaze', [S.hazeBase ?? 0.4, 3.5, t.overcast ? 1 + t.overcast : 1]);
