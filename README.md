@@ -19,10 +19,11 @@ On a Quest 2, open it over HTTPS in the Quest browser and press **Enter VR**. Pr
 | `index.html` | The app: viewport, mode bar, control panel, Quest test buttons |
 | `src/` | Renderer, shaders, scenes (castle, Spire, Tree Lab, Battlefield, Forest Walk), botany, ecology, understory, conifers, visibility bake, adaptive density, Quest checks |
 | `src/sound/` | Atmospheric sound grammar: synthesis, acoustic bake, creature ecosystem, Web Audio engine (off by default) |
+| `src/zombie/` | Zombie Lab: shared environment (perception, navigation, collision, sound events), zombies, grounded player, panel |
 | `report/` | One HTML report per experiment, with images and audio clips |
 | `baseline/` | Frozen copies of the approved Forest Walk baselines (v1, v2) |
 | `tools/` | Headless Playwright harnesses and measurement scripts used for the reports |
 | `assets/` | Baked data (Forest Walk visibility) |
-| `*.md` | Design notes: `DESIGN.md` (pipeline), `ALIGNMENT.md`, `BAKED.md`, `BATTLEFIELD.md`, `CACHE.md`, `RESOLUTION.md`, `TREELAB.md` |
+| `*.md` | Design notes: `DESIGN.md` (pipeline), `ALIGNMENT.md`, `BAKED.md`, `BATTLEFIELD.md`, `CACHE.md`, `RESOLUTION.md`, `TREELAB.md`, `ZOMBIELAB.md` |
 
 Numbers in the reports come from headless Chromium unless a report says it was measured on the headset.

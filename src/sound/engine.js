@@ -16,19 +16,19 @@
 // Update rates: listener every frame; player, moving voices and the creatures' time wheel at 20 Hz; beds, zone, insects
 // and weather at 5 Hz. Creature hearing is event-driven (see grammar.js).
 import { buildBank, buildBankWorker, impulse, rng } from './synth.js';
-import { bakeAcoustics, propagate, cellOf, surfaceAt, ZONES } from './acoustics.js';
+import { bakeAcoustics, propagate, cellOf, ZONES } from './acoustics.js';
 import { Ecosystem, SPECIES } from './grammar.js';
+import { Gait } from './gait.js';
 import { understoryFor } from '../battlefield.js';
 import { WIND_DIR } from '../ecology.js';
 
-export const ATMO_DEFAULTS = { volume: 0.8, env: 1, creatures: 1, player: 1, rain: 0, walker: false, voices: 8, reverb: true, birds: true, insects: true, wind: true, steps: true, seed: 7 };
+export const ATMO_DEFAULTS = { volume: 0.8, env: 1, creatures: 1, player: 1, weapon: 1, zombie: 1, rain: 0, walker: false, voices: 8, reverb: true, birds: true, insects: true, wind: true, steps: true, seed: 7 };
 const REF = 80; // dB SPL that maps to 0 dBFS (before the master volume): a quiet forest (~40 dB) plays near -40 dBFS
 // reverb send: the direct sound falls as 1/d (panner), the diffuse field under trees much more slowly (~d^-0.55)
 const sendFor = (d, on) => (on ? 0.35 * Math.max(1, d) ** -0.55 : 0);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const dbg = (db) => 10 ** ((db - REF) / 20);
 const SECT = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // world directions of the 4 beds
-const STEP_DB = { litter: 56, dirt: 49, moss: 41, grass: 50, needles: 47 };
 
 export class Atmosphere {
   constructor(cfg = {}) {
@@ -37,6 +37,12 @@ export class Atmosphere {
     this.override = {}; // the Atmosphere check: { hour, wind } for sound-only sweeps
   }
   get on() { return this.state === 'on' || this.state === 'loading' || this.state === 'paused'; }
+  // ---- a shared world (the Zombie Lab): the world owns the bake, the ecosystem, the player's gait and the clock; the
+  // engine only renders sound for it. Without a world (the Forest Walk) everything below works exactly as before.
+  attach(world) { this.world = world; if (this.state === 'on' || this.state === 'paused') this.rebake(world.S || {}); }
+  detach() { const w = this.world; this.world = null; if (w && w.sink === this) w.sink = null; if (this.A && (this.state === 'on' || this.state === 'paused')) this.rebake(this.lastS || {}); }
+  et(t) { return this.world ? this.world.now : t; } // the ecosystem's clock
+  etime() { return this.ctx ? this.et(this.ctx.currentTime) : 0; }
   // ---- lifecycle
   enable(scene, R, S, ctxIn) { // call from a user gesture (creates and resumes the AudioContext synchronously)
     if (this.on) return this.ready;
@@ -51,9 +57,11 @@ export class Atmosphere {
   }
   async load(scene, R, S, g) {
     const sr = this.ctx.sampleRate, t0 = performance.now();
+    if (this.raw && this.cfg.zombie && !this.raw.bank.shot) this.raw = null; // the Zombie Lab's extra sounds: build the bank again with them
     if (!this.raw || this.rawSr !== sr) { this.status = 'preparing sounds…'; const prog = (n, tot) => { this.status = `preparing sounds ${n}/${tot}`; };
-      this.raw = this.offline ? null : await buildBankWorker(sr, prog).catch(() => null); // a worker: nothing on the main thread
-      if (!this.raw) this.raw = await buildBank(sr, prog, this.yieldFn);
+      const extra = this.cfg.zombie ? 'zombie' : '';
+      this.raw = this.offline ? null : await buildBankWorker(sr, prog, extra).catch(() => null); // a worker: nothing on the main thread
+      if (!this.raw) this.raw = await buildBank(sr, prog, this.yieldFn, extra);
       this.rawSr = sr; }
     if (g !== this.gen) return false;
     this.buf = {}; let bytes = 0;
@@ -70,13 +78,20 @@ export class Atmosphere {
     return true;
   }
   rebake(S) {
-    const bf = this.scene.bf, pop = Math.min(S.population || bf.population, bf.trees.length), R = this.R;
-    let ug = R && R.ugData; if (!ug || !ug.fields || !String(ug.sig).endsWith(',' + pop + ']')) ug = understoryFor(bf);
-    this.A = bakeAcoustics(bf, ug, pop); this.pop = pop; this.bakeMs = this.A.ms;
-    this.eco = new Ecosystem(this.A, { play: (n, p, db, o) => this.play(n, p, db, o), listener: () => this.Lpos }, { seed: this.cfg.seed, walker: this.cfg.walker });
+    this.lastS = S;
+    if (this.world) { // the world's bake and ecosystem; the world plays through this engine while it is on
+      const W = this.world; this.A = W.A; this.pop = W.pop; this.bakeMs = W.bakeMs; this.eco = W.eco; W.sink = this;
+    } else {
+      const bf = this.scene.bf, pop = Math.min(S.population || bf.population, bf.trees.length), R = this.R;
+      let ug = R && R.ugData; if (!ug || !ug.fields || !String(ug.sig).endsWith(',' + pop + ']')) ug = understoryFor(bf);
+      this.A = bakeAcoustics(bf, ug, pop); this.pop = pop; this.bakeMs = this.A.ms;
+      this.eco = new Ecosystem(this.A, { play: (n, p, db, o) => this.play(n, p, db, o), listener: () => this.Lpos }, { seed: this.cfg.seed, walker: this.cfg.walker });
+    }
     this.r = rng(this.cfg.seed * 31 + 5); this.Lpos = this.Lpos || [0, 2, 0];
-    this.pl = { last: null, acc: 0, speed: 0, E: 0, phase: false, nextBreath: 0, steps: 0, snaps: 0, surf: '', veg: 0 };
+    this.gait = new Gait({ A: this.A, eco: () => this.eco, r: () => this.r(), feet: (n, db, rate) => this.playFeet(n, db, rate), head: (n, db, rate) => this.playHead(n, db, rate), st: null, cfg: this.cfg });
+    this.pl = this.gait.pl;
     this.st = { plays: 0, virt: 0, dropped: 0, stolen: 0, creaks: 0, drips: 0, teleports: 0, tick: [], fastMs: [], slowMs: [], zone: -1, zoneChanges: 0, maxVoices: 0, maxStep: 0 };
+    this.gait.o.st = this.st;
     this.dripMem = 0;
   }
   graph() {
@@ -84,7 +99,7 @@ export class Atmosphere {
     this.master = c.createGain(); this.master.gain.value = cfg.volume;
     this.lim = c.createDynamicsCompressor(); Object.assign(this.lim, {}); this.lim.threshold.value = -4; this.lim.knee.value = 0; this.lim.ratio.value = 20; this.lim.attack.value = 0.002; this.lim.release.value = 0.15;
     this.master.connect(this.lim).connect(c.destination);
-    this.bus = {}; for (const k of ['env', 'creatures', 'player']) { const b = c.createGain(); b.gain.value = cfg[k]; b.connect(this.master); this.bus[k] = b; }
+    this.bus = {}; for (const k of ['env', 'creatures', 'player', 'weapon', 'zombie']) { const b = c.createGain(); b.gain.value = cfg[k]; b.connect(this.master); this.bus[k] = b; }
     // reverb
     this.revIn = c.createGain(); this.conv = c.createConvolver(); this.conv.normalize = false;
     const ir = impulse(c.sampleRate, 'forest'), irb = new AudioBuffer({ length: ir[0].length, sampleRate: c.sampleRate, numberOfChannels: 2 }); irb.copyToChannel(ir[0], 0); irb.copyToChannel(ir[1], 1); this.conv.buffer = irb;
@@ -113,7 +128,7 @@ export class Atmosphere {
     let extra = this.voices.filter((v) => !v.retired).length - n; for (const v of this.voices) if (extra > 0 && !v.retired) { v.retired = true; extra--; }
   }
   reset() { // new creatures in the same forest (the panel's reset)
-    if (!this.A) return; this.eco = new Ecosystem(this.A, { play: (n, p, db, o) => this.play(n, p, db, o), listener: () => this.Lpos }, { seed: (this.cfg.seed = this.cfg.seed + 1), walker: this.cfg.walker });
+    if (!this.A) return; if (this.world) { this.world.resetCreatures(); this.eco = this.world.eco; return; } this.eco = new Ecosystem(this.A, { play: (n, p, db, o) => this.play(n, p, db, o), listener: () => this.Lpos }, { seed: (this.cfg.seed = this.cfg.seed + 1), walker: this.cfg.walker });
   }
   disable() { // stop everything: close the context, drop the graph, the ecosystem and the sound bank
     this.gen++; const c = this.ctx; this.state = 'off'; this.status = 'off';
@@ -161,16 +176,16 @@ export class Atmosphere {
     if (!(t - (this.tSlow ?? -1) < 0.2)) { this.tSlow = t; const a = performance.now(); this.slow(t, S); keep(this.st.slowMs, performance.now() - a); }
     const ms = performance.now() - t0, T = this.st.tick; T.push(ms); if (T.length > 600) T.splice(0, 300); this.lastTickMs = ms;
   }
-  world(S) {
+  weather(S) {
     const o = this.override, w = { hour: o.hour ?? S.hour, wind: this.cfg.wind ? o.wind ?? S.wind : 0, overcast: S.overcast || 0, snow: S.snow || 0, rain: this.cfg.rain || 0 };
     this.eco.setWorld(w); this.eco.on.birds = this.cfg.birds; this.eco.on.insects = this.cfg.insects;
-    if (this.cfg.walker && !this.eco.walker) this.eco.spawnWalker(this.ctx.currentTime, this.Lpos); else if (!this.cfg.walker && this.eco.walker) this.eco.walker = null;
+    if (this.cfg.walker && !this.eco.walker) this.eco.spawnWalker(this.et(this.ctx.currentTime), this.Lpos); else if (!this.cfg.walker && this.eco.walker) this.eco.walker = null;
     this.eco.on.walker = this.cfg.walker;
     return w;
   }
   fast(t, dt, feet, S) {
     this.player(t, dt, feet);
-    this.eco.tick(t);
+    if (!this.world) this.eco.tick(t); // with a world, the world ticks its ecosystem on its own clock (sound on or off)
     const c = this.ctx; let busy = 0;
     for (const v of this.voices) { // moving sources follow their path; others refresh their foliage loss when the listener has moved
       if (v.end <= t) continue; busy++;
@@ -184,41 +199,23 @@ export class Atmosphere {
     for (const b of this.beds) { const L = this.Lpos; b.pan.positionX.setTargetAtTime(L[0] + b.d[0] * 12, t, 0.02); b.pan.positionY.setTargetAtTime(L[1], t, 0.02); b.pan.positionZ.setTargetAtTime(L[2] + b.d[1] * 12, t, 0.02); }
     void c;
   }
-  // the player's own sounds, from the movement of the feet
+  // the player's own sounds, from the movement of the feet (gait.js; with a world, the world's gait makes them)
   player(t, dt, feet) {
-    const P = this.pl;
-    if (!feet || !this.cfg.steps) { P.last = null; P.speed = 0; return; }
-    if (!P.last) { P.last = feet.slice(); return; }
-    const dx = feet[0] - P.last[0], dz = feet[2] - P.last[2], dy = feet[1] - P.last[1], m = Math.hypot(dx, dz); P.last = feet.slice();
-    if (m > 1.5) { P.acc = 0; P.speed = 0; this.st.teleports++; return; } // a teleport: no steps
-    P.speed = P.speed * 0.7 + (m / dt) * 0.3; P.acc += m;
-    const run = P.speed > 3, stride = clamp(0.65 + 0.11 * P.speed, 0.65, 1.5);
-    P.E += dt * ((Math.max(0, P.speed - 1.4) / 4.5) ** 2 * 0.35 + Math.max(0, dy / dt) * 0.06); P.E -= dt * P.E / 14; P.E = clamp(P.E, 0, 1.2);
-    if (P.acc >= stride && P.speed > 0.25) { P.acc = Math.min(P.acc - stride, stride * 0.5); this.step(t, feet, run); }
-    if (P.E > 0.12 && t >= P.nextBreath) { // breathing follows exertion; heavy panting is loud enough for creatures
-      P.phase = !P.phase; const E = Math.min(1, P.E), cyc = Math.max(1.1, 4 - 2.6 * E);
-      this.playHead(P.phase ? 'inhale' : 'exhale', 22 + 26 * E, 0.95 + 0.1 * this.r()); P.nextBreath = t + cyc * (P.phase ? 0.42 : 0.58);
-      if (E > 0.55 && !P.phase) this.eco.emit({ kind: 'breath', x: feet[0], y: feet[1] + 1.6, z: feet[2], db: 34 + 12 * E, src: 'player', who: 'you' }, t);
-    }
-    if (this.feet) { this.feet.pan.positionX.setTargetAtTime(feet[0], t, 0.02); this.feet.pan.positionY.setTargetAtTime(feet[1] + 0.05, t, 0.02); this.feet.pan.positionZ.setTargetAtTime(feet[2], t, 0.02); }
+    if (this.world) return;
+    this.gait.update(t, dt, feet);
+    if (feet && this.cfg.steps && this.pl.last) this.placeFeet(feet, t);
   }
-  step(t, f, run) {
-    const s = surfaceAt(this.A, f[0], f[2]), db = STEP_DB[s.surf] + (run ? 5 : 0), P = this.pl; P.steps++; P.surf = s.surf; P.veg = s.veg;
-    this.playFeet('step_' + s.surf, db, 0.95 + 0.1 * this.r());
-    this.eco.emit({ kind: 'step', x: f[0], y: f[1] + 0.05, z: f[2], db, src: 'player', who: 'you', surf: s.surf }, t);
-    if (s.veg > 0.25) { const bd = 40 + 14 * s.veg + (run ? 4 : 0); this.playFeet('brush', bd, 0.95 + 0.1 * this.r()); this.eco.emit({ kind: 'brush', x: f[0], y: f[1] + 0.4, z: f[2], db: bd, src: 'player', who: 'you' }, t); }
-    if (this.r() < 0.5) this.playHead('cloth', 28 + (run ? 6 : 0));
-    if (this.r() < s.dead * (run ? 0.12 : 0.045)) this.snap(t, f, 'underfoot');
-  }
+  placeFeet(feet, t = this.ctx.currentTime) { if (this.feet) { this.feet.pan.positionX.setTargetAtTime(feet[0], t, 0.02); this.feet.pan.positionY.setTargetAtTime(feet[1] + 0.05, t, 0.02); this.feet.pan.positionZ.setTargetAtTime(feet[2], t, 0.02); } }
+  step(t, f, run) { this.gait.step(t, f, run); }
   snap(t = this.ctx.currentTime, f = null, why = 'button') { // a dry stick breaks under the player
     if (this.state !== 'on') return null;
+    if (this.world) return this.world.snap(why);
     f = f || (this.pl.last || [this.Lpos[0], this.A.H(this.Lpos[0], this.Lpos[2]), this.Lpos[2]]);
-    this.playFeet('snap', 76, 0.9 + 0.2 * this.r()); this.pl.snaps++;
-    return this.eco.emit({ kind: 'snap', x: f[0], y: f[1] + 0.05, z: f[2], db: 76, src: 'player', who: `you (${why})` }, t);
+    return this.gait.snap(t, f, why);
   }
   // ---- 5 Hz: weather, wind gusts, insects, rain, creaks, the listener's zone
   slow(t, S) {
-    const w = this.world(S), A = this.A, L = this.Lpos, k = cellOf(A, L[0], L[2]), time = S.time || t, r = this.r;
+    const te = this.et(t), w = this.weather(S), A = this.A, L = this.Lpos, k = cellOf(A, L[0], L[2]), time = S.time || t, r = this.r;
     const z = A.zone[k]; if (z !== this.st.zone) { if (this.st.zone >= 0) this.st.zoneChanges++; this.st.zone = z; }
     this.revOut.gain.setTargetAtTime(this.cfg.reverb ? A.wet[k] : 0, t, 0.5); this.revLP.frequency.setTargetAtTime(A.damp[k], t, 0.5);
     const W = w.wind, gust = (tt) => clamp(0.55 + 0.25 * Math.sin(6.283 * 0.047 * tt + 1) + 0.15 * Math.sin(6.283 * 0.113 * tt + 2.3) + 0.1 * Math.sin(6.283 * 0.29 * tt + 0.4), 0.05, 1.05);
@@ -226,7 +223,7 @@ export class Atmosphere {
     // insects: the chorus from cells farther than 8 m, by direction; nearer calling crickets as their own voices
     const pc = [0, 0, 0, 0], ph = [0, 0, 0, 0];
     if (this.cfg.insects) for (const c of this.eco.insects) {
-      const dx = c.x - L[0], dz = c.z - L[2], d = Math.hypot(dx, dz); if (d > 50 || c.silentUntil > t) continue;
+      const dx = c.x - L[0], dz = c.z - L[2], d = Math.hypot(dx, dz); if (d > 50 || c.silentUntil > te) continue;
       const fol = A.fol[c.k] * d * 0.6 + A.fol[k] * d * 0.4, att = 10 ** (-(20 * Math.log10(Math.max(1, d)) + fol) / 10);
       if (d < 8 && c.cr * ca > 0.12) { if (t >= c.near) { c.near = t + 2.6 + this.r(); this.play('cricket', { x: c.x, y: c.y, z: c.z }, 62, { cat: 'creatures', prio: -8, rate: cr }); } continue; }
       const s = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 2 : 0);
@@ -259,7 +256,7 @@ export class Atmosphere {
     const dr = this.dripMem * A.canopy[k] * 6 * 0.2;
     for (let n = 0; n < 3 && r() < dr - n; n++) { const a = r() * 6.283, rr = 1 + 4 * r(); this.play('drip', { x: L[0] + Math.cos(a) * rr, y: this.A.H(L[0], L[2]) + 0.3 + 2 * r(), z: L[2] + Math.sin(a) * rr }, 50, { cat: 'env', prio: -6, rate: 0.9 + 0.3 * r() }); this.st.drips++; }
     // population changed: rebake
-    if (this.scene && Math.min(S.population || 0, this.scene.bf.trees.length) !== this.pop && S.population) { const W2 = this.cfg.walker; this.rebake(S); this.cfg.walker = W2; }
+    if (!this.world && this.scene && Math.min(S.population || 0, this.scene.bf.trees.length) !== this.pop && S.population) { const W2 = this.cfg.walker; this.rebake(S); this.cfg.walker = W2; }
   }
   layer(Ly, db, t, rate) { // a bed layer at a level (dB SPL at the listener); silent layers stop their source after 3 s
     const g = db > -100 ? dbg(db) * Ly.buf.k : 0, c = this.ctx;
@@ -271,7 +268,7 @@ export class Atmosphere {
   // ---- figures for the panel, the HUD and the Atmosphere check
   stats() {
     if (!this.eco) return null;
-    const t = this.ctx.currentTime, e = this.eco, T = this.st.tick, life = e.life(t), w = e.walker;
+    const t = this.et(this.ctx.currentTime), e = this.eco, T = this.st.tick, life = e.life(t), w = e.walker;
     const states = {}; for (const b of e.birds) states[b.state === 'idle' && b.alertUntil > t ? 'alert' : b.state] = (states[b.state === 'idle' && b.alertUntil > t ? 'alert' : b.state] || 0) + 1;
     const beds = this.beds.reduce((a, b) => a + Object.values(b.L).filter((l) => l.src).length, 0);
     return { t, voices: this.busy || 0, maxVoices: this.cfg.voices, beds, plays: this.st.plays, virt: this.st.virt, dropped: this.st.dropped, stolen: this.st.stolen, events: e.events,

@@ -15,6 +15,11 @@
 //             close and loud: the bird flies off (wing flutter, often an alarm call); farther: it falls silent
 //             insects within a few metres stop calling; the walker turns toward what it heard
 //   flutter   startled neighbours flying off make the others nervous
+//   shot / impact (Zombie Lab): a gunshot and a bullet striking; the loudest threats there are
+// Other listeners (ears): anything else that hears registers an ear (addEar): { x, y, z, earH, maxR, alive, weight(ev) -> 0..,
+// threshold (dB after the weight), react() -> s, onHear(ev, L, d, t) }. The same event reaches it through the same
+// propagation as the birds, after its travel time; nothing is played for it. Zombies are ears; so could anything later.
+// Playback is separate: out.play may return null (virtualised, culled or no audio at all) and the event still happens.
 // Silence: a bird that is alert or has fled does not sing; insects take a while to start again. The quiet is the
 // state of the creatures, so it spreads and recovers by itself, and it moves with whatever keeps disturbing them.
 import { propagate, cellOf } from './acoustics.js';
@@ -38,8 +43,10 @@ export const SPECIES = {
   owl: { song: 'owl', db: 78, perch: [7, 13], habitat: 'dense', alert: 44, startle: 58, fleeD: 12, gap: [14, 40], alarmP: 0, act: night, n: 2, color: '#d0d0d0' },
 };
 // how much each kind of sound worries a creature (0 = ignored: wind, creaks, rain, drips)
-const THREAT = { snap: 1, step: 0.75, brush: 0.7, breath: 0.6, scuff: 1.15, groan: 1.0, flutter: 0.55, alarm: 0, call: 0, song: 0, creak: 0, drum: 0 };
-const WALKER_HEARS = { snap: 1, step: 1, brush: 1, breath: 1, alarm: 0.9, flutter: 0.7, call: 0, song: 0, groan: 0, scuff: 0, creak: 0, drum: 0 }; // the walker ignores the forest's everyday sounds
+const THREAT = { snap: 1, step: 0.75, brush: 0.7, breath: 0.6, scuff: 1.15, groan: 1.0, flutter: 0.55, alarm: 0, call: 0, song: 0, creak: 0, drum: 0,
+  shot: 1.6, impact: 0.8, zattack: 1.1, zdeath: 0.7, reload: 0.3, dry: 0.2 }; // the last six only occur in the Zombie Lab
+const WALKER_HEARS = { snap: 1, step: 1, brush: 1, breath: 1, alarm: 0.9, flutter: 0.7, call: 0, song: 0, groan: 0, scuff: 0, creak: 0, drum: 0, shot: 1, impact: 0.8 }; // the walker ignores the forest's everyday sounds
+export { THREAT };
 
 class Heap { // min-heap of [t, seq, item]
   constructor() { this.a = []; this.seq = 0; }
@@ -54,7 +61,7 @@ export class Ecosystem {
   constructor(A, out, opt = {}) {
     this.A = A; this.out = out; this.seed = opt.seed || 7; this.r = rng(this.seed); this.heap = new Heap();
     this.world = { hour: 15.5, overcast: 0, wind: 0.6, rain: 0, snow: 0, temp: 18 };
-    this.birds = []; this.insects = []; this.walker = null; this.events = 0; this.evId = 1; this.log = []; this.recent = [];
+    this.birds = []; this.insects = []; this.ears = []; this.walker = null; this.events = 0; this.evId = 1; this.log = []; this.recent = [];
     this.on = { birds: true, insects: true, walker: !!opt.walker };
     this.populate();
   }
@@ -88,8 +95,11 @@ export class Ecosystem {
   cricketRate() { return clamp((this.world.temp - 4) / 12, 0.7, 1.3); } // Dolbear: crickets chirp faster when warm
   // ---- events
   note(t, text, ev, cause) { this.log.push({ t, text, id: ev ? ev.id : 0, cause: cause ? cause.id : ev && ev.cause ? ev.cause : 0 }); if (this.log.length > 400) this.log.splice(0, 100); }
+  addEar(e) { if (!this.ears.includes(e)) this.ears.push(e); return e; }
+  removeEar(e) { const i = this.ears.indexOf(e); if (i >= 0) this.ears.splice(i, 1); }
   emit(ev, t) {
     ev.id = this.evId++; ev.t = t; this.events++; this.recent.push(ev); if (this.recent.length > 64) this.recent.shift();
+    if (ev.kind === 'shot') this.note(t, `${ev.who || ev.src} fires (${Math.round(ev.db)} dB)`, ev);
     if (ev.kind === 'snap' || (ev.kind === 'step' && ev.src === 'player' && ev.db >= 58)) this.note(t, `${ev.who || ev.src} ${ev.kind}${ev.surf ? ' on ' + ev.surf : ''} (${Math.round(ev.db)} dB)`, ev);
     const A = this.A, R = Math.min(80, 10 ** ((ev.db - 18) / 20));
     const hear = (o, y) => { const d = Math.hypot(o.x - ev.x, o.z - ev.z); if (d > R || o === ev.srcObj) return null; const p = propagate(A, ev.x, ev.y, ev.z, o.x, y, o.z); return { L: ev.db - 20 * Math.log10(Math.max(1, p.d)) - p.ex, d: p.d }; };
@@ -99,13 +109,22 @@ export class Ecosystem {
       if (h.L < b.S.alert - 12) continue;
       this.heap.push(t + h.d / 343 + 0.15 + 0.35 * this.r(), { hear: b, ev, L: h.L, d: h.d });
     }
-    if (this.on.insects && (ev.kind === 'step' || ev.kind === 'snap' || ev.kind === 'brush' || ev.kind === 'scuff')) for (const c of this.insects) {
-      const d = Math.hypot(c.x - ev.x, c.z - ev.z); if (d > 9) continue;
+    const iR = ev.kind === 'shot' ? 30 : 9;
+    if (this.on.insects && (ev.kind === 'step' || ev.kind === 'snap' || ev.kind === 'brush' || ev.kind === 'scuff' || ev.kind === 'shot')) for (const c of this.insects) {
+      const d = Math.hypot(c.x - ev.x, c.z - ev.z); if (d > iR) continue;
       const L = ev.db - 20 * Math.log10(Math.max(1, d)) + (ev.kind === 'snap' ? 4 : 0); // near the ground the vibration counts as much as the sound
       if (L > 36) { const was = c.silentUntil > t; c.silentUntil = Math.max(c.silentUntil, t + 6 + 14 * this.r() + (L - 36) * 0.4); if (!was) { this.silenced = (this.silenced || 0) + 1; (ev.silenced = (ev.silenced || 0) + 1); } }
     }
     const w = this.walker;
     if (w && this.on.walker && (WALKER_HEARS[ev.kind] || 0) > 0 && ev.src !== 'walker') { const h = hear(w, w.y + 1.5); if (h) this.heap.push(t + h.d / 343 + 0.4 + 0.8 * this.r(), { walkerHear: w, ev, L: h.L, d: h.d }); }
+    for (const e of this.ears) { // other listeners: their own hearing, the same propagation
+      if (e.alive === false || e === ev.srcObj) continue;
+      const k = e.weight(ev); if (!(k > 0)) continue;
+      const d0 = Math.hypot(e.x - ev.x, e.z - ev.z); if (d0 > Math.min(e.maxR || 140, 10 ** ((ev.db + 10 * Math.log10(k) - e.threshold) / 20))) continue; // beyond spreading alone: cannot reach the threshold
+      const p = propagate(A, ev.x, ev.y, ev.z, e.x, e.y + (e.earH || 1.6), e.z), L = ev.db - 20 * Math.log10(Math.max(1, p.d)) - p.ex;
+      if (L + 10 * Math.log10(k) < e.threshold) continue;
+      this.heap.push(t + p.d / 343 + (e.react ? e.react() : 0.3), { ear: e, ev, L, d: p.d });
+    }
     return ev;
   }
   // ---- creature behaviour
@@ -226,6 +245,7 @@ export class Ecosystem {
       else if (it.home) { const b = it.home; if (it.at !== b.homeAt) continue; if (b.alertUntil < t && (b.state === 'alert' || b.state === 'idle')) { b.state = 'away'; b.homeAt = 0; this.sched(b, t + 0.1); } else { b.homeAt = t + 20; this.heap.push(b.homeAt, { home: b, at: b.homeAt }); } }
       else if (it.walk) this.walkStep(it.walk, t);
       else if (it.walkerHear) { if (this.walker === it.walkerHear) this.walkerHear(it.walkerHear, it.ev, it.L, it.d, t); }
+      else if (it.ear) { if (it.ear.alive !== false && this.ears.includes(it.ear)) it.ear.onHear(it.ev, it.L, it.d, t); }
     }
     return n;
   }

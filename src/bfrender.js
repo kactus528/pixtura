@@ -231,7 +231,11 @@ export function installBattlefield(Renderer, Prog, PROGS) {
         let vl = -1;
         if (D.forceVec != null) vl = D.forceVec;
         else { const ppm = kArt * s / Math.max(dw, 0.1), pv = this.vecPrev[i]; // geometry above VEC.ppm[0]; finer -> coarser below
-          vl = pick(ppm, VEC.ppm, pv < 0 ? -1 : pv) - 1; }
+          vl = pick(ppm, opt.vecPpm || VEC.ppm, pv < 0 ? -1 : pv) - 1;
+          if (opt.vecDist) { vl = -1; for (let k = 0; k < 4; k++) if (opt.vecDist[k] != null && dw >= opt.vecDist[k] * (pv === k + 1 ? 0.95 : 1)) vl = k; } // the Zombie Lab: levels by distance (m)
+          // the Zombie Lab's distance controls (absent elsewhere): real trees nearer than vecNear m, levels clamped to [vecMin, vecMax]
+          if (opt.vecNear > 0 && dw < opt.vecNear) vl = -1;
+          else if (vl >= 0 || opt.vecNear > 0) { if (opt.vecMin != null) vl = Math.max(vl, opt.vecMin); if (opt.vecMax != null) vl = Math.min(vl, opt.vecMax); } }
         this.vecPrev[i] = vl < 0 ? 0 : vl + 1; vecSt[vl + 1]++;
         if (vl >= 0) { f = 8; tier = 5 + vl; }
       }
@@ -488,6 +492,7 @@ export function installBattlefield(Renderer, Prog, PROGS) {
     }
     prog.set('uIdxd', 0);
     if (groups.some((g) => g.f === 8) && this.vecReady && base === this.prog.direct && !this.bfOnly && !this.bfAll) { if (timed) this.seg('vector'); this.vecDraw(base, groups, ptr); }
+    if (this.actors && this.actors.n && base === this.prog.direct && !this.bfOnly && !this.bfAll) { if (timed) this.seg('actors'); this.actorDraw(base); }
     if (spec) gl.useProgram(base.p); // callers continue with the general program
     gl.bindVertexArray(null);
     if (timed) this.seg('scene');
@@ -529,6 +534,39 @@ export function installBattlefield(Renderer, Prog, PROGS) {
       vp.set('uVecStart', rg.start).set('uVecCount', rg.count).set('uVecMpp', b.protos[g.v].params.leafSize / 16).set('uVecDab', VEC.dab[g.t - 5]);
       ptr(g.start, rg.count); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, g.n * rg.count); this.tris += 2 * rg.count * g.n;
     }
+    gl.useProgram(base.p);
+  };
+
+  // ---- Zombie Lab actors: capsules (zombies, gun, hands, muzzle flash) handed over each frame as this.actors =
+  // { data: Float32Array (5 texels per shape), n }; drawn with the direct program's state, after the trees
+  P.actorDraw = function (base) {
+    const gl = this.gl, A = this.actors;
+    if (!this.actorProg) {
+      const ap = this.actorProg = new Prog(gl, SH.ACTOR_VS, SH.ACTOR_FS, 'actors'); ap.seen = 0;
+      let top = Math.max(-1, ...Object.values(base.units));
+      for (const nm of Object.keys(ap.units)) ap.units[nm] = nm in base.units ? base.units[nm] : ++top;
+      this.actorVao = gl.createVertexArray();
+    }
+    const ap = this.actorProg, rows = Math.max(1, Math.ceil(A.n * 5 / 1024));
+    if (!this.actorT || this.actorRows < rows) {
+      if (this.actorT) gl.deleteTexture(this.actorT);
+      this.actorRows = Math.max(rows, 2); const t = this.actorT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 1024, this.actorRows);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    }
+    if (A.uploaded !== A.seq) { // once per frame (both eyes share it)
+      gl.bindTexture(gl.TEXTURE_2D, this.actorT); const need = rows * 1024 * 4;
+      if (!this.actorBuf || this.actorBuf.length < need) this.actorBuf = new Float32Array(need);
+      this.actorBuf.set(A.data.subarray(0, A.n * 20)); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1024, rows, gl.RGBA, gl.FLOAT, this.actorBuf.subarray(0, need));
+      A.uploaded = A.seq;
+    }
+    if (!base.rec) { base.startLog(); ap.seen = 0; }
+    gl.useProgram(ap.p);
+    if (ap.logOf !== base.rec) { ap.logOf = base.rec; ap.seen = 0; }
+    for (const [k, [ty, x, sq]] of base.rec) if (sq > ap.seen) { if (ty) ap.tex(k, x); else ap.set(k, x); }
+    ap.seen = base.seq;
+    ap.tex('uActShapes', this.actorT);
+    gl.bindVertexArray(this.actorVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, A.n); this.tris += 2 * A.n; this.actorFrames = (this.actorFrames || 0) + 1;
     gl.useProgram(base.p);
   };
 

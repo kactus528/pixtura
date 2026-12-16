@@ -18,6 +18,7 @@ import { DEFAULT_BRUSHES, importBrushPNG, packBrushes } from './brushes.js';
 import { Atmosphere } from './sound/engine.js';
 import { initSoundLab } from './soundlab.js';
 import { AtmoCheck } from './atmocheck.js';
+import { initZombieLab } from './zombie/lab.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -50,13 +51,16 @@ const SCENES = {
   forest: { build: () => buildBattlefieldScene({ layout: 'forest', population: S.population }), labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
   // Battlefield Lab biomes (conifer study): the Forest Walk terrain and trail with a biome's species, stand and understory
   biome: { build: () => buildBattlefieldScene({ layout: 'forest', biome: S.biome, population: S.population }), labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
+  // Zombie Lab: the Forest Walk map (its own density, 350 trees by default), played on foot
+  zombie: { build: () => buildBattlefieldScene({ layout: 'forest', population: 500 }), labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
 };
 S.biome = S.biome || { preset: new URLSearchParams(location.search).get('biome') || 'dense' };
 const PRESETS = { ...CASTLE_PRESETS };
-const initialScene = ({ spire: 'spire', tree: 'tree', battlefield: 'battlefield', forest: 'forest', biome: 'biome' })[new URLSearchParams(location.search).get('scene')] || 'castle';
+const initialScene = ({ spire: 'spire', tree: 'tree', battlefield: 'battlefield', forest: 'forest', biome: 'biome', zombie: 'zombie' })[new URLSearchParams(location.search).get('scene')] || 'castle';
 const cam = { pos: [...PRESETS.gate.pos], yaw: PRESETS.gate.yaw, pitch: PRESETS.gate.pitch };
 // atmospheric sound (experiment, off by default): created now, but it holds no audio context until switched on
 const atmo = new Atmosphere(); let soundLab = null, atmoTestPaused = false, atmoCheckWasOff = false;
+let zl = null; // Zombie Lab (src/zombie/lab.js), created with the panels below
 
 let gl, R, ml, scene;
 try {
@@ -141,6 +145,7 @@ function buildPresetButtons(name) {
 let baseSlots = null;
 function setSlider(id, v) { const el = $(id); if (el) { el.value = v; el.dispatchEvent(new Event('input')); } }
 function switchScene(name) {
+  if (zl) zl.leave(); // the Zombie Lab puts back the render settings it changed
   if (atmo.on) { atmo.disable(); if (soundLab) soundLab.setOn(false); } // the sound is baked for one forest: switched off with the scene
   S.cacheScene++;
   scene = name === 'castle' && scene && scene.name === 'castle' ? scene : SCENES[name].build();
@@ -160,9 +165,10 @@ function switchScene(name) {
   if (name !== 'tree') S.sunAz = 0;
   if (scene.bf) { setArch('direct'); S.population = scene.bf.population; bfLab && bfLab.setPopulations(scene.bf.populations, S.population); }
   if (name === 'battlefield') setArch('direct'); // the experiment's subject; every other mode still works here
-  if (name === 'forest' || name === 'biome') setAlign(1); // Forest Walk opens on its subject: gravity cells, world-space texels, anchored cell rays
+  if (name === 'forest' || name === 'biome' || name === 'zombie') setAlign(1); // Forest Walk opens on its subject: gravity cells, world-space texels, anchored cell rays
   refreshMaterials();
   standInfo();
+  if (name === 'zombie' && zl) zl.enter();
 }
 function setArch(a) { S.arch = a; const r = document.querySelector(`[name=arch][value=${a}]`); if (r) r.checked = true; }
 // Tree Lab: regenerate the tree in place (camera stays where the user put it)
@@ -262,10 +268,10 @@ function perfFrame(intervalMs, cpu, now, vr) {
 function vrHud() { // in-headset overlay lines
   if (qt && (qt.active || qt.done || qtStart)) return qt.active || qt.done ? qt.lines(performance.now()) : ['H QUEST TEST · preparing the forest…', 'H stand still, look straight ahead', qt.mode === 'long' ? 'H 8 minutes once it starts' : qt.mode === 'adaptive' ? 'H about 3 minutes once it starts' : qt.mode === 'ablate' ? 'H about 4 minutes once it starts' : qt.mode === 'fixes' ? 'H about 2.5 minutes once it starts' : qt.mode === 'vis' ? 'H about 2 minutes once it starts' : 'H about 2.5 minutes once it starts'];
   const P = R.gpuPassMs || {}, layer = xrSession && xrSession.renderState && xrSession.renderState.baseLayer, sw = SW.layer ? (S.sw ? (R.swOk ? 'SPACEWARP vectors on' : 'SPACEWARP: ' + SW.why) : 'SPACEWARP vectors off (r. trigger)') : SW.want ? 'no spacewarp: ' + SW.why : '';
-  return atmoHud(hudLines(perfVR.stats(), { dc: R.dc, tris: Math.round(R.tris), trees: scene.bf ? R.bfStats : null, ug: scene.bf ? R.ugStats : null,
+  return (zl && zl.active ? zl.hudLines() : []).concat(atmoHud(hudLines(perfVR.stats(), { dc: R.dc, tris: Math.round(R.tris), trees: scene.bf ? R.bfStats : null, ug: scene.bf ? R.ugStats : null,
     pass: Object.entries(P).filter(([, v]) => v > 0.05).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' ').slice(0, 44),
     res: adaptLines(), internal: `${lastInfo.w}x${lastInfo.h}`, display: layer ? `${layer.framebufferWidth}x${layer.framebufferHeight}` : '', texMB: (R.texBytesEstimate() / 1048576).toFixed(0),
-    opts: scene.bf ? (() => { const O = S.bfOpt || {}; return `rows ${S.artRows} pop ${S.population} · ${O.reference ? 'REFERENCE MODE' : `sky-last ${O.skyLast !== false ? 'on' : 'off'} cut-first ${O.earlyCut ? 'on' : 'off'}${O.cellShade ? ' PER-CELL' : ''}`}`; })() : '', sw }));
+    opts: scene.bf ? (() => { const O = S.bfOpt || {}; return `rows ${S.artRows} pop ${S.population} · ${O.reference ? 'REFERENCE MODE' : `sky-last ${O.skyLast !== false ? 'on' : 'off'} cut-first ${O.earlyCut ? 'on' : 'off'}${O.cellShade ? ' PER-CELL' : ''}`}`; })() : '', sw })));
 }
 function perfSummary(P0 = perf) {
   const st = R.bfStats || {}, P = R.gpuPassMs || {};
@@ -378,7 +384,7 @@ function frame(now) {
   if (bench && bench.running) { atmoStep(null); return; } // a benchmark: the sound pauses (no processing)
   const iv = now - last, dt = Math.min(0.1, iv / 1000); last = now;
   resize();
-  stepDesktop(dt);
+  if (zl && zl.active) zl.deskStep(dt); else stepDesktop(dt);
   S.time = now / 1000;
   S.fireBoost = todNow().night ? 1 : 0.35;
   if (materialKey() !== matKey) refreshMaterials();
@@ -456,7 +462,8 @@ function xrFrame(now, xf) {
   const o = pose.transform.orientation, hp = pose.transform.position;
   const hf = quatRotate([o.x, o.y, o.z, o.w], [0, 0, -1]);
   const hy = Math.atan2(-hf[0], -hf[2]) + player.yaw;
-  for (const src of session.inputSources) {
+  if (zl && zl.active) zl.xrStep(xf, pose, xrRef, dt); // the Zombie Lab's grounded locomotion and weapon replace the inspection controls
+  else for (const src of session.inputSources) {
     const gp = src.gamepad; if (!gp || gp.axes.length < 4) continue;
     // face buttons: instant switching of the pixel-alignment experiment (edge-triggered, with a haptic count)
     const pressed = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
@@ -811,6 +818,14 @@ soundLab = initSoundLab({ root: $('tSound'), atmo,
     atmo.enable(scene, R, S).then((ok) => { if (!ok && soundLab) soundLab.setOn(false); });
   },
   snap: () => atmo.snap(), reset: () => atmo.reset() });
+zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, AR, scene: () => scene,
+  setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), inVR: () => !!xrSession,
+  syncCheck: (id, v) => { const e = $(id); if (e && e.checked !== !!v) { e.checked = !!v; e.dispatchEvent(new Event('change')); } },
+  getCheck: (id) => !!($(id) && $(id).checked),
+  syncSelect: (id, v) => { const e = $(id); if (e && e.value !== v) { e.value = v; e.dispatchEvent(new Event('change')); } },
+  soundOn: () => soundLab && soundLab.setOn(true), soundOff: () => soundLab && soundLab.setOn(false),
+  perfInfo: () => { const st = (xrSession ? perfVR : perf).stats(), f = (v) => (v == null ? '–' : v.toFixed(1));
+    return { fps: xrSession ? S.fps : fps, frame: `${f(st.interval.avg)} ms avg, ${f(st.interval.p95)} p95`, cpu: cpuMs, gpu: R.timerExt ? `${R.gpuMs.toFixed(2)} ms` : 'no timer here', internal: `${lastInfo.w}×${lastInfo.h}` }; } });
 setInterval(() => { if (simPaused) return; const tab = $('tSound'); if (soundLab) soundLab.update(tab && !tab.hidden); }, 250);
 $('pauseBtn').addEventListener('click', () => setPaused(!simPaused));
 $('pausedVeil').addEventListener('click', () => setPaused(false));
@@ -829,7 +844,7 @@ if ($('qtAtmoBtn')) { // Atmosphere check: cost, direction, places, time and wea
     qt = new AtmoCheck(S, qtPlace, atmo, (k) => PRESETS[k]); qtStart = now0(); enterVR();
   });
 }
-window.__app = { atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene };
+window.__app = { zl: () => zl, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene };
 if (initialScene !== 'castle') switchScene(initialScene);
 if (initialScene === 'tree') treeLab.setInfo(treeInfo());
 standInfo();

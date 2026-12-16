@@ -234,6 +234,7 @@ export class Renderer {
     const eye = v3.add(c, v3.scale(tod.sunDir, 90));
     const up = Math.abs(tod.sunDir[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0];
     this.lightVP = m4.mul(m4.ortho(-e, e, -e, e, 1, 190), m4.lookAt(eye, c, up));
+    if (this.shadowsOff) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFb); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return; } // the Zombie Lab's shadow switch: an empty map
     this.renderDepth(this.shadowFb, this.shadowSize, this.lightVP);
   }
   renderTop() {

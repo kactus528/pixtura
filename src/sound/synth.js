@@ -308,20 +308,51 @@ export const BANK = [
   ['inhale', 3, (sr, s) => breath(sr, s, false)], ['exhale', 3, (sr, s) => breath(sr, s, true)], ['cloth', 4, cloth],
   ['scuff', 4, scuff], ['groan', 4, groan], ['rainLeaves', 2, rainLeaves], ['rainGround', 2, rainGround], ['drip', 6, drip],
 ];
+// ---- the Zombie Lab's extra sounds (built only when the Zombie Lab asks for them; the Forest Walk bank is unchanged)
+export function gunshot(sr, seed) { // a handgun: the muzzle blast's crack, a low boom, the action's metal, a few early reflections
+  const r = rng(seed), x = new Float32Array(Math.round(0.6 * sr));
+  grain(x, 0, sr * 0.0009, 4, r); grain(x, Math.round(0.0004 * sr), sr * 0.0025, 2.2, r);
+  thump(x, sr, r, 0, 0.11, 160 + 40 * r(), 2.4); thump(x, sr, r, 0.002, 0.05, 900, 1.1);
+  const m = new Float32Array(x.length); grain(m, Math.round(0.018 * sr), sr * 0.0008, 0.7, r); grain(m, Math.round(0.052 * sr), sr * 0.0008, 0.5, r);
+  const ring = resonate(m, [[3100 + 400 * r(), 30, 1], [5200 + 500 * r(), 40, 0.6]], sr);
+  for (let k = 0; k < 6; k++) { const at = Math.round((0.02 + 0.09 * r()) * sr), g = 0.35 * (1 - k / 7); for (let i = 0; i < 300 && at + i < x.length; i++) x[at + i] += x[i] * g * 0.4; }
+  for (let i = 0; i < x.length; i++) x[i] += ring[i] * 0.25;
+  return normalize(fadeEdges(filt(x, 'lp', 9000, 0.7, sr), sr, 0.0002, 0.15), 0.98);
+}
+export function dryFire(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.08 * sr)); grain(x, 0, sr * 0.0006, 1, r); const y = resonate(x, [[2600 + 300 * r(), 25, 1], [4700, 30, 0.5]], sr); return normalize(fadeEdges(y, sr, 0.0002, 0.02), 0.7); }
+export function reloadClack(sr, seed) { // magazine out, a pause, magazine in, the slide
+  const r = rng(seed), x = new Float32Array(Math.round(0.9 * sr));
+  for (const [t, a] of [[0.02, 0.6], [0.45, 1], [0.47, 0.5], [0.72, 0.9], [0.76, 0.7]]) grain(x, Math.round((t + 0.01 * r()) * sr), sr * 0.0008, a, r);
+  const y = resonate(x, [[1800 + 200 * r(), 18, 1], [3600 + 300 * r(), 25, 0.6], [700, 10, 0.4]], sr);
+  return normalize(fadeEdges(y, sr, 0.0002, 0.05), 0.75);
+}
+export function hitFlesh(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.18 * sr)); thump(x, sr, r, 0, 0.06, 240 + 80 * r(), 1); const n = white(Math.round(0.08 * sr), r); filt(n, 'bp', 700, 0.9, sr); for (let i = 0; i < n.length; i++) x[i] += n[i] * 0.4 * Math.exp(-i / (0.02 * sr)); return normalize(fadeEdges(x, sr, 0.0005, 0.04), 0.85); }
+export function hitWood(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.3 * sr)); grain(x, 0, sr * 0.001, 2, r); const y = resonate(Float32Array.from(x), [[420 + 160 * r(), 10, 1], [1150 + 300 * r(), 14, 0.5]], sr); const c = new Float32Array(x.length); crackles(c, sr, r, 14, 0.005, 0.08, 0.5); filt(c, 'hp', 1800, 0.7, sr); for (let i = 0; i < x.length; i++) x[i] += y[i] * 0.7 + c[i]; return normalize(fadeEdges(x, sr, 0.0002, 0.05), 0.85); }
+export function zombieAttack(sr, seed) { // a rasping snarl: a faster, rougher groan with a breathy rush
+  const r = rng(seed), d = 0.55 + 0.35 * r(), L = Math.round(d * sr), x = new Float32Array(L), f0 = 120 + 40 * r(); let next = 0;
+  for (let i = 0; i < L; i++) if (i >= next) { const t = i / L; x[i] = Math.sin(Math.PI * Math.min(1, t * 2)) * (0.6 + 0.8 * r()); next = i + Math.round(sr / (f0 * (1 + 0.25 * t) * (1 + 0.12 * (r() - 0.5)))); }
+  const y = resonate(x, [[700 + 100 * r(), 5, 1], [1200 + 150 * r(), 6, 0.7], [2600, 8, 0.35]], sr); const n = white(L, r); filt(n, 'bp', 1600, 0.6, sr);
+  for (let i = 0; i < L; i++) y[i] += n[i] * 0.5 * Math.sin(Math.PI * i / L);
+  return normalize(fadeEdges(filt(y, 'lp', 4000, 0.7, sr), sr, 0.01, 0.08), 0.9);
+}
+export function zombieFall(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.8 * sr)); thump(x, sr, r, 0, 0.12, 120, 1); thump(x, sr, r, 0.18 + 0.05 * r(), 0.1, 150, 0.7); const y = new Float32Array(x.length); crackles(y, sr, r, 60, 0.0, 0.45, 0.5, [0.4, 2]); filt(y, 'bp', 1400, 0.6, sr); for (let i = 0; i < x.length; i++) x[i] += y[i]; return normalize(fadeEdges(x, sr, 0.001, 0.1), 0.85); }
+export function hurt(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.35 * sr)); thump(x, sr, r, 0, 0.09, 200, 1); const b = breath(sr, seed + 3, true); for (let i = 0; i < x.length && i < b.length; i++) x[i] += b[i] * 0.6 * Math.exp(-i / (0.12 * sr)); return normalize(fadeEdges(x, sr, 0.001, 0.05), 0.8); }
+export const ZBANK = [['shot', 3, gunshot], ['dry', 2, dryFire], ['reload', 2, reloadClack], ['hit_flesh', 3, hitFlesh], ['hit_wood', 3, hitWood], ['zattack', 3, zombieAttack], ['zdeath', 2, zombieFall], ['hurt', 2, hurt]];
+export const bankList = (extra) => (extra === 'zombie' ? [...BANK, ...ZBANK] : BANK);
 // in a worker when possible (no main-thread work at all), else on the main thread in slices of ~6 ms
-export function buildBankWorker(sr, onProgress) {
+export function buildBankWorker(sr, onProgress, extra = '') {
   return new Promise((resolve, reject) => {
     let w; try { w = new Worker(new URL('./synthworker.js', import.meta.url), { type: 'module' }); } catch (e) { reject(e); return; }
     const out = {}; let samples = 0, count = 0;
     w.onmessage = (e) => { const d = e.data; if (d.done) { w.terminate(); resolve({ bank: out, ms: d.ms, samples, count, worker: true }); return; }
       (out[d.name] = out[d.name] || [])[d.v] = d.a; samples += d.a.length; count++; if (onProgress) onProgress(d.n, d.total); };
     w.onerror = (e) => { w.terminate(); reject(e); };
-    w.postMessage({ sr });
+    w.postMessage({ sr, extra });
   });
 }
-export async function buildBank(sr, onProgress, yieldFn = () => new Promise((res) => setTimeout(res, 0))) {
-  const out = {}, t0 = performance.now(); let n = 0, samples = 0; const total = BANK.reduce((a, b) => a + b[1], 0);
-  for (const [name, count, fn] of BANK) {
+export async function buildBank(sr, onProgress, yieldFn = () => new Promise((res) => setTimeout(res, 0)), extra = '') {
+  const list = bankList(extra), out = {}, t0 = performance.now(); let n = 0, samples = 0; const total = list.reduce((a, b) => a + b[1], 0);
+  for (const [name, count, fn] of list) {
     out[name] = [];
     for (let v = 0; v < count; v++) { const a = fn(sr, (name.length * 7919 + v * 104729) >>> 0); out[name].push(a); samples += a.length; n++; if (onProgress) onProgress(n, total); if (performance.now() - (buildBank.ty || 0) > 6) { await yieldFn(); buildBank.ty = performance.now(); } }
   }

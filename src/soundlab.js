@@ -46,7 +46,7 @@ export function initSoundLab({ root, atmo, toggle, snap, reset }) {
         bg.data[o] = 20 + 30 * w + 10 * (1 - c); bg.data[o + 1] = 22 + 60 * c + 25 * w; bg.data[o + 2] = 26 + 15 * w; bg.data[o + 3] = 255; }
     }
     cx.putImageData(bg, 0, 0);
-    const P = (x, z) => [(x + A.half) * sc, (z + A.half) * sc], t = atmo.ctx.currentTime;
+    const P = (x, z) => [(x + A.half) * sc, (z + A.half) * sc], t = atmo.etime();
     const ca = e.cricketAct(), ha = e.hopperAct();
     for (const c of e.insects) { const a = c.cr * ca + c.gh * ha; if (a < 0.05) continue; const [x, y] = P(c.x, c.z); cx.fillStyle = c.silentUntil > t ? '#555' : '#6fd86f'; cx.fillRect(x - 0.5, y - 0.5, 1.5, 1.5); }
     for (const b of e.birds) {
@@ -74,7 +74,7 @@ export function initSoundLab({ root, atmo, toggle, snap, reset }) {
         `voices ${s.voices}/${s.maxVoices} · beds running ${s.beds} · sounds ${s.plays} played, ${s.virt} virtual (inaudible or no voice free) · ${s.events} events · creaks ${s.creaks}<br>` +
         `script per frame ${s.tickMean.toFixed(2)} ms (max ${s.tickMax.toFixed(1)}) · wind masking ${s.mask.toFixed(0)} dB · ${s.sr} Hz, latency ${((s.base || 0) * 1000).toFixed(0)}+${((s.outLat || 0) * 1000).toFixed(0)} ms<br>` +
         `sounds synthesised in ${s.synthMs.toFixed(0)} ms (${(s.bytes / 1048576).toFixed(1)} MB) · acoustics baked in ${s.bakeMs.toFixed(0)} ms`;
-      if (visible) { draw(); const e = atmo.eco, t = atmo.ctx.currentTime; logEl.textContent = e.log.slice(-14).reverse().map((l) => `${(l.t - t).toFixed(1).padStart(6)} s  ${l.text}`).join('\n'); }
+      if (visible) { draw(); const e = atmo.eco, t = atmo.etime(); logEl.textContent = e.log.slice(-14).reverse().map((l) => `${(l.t - t).toFixed(1).padStart(6)} s  ${l.text}`).join('\n'); }
     },
   };
 }
