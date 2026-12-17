@@ -273,3 +273,9 @@ the controller's tier and load, and the game-logic time. `tools/arcade/stageres_
 SwiftShader profile of the Ravine (not Quest times): about 90 % of the terrain pass is per-pixel shading, and the canyon walls
 overdraw about 2×. If automatic resolution is not enough, a depth pre-pass for the terrain is the next step. That would be a
 renderer change, so it waits for headset numbers.
+
+Headset logs with automatic resolution: in the Ravine, the frame took 28–37 ms (22–42 fps) even at the floor of 270 rows. The 72 fps target was
+out of reach in every view, so the controller stayed at the floor. The player prefers resolution to frame rate, so the stages now
+aim for **36 fps** (budget 27.8 ms, every other frame of 72 Hz; 30 fps would judder against 72 Hz). The controller holds the highest
+internal resolution that meets that target. In the Ravine's heaviest views that is still near 270 rows; more resolution there needs
+the terrain to cost less (the depth pre-pass above).

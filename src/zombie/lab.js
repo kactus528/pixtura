@@ -51,6 +51,7 @@ const PRESETS = {
 };
 const PKEY = 'pixtura.zombielab.presets.v1', SKEY = 'pixtura.zombielab.settings.v1';
 
+const ARCADE_HZ = 36; // the Arcade stages' frame-rate target: the player asked for resolution over frame rate (36 = half of 72 Hz, an even cadence; 30 would judder)
 export function initZombieLab(app) {
   const { root, S, R, atmo, player: rig, cam, keys, canvas } = app;
   const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -73,6 +74,7 @@ export function initZombieLab(app) {
     app.setAlign(rs.align); app.setCtl('artR', rs.artRows); app.setCtl('alSS', rs.alignSS);
     const resMode = ZL.camp && rs.resMode === 'manual' ? 'auto' : rs.resMode; // the Arcade stages hold the frame rate: fewer internal rows when a view is heavy (art rows unchanged)
     app.AR.cfg.mode = resMode; app.syncSelect('resModeSel', resMode);
+    if (ZL.camp) app.AR.cfg.hz = ARCADE_HZ; else if (ZL.prev && ZL.prev.hz != null) app.AR.cfg.hz = ZL.prev.hz; // the stages aim for 36 fps (every other frame of 72 Hz) at the highest resolution that holds it
     const geo = rs.fullGeo;
     D.forceLevel = geo ? 0 : null; D.forceBark = geo ? 0 : null;
     S.bfLod = { ...BF.lod, fol: BF.lod.fol.map((x) => x / rs.lodMul), bark: BF.lod.bark.map((x) => x / rs.lodMul), imp: BF.lod.imp / rs.impMul };
@@ -135,7 +137,7 @@ export function initZombieLab(app) {
     if (ZL.active) return;
     const sc = app.scene(); if (!sc.bf || (sc.bf.layout !== 'forest' && sc.bf.layout !== 'village' && sc.bf.layout !== 'woods' && !sc.terrain)) return;
     const stageKey = sc.bf.stage || sc.bf.layout, camp = stageKey === 'village' || stageKey === 'woods' || stageKey === 'ravine'; // the Arcade Campaign's stages (1, 2, 3)
-    ZL.prev = {}; for (const k of touched) ZL.prev[k] = clone(S[k] ?? null); ZL.prev.res = app.AR.cfg.mode; ZL.prev.shadowsOff = !!R.shadowsOff; ZL.prev.swOn = app.getCheck('swOn');
+    ZL.prev = {}; for (const k of touched) ZL.prev[k] = clone(S[k] ?? null); ZL.prev.res = app.AR.cfg.mode; ZL.prev.hz = app.AR.cfg.hz; ZL.prev.shadowsOff = !!R.shadowsOff; ZL.prev.swOn = app.getCheck('swOn');
     ZL.prev.atmo = { zombie: atmo.cfg.zombie, walker: atmo.cfg.walker, voices: atmo.cfg.voices };
     ZL.active = true;
     app.setPopulation(ZL.rs.trees);
@@ -170,7 +172,7 @@ export function initZombieLab(app) {
         if (v && typeof v === 'object' && cur && typeof cur === 'object') { for (const q of Object.keys(cur)) delete cur[q]; Object.assign(cur, v); } else S[k] = v; }
       if (S.mode !== ZL.prev.mode) app.setMode(ZL.prev.mode);
       app.setArch(S.arch); app.setAlign(S.align); app.setCtl('artR', S.artRows); app.setCtl('alSS', S.alignSS); app.setCtl('atm', S.atmos); app.syncCheck('cacheOn', S.cache);
-      app.AR.cfg.mode = ZL.prev.res; app.syncSelect('resModeSel', ZL.prev.res); app.syncCheck('swOn', ZL.prev.swOn);
+      app.AR.cfg.mode = ZL.prev.res; app.syncSelect('resModeSel', ZL.prev.res); if (ZL.prev.hz != null) app.AR.cfg.hz = ZL.prev.hz; app.syncCheck('swOn', ZL.prev.swOn);
       if (!!R.shadowsOff !== ZL.prev.shadowsOff) { R.shadowsOff = ZL.prev.shadowsOff; if (R.tod) R.renderShadow(R.tod); }
       Object.assign(atmo.cfg, ZL.prev.atmo);
     }
