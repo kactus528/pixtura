@@ -74,6 +74,14 @@ Kills less than 4 s apart make a run: each kill in a run rings a struck-metal no
 third kill drops a box of 8 rounds. All of it is heard and felt in the world; nothing is drawn over the view. The results
 card shows the best run, and a run adds up to 10 points to the score.
 
+### No zombie left to search for
+
+The stage ends at the forest's edge only once every zombie of the village is dead. If one was walked past, for
+example the one standing at the far end of the street with its back turned, nothing would bring it out. Now,
+once the courtyard falls quiet, every zombie still standing knows where you are. It comes after you, groaning, so it can be
+found by ear without a panel in view. The same happens to a courtyard straggler after 35 s. `tools/arcade/straggler_t.js` leaves one idle 32 m away. It
+reaches the player in about 20 s and the stage ends.
+
 ### Measured (SwiftShader, `tools/arcade/village_t.js`, `tools/arcade/zpose_t.js`; not Quest timings)
 
 - Scene: 78,708 static triangles (was 23,694: the stones, beams, shingle courses and props), 350 trees, 11 buildings,

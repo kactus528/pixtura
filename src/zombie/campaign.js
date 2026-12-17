@@ -62,9 +62,12 @@ export const STAGES = {
         enter: (c) => { c.spawn('door:h7', { tag: 'court', groan: 0.6 }); c.later(1.4, () => c.spawn('door:h9', { tag: 'court', groan: 1.0 }));
           c.later(5.5, () => { c.spawn('door:h11', { tag: 'court', groan: 0.4 }); c.later(1.6, () => c.spawn('door:h8', { tag: 'court', groan: 1.2 })); });
           c.when(() => c.spawned('court') >= 4 && (c.t() > 13 || c.alive('court') <= 1), () => c.spawn('courtS', { tag: 'court', groan: 0.3, loud: true, unseen: true })); },
+        step: (c) => { if (c.t() > 35) c.rally('court'); }, // a straggler of the courtyard comes out to you, heard
         done: (c) => c.spawned('court') === 5 && c.cleared('court') },
-      { id: 'depart',
+      { id: 'depart', // the stage ends at the forest's edge once the village is clear: any zombie left (one walked past, one
+        // still in the street) now comes after you, groaning, so it can be found by ear
         enter: (c) => { c.say('the courtyard falls quiet', 5); c.later(6, () => c.say('the road goes on north, into the forest', 6)); },
+        step: (c) => c.rally(),
         done: (c) => c.z() < -40 && c.cleared() },
     ],
   },
@@ -214,6 +217,12 @@ export class Campaign {
       if (this.i >= this.S.beats.length) { this.done = true; this.L.end(); return; }
       this.go();
     }
+  }
+  // the stage's zombies still standing (tag: only those) know where you are and come, groaning: none is left to search for
+  rally(tag) {
+    const W = this.L.W;
+    for (const z of this.mine(tag)) { if (z.state === 'dead' || z.rallied) continue;
+      z.rallied = true; z.loud = true; z.until = W.now; if (!z.called) { z.called = true; z.calledT = z.calledAt = W.now; z.calledBest = 1e9; } z.nextGroan = Math.min(z.nextGroan, W.now + 0.5); }
   }
   // a zombie of the stage that has made no headway toward you for a long while (caught on a corner) is moved closer, out of sight
   unstick() {
