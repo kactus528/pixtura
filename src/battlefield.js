@@ -10,6 +10,7 @@ import { TREE_PARAMS, growSkeleton, growFoliage, barkMesh, emitLeavesD, treeGrou
 import { SLOT } from './scene.js';
 import { buildFoliage, packClusters, spriteHulls } from './foliage.js';
 import { generateUnderstory } from './understory.js';
+import { runSync, within, keeping } from './loading.js';
 import { coniferParams, CONIFER_KEYS, CONIFER_SPECIES, LOG_PROTOS } from './conifer.js';
 import { OVERLAY_ROWS } from './materials.js';
 
@@ -169,10 +170,12 @@ function foliageTables(protos) {
 }
 // ---------------------------------------------------------------- prototypes (built once, baked once, shared)
 // local frame: trunk base at the origin. Branch rectangles and leaf cells are assigned here, in one shared atlas.
-function buildPrototypes(set = BF_PROTOS.map((p) => ({ p, species: 'broadleaf', age: 1 }))) {
+function buildPrototypes(set) { return runSync(prototypeSteps(set)); }
+function* prototypeSteps(set = BF_PROTOS.map((p) => ({ p, species: 'broadleaf', age: 1 }))) { // yields after each prototype (loading progress)
   const protos = [], allCards = [], barkData = [], barkAtlas = [], barkGnd = [];
   const rects = [];
   for (let v = 0; v < set.length; v++) {
+    if (v) yield { stage: `Growing tree ${v + 1} of ${set.length}`, p: v / set.length };
     const p = set[v].p, sk = growSkeleton(p, [0, 0, 0]), g0 = sk.g0;
     const fol = growFoliage(p, sk), cards = [];
     emitLeavesD(fol, p, cards);
@@ -357,18 +360,27 @@ function impostorLayout(protos) {
 // opt.biome: { preset, mix, density, age, ageVar, canopy, understory } (Battlefield Lab biomes, on the Forest Walk layout)
 export function biomeOf(b) { const B = { ...BIOMES[(b && b.preset) || 'reference'], ...(b || {}) }; B.mix = { ...BIOMES[B.preset || 'reference'].mix, ...((b && b.mix) || {}) }; return B; }
 export const isReferenceBiome = (B) => !B || ((B.preset || 'reference') === 'reference' && JSON.stringify(biomeOf(B)) === JSON.stringify(biomeOf({ preset: 'reference' })));
-export function buildBattlefieldScene(opt = {}) {
+export function buildBattlefieldScene(opt = {}) { return runSync(battlefieldSteps(opt)); }
+// the same build in steps (yields { stage, p }); the layout globals are put back after each step, as other code may run between
+export function battlefieldSteps(opt = {}) {
   const biome = opt.biome && !isReferenceBiome(opt.biome) ? biomeOf(opt.biome) : null;
   if (biome) opt = { ...opt, layout: 'forest' };
-  LY = biome && biome.terrain === 'meadow' ? { ...LAYOUTS.forest, clearings: [{ c: [0, 0], r: 17 }, ...LAYOUTS.forest.clearings] } : LAYOUTS[opt.layout || 'battlefield'];
-  TERRAIN = biome ? biome.terrain : 'forest';
+  const ly = biome && biome.terrain === 'meadow' ? { ...LAYOUTS.forest, clearings: [{ c: [0, 0], r: 17 }, ...LAYOUTS.forest.clearings] } : LAYOUTS[opt.layout || 'battlefield'];
+  const ter = biome ? biome.terrain : 'forest', put = () => { LY = ly; TERRAIN = ter; }; put();
+  return keeping(battlefieldGen(opt, biome), put);
+}
+function* battlefieldGen(opt, biome) {
+  yield { stage: 'Shaping the ground', p: 0 };
   const hmd = buildHeightmap(), H = sampler(hmd);
   const b = new Builder();
   buildGroundMesh(b, H);
-  const P = biome ? buildPrototypes(protoSet(biome.mix, true, biome.sprayK || 1)) : buildPrototypes();
+  yield { stage: 'Growing trees', p: 0.12 };
+  const P = yield* within(biome ? prototypeSteps(protoSet(biome.mix, true, biome.sprayK || 1)) : prototypeSteps(), 0.12, 0.85, 'Growing trees');
+  yield { stage: 'Planting the forest', p: 0.85 };
   let trees, stand = null;
   if (biome) { stand = placeBiome(H, biome, P.protos); trees = stand.trees; }
   else trees = placeTrees(H, LY.populations[LY.populations.length - 1]);
+  yield { stage: 'Mapping wear and moisture', p: 0.93 };
   const pops = biome ? [...new Set([0.25, 0.5, 0.75, 1].map((f) => Math.max(1, Math.round(trees.length * f))))] : LY.populations;
   const site = {
     height: H, rocks: [], isWater: () => false, isSolid: () => false, path: [[200, 200], [201, 201]], fire: null,
@@ -391,10 +403,15 @@ export function buildBattlefieldScene(opt = {}) {
 }
 // a tree stand for another terrain (the Terrain Lab): the same prototypes, placement, instancing and LOD as the Forest Walk,
 // on a caller's surface. hm = { n, hm } on this module's grid (+-BF.half, BF.hmStep); site.ok(x, z) says where a tree may stand.
-export function buildTreeStand({ hm, site, biome: bo = {}, seed = 2024, bakeO }) {
+export function buildTreeStand(o) { return runSync(treeStandSteps(o)); }
+export function treeStandSteps({ hm, site, biome: bo = {}, seed = 2024, bakeO }) {
   const biome = { ...BIOMES.mixed, ...bo, mix: { ...(bo.mix || BIOMES.mixed.mix) } };
-  LY = { paths: [], clearings: [], pathClear: 0, pathW: [0, 0], populations: [1], walk: null }; TERRAIN = 'forest';
-  const H = sampler(hm), P = buildPrototypes(protoSet(biome.mix, false, biome.sprayK || 1));
+  const ly = { paths: [], clearings: [], pathClear: 0, pathW: [0, 0], populations: [1], walk: null }, put = () => { LY = ly; TERRAIN = 'forest'; }; put();
+  return keeping(treeStandGen(hm, site, biome, seed, bakeO), put);
+}
+function* treeStandGen(hm, site, biome, seed, bakeO) {
+  const H = sampler(hm), P = yield* within(prototypeSteps(protoSet(biome.mix, false, biome.sprayK || 1)), 0, 0.9, 'Growing trees');
+  yield { stage: 'Planting trees', p: 0.9 };
   const stand = placeBiome(H, biome, P.protos, seed, site), trees = stand.trees;
   return { ...P, trees, population: trees.length, populations: [...new Set([0.25, 0.5, 0.75, 1].map((f) => Math.max(1, Math.round(trees.length * f))))],
     layout: 'stand', H, understoryOn: false, walk: null, hm, bakeO: bakeO || [0, H(0, 0), 0], imp: impostorLayout(P.protos), vimp: vimpLayout(P.protos),

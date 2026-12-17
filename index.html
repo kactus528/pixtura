@@ -41,6 +41,15 @@ h1,h2,h3,h4{font-family:"Pixelify Sans",Inter,sans-serif;font-weight:700;margin:
 #vrBtn:disabled{background:rgba(29,26,40,.92);color:var(--dim);border-color:var(--line);cursor:not-allowed}
 #panelToggle{position:absolute;right:12px;top:12px}
 #pauseBtn{position:absolute;right:84px;top:12px;z-index:6}
+.loading,#boot{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:6;width:min(420px,86%);background:rgba(20,18,28,.94);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.loading b,#boot b{font:700 17px "Pixelify Sans",Inter,sans-serif;color:var(--ink)}
+.loading .ls{color:var(--acc2);font-size:13.5px}
+.loading .lb{height:12px;background:#2a2638;border-radius:6px;overflow:hidden}
+.loading .lb i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s linear}
+.loading .lt,#boot span{color:var(--dim);font-size:12.5px}
+#boot .lb{height:12px;background:#2a2638;border-radius:6px;overflow:hidden;position:relative}
+#boot .lb i{position:absolute;top:0;bottom:0;width:30%;background:var(--acc);animation:bootSlide 1.2s ease-in-out infinite}
+@keyframes bootSlide{0%{left:-30%}100%{left:100%}}
 #pausedVeil{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,8,14,.55);color:#ece6da;font:600 18px Inter,system-ui,sans-serif;cursor:pointer;z-index:5;text-align:center}
 #pausedVeil.on{display:flex}
 #pausedVeil small{display:block;font-weight:400;font-size:14px;color:#bdb5c9;margin-top:6px}
@@ -114,6 +123,7 @@ li{margin:3px 0}
     </div>
   </div>
   <button id="pauseBtn" class="btn" type="button" title="Pause the simulation: stops rendering, sound and updates so the page uses almost no CPU or GPU. Key: P" aria-pressed="false">Pause</button>
+  <div id="boot" role="status"><b>Loading Pixtura</b><span>Downloading the code…</span><div class="lb"><i></i></div></div>
   <div id="pausedVeil" role="button" tabindex="0" aria-label="Resume the simulation">Paused<small>Click or press P to resume</small></div>
   <button id="panelToggle" class="btn" type="button" aria-label="Show or hide the control panel">Panel</button>
   <div class="modes">

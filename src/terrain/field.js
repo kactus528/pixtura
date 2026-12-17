@@ -1,3 +1,4 @@
+import { runSync } from '../loading.js';
 // The volume: a signed distance field (negative = rock) built from layers, stored sparsely in chunks.
 // Layers (in order): generated height field -> parametric features (caves, tunnels, arches, strokes) -> sculpt delta.
 // Locked boxes keep their cached samples through regeneration and refuse edits. Samples are a cache: always rebuildable.
@@ -177,9 +178,11 @@ export class TerrainMap {
   }
   put(cx, cy, cz, K, ch) { this.chunks.set(K, ch); this.ca[cx + this.nc[0] * (cy + this.nc[1] * cz)] = ch; }
   // bring dirty chunks up to date; returns the chunk keys whose MESH must be rebuilt (changed chunks + neighbours across changed borders)
-  update() {
-    const meshes = new Set(), n = this.dirtyS.size;
+  update() { return runSync(this.updateSteps()); }
+  *updateSteps() { // yields { p } after each chunk (loading progress)
+    const meshes = new Set(), n = this.dirtyS.size; let i = 0;
     for (const K of this.dirtyS) {
+      if (i++) yield { p: i / n };
       const [cx, cy, cz] = K.split(',').map(Number), old = this.chunks.get(K), ch = this.evalChunk(cx, cy, cz);
       if (old && sameChunk(old, ch)) continue; // nothing changed here (e.g. regenerated identically)
       for (let c = -1; c <= 1; c++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {

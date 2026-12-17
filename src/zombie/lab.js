@@ -353,7 +353,7 @@ export function initZombieLab(app) {
   root.append(el(`<p class="note">A grounded walk through the Forest Walk with zombies: a sandbox for the renderer, the atmosphere and comfort. Zombies hear through the same sound-event system as the birds and see through the trunks and understory baked from the forest. Desktop: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, mouse to aim (click the view), click to fire, <kbd>R</kbd> reload, <kbd>C</kbd> crouch, <kbd>Shift</kbd> sprint, arrow keys turn. VR: left stick walks (click to sprint), right stick turns, trigger on the gun hand fires, A/X on the gun hand reloads, off-hand grip shows the overlay; crouch for real.</p>`));
   const top = el(`<div class="btnrow"><button type="button" id="zlEnter" class="feat">Open Zombie Lab</button><button type="button" id="zlSound" aria-pressed="false">Sound on</button><button type="button" id="zlRestart">Restart</button></div>`);
   root.append(top);
-  top.querySelector('#zlEnter').addEventListener('click', () => app.open());
+  top.querySelector('#zlEnter').addEventListener('click', () => (app.load ? app.load() : app.open())); // with the loading bar
   const sBtn = top.querySelector('#zlSound');
   sBtn.addEventListener('click', () => {
     if (atmo.on) { atmo.disable(); app.soundOff(); sBtn.setAttribute('aria-pressed', 'false'); sBtn.textContent = 'Sound on'; return; }

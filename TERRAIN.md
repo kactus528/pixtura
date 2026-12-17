@@ -187,7 +187,7 @@ ponderosa), the same placement (`placeBiome`, with an extra site test), and the 
 Each frame, every terrain chunk's box is tested against both eyes' view frustums. Only chunks inside either eye are drawn, as
 merged index ranges in one `WEBGL_multi_draw` call (a plain loop of draws where the extension is missing). Chunks are laid
 out in the shared buffer in 3D Morton order, so neighbouring chunks sit next to each other and merge into few ranges. Shadow
-and sky-exposure maps still draw everything. The Terrain Lab panel has a "Cull hidden chunks" switch, and the HUD shows
+and sky-exposure maps still draw everything. The Terrain Lab panel has a "Draw only chunks in view (culling)" switch, and the HUD shows
 "chunks N/M in K ranges". `tools/terrain/cull_t.js` checks every preset with culling off and on:
 
 | preset | triangles off → on | chunks drawn | ranges | stereo frame |

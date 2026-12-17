@@ -6,7 +6,8 @@ import { meshChunk } from './mesh.js';
 import { EnvLayers, ENV_LAYERS } from './env.js';
 import { protoDoc, placePrototype } from './protomap.js';
 import { FLOATS, SLOT, Builder, buildSiteEnv, bakeEmphasis } from '../scene.js';
-import { BF, buildTreeStand, restandTrees } from '../battlefield.js';
+import { BF, treeStandSteps, restandTrees } from '../battlefield.js';
+import { runSync, within } from '../loading.js';
 
 const capV = (n) => Math.ceil(n * 1.15 + 32), capI = (n) => Math.ceil((n * 1.15 + 48) / 3) * 3; // headroom so most edits rewrite a chunk in place
 
@@ -101,9 +102,9 @@ function treeHM(map) { // the top surface on the tree module's grid (root fittin
   return { n, hm };
 }
 export const TREE_BIOME = { mix: { broadleaf: 0.4, douglas: 0.25, spruce: 0.15, ponderosa: 0.2 }, density: 320, canopy: 0.42, age: 1, ageVar: 0.6, understory: 0 };
-function buildTrees(map, opt = {}) {
+function* buildTrees(map, opt = {}) {
   const t0 = performance.now(), hm = treeHM(map);
-  const bf = buildTreeStand({ hm, site: { ok: (x, z) => treeOk(map, x, z), steepMax: 0.75 }, biome: { ...TREE_BIOME, ...(opt.biome || {}) }, seed: opt.seed ?? 2024, bakeO: [0, topY(map, 0, 16) ?? 3, 16] });
+  const bf = yield* treeStandSteps({ hm, site: { ok: (x, z) => treeOk(map, x, z), steepMax: 0.75 }, biome: { ...TREE_BIOME, ...(opt.biome || {}) }, seed: opt.seed ?? 2024, bakeO: [0, topY(map, 0, 16) ?? 3, 16] });
   bf.cap = bf.trees.length; standDone(bf);
   bf.ms = performance.now() - t0; return bf;
 }
@@ -127,14 +128,20 @@ export function regroundTrees(bf, map, min, max) {
   return { moved, hidden };
 }
 
-export function buildTerrainScene(opt = {}) {
+export function buildTerrainScene(opt = {}) { return runSync(terrainSteps(opt)); }
+// the build in steps for the loading bar (yields { stage, p }); weights from measured stage times
+export function* terrainSteps(opt = {}) {
   const t0 = performance.now();
   const seed = opt.seed ?? (+new URLSearchParams(typeof location !== 'undefined' ? location.search : '').get('tseed') || 7);
+  yield { stage: 'Planning the map', p: 0 };
   const { doc, presets: guess } = opt.doc ? { doc: opt.doc, presets: opt.presets } : placePrototype(protoDoc(seed));
-  const map = new TerrainMap(doc); map.update();
-  const t1 = performance.now(), meshes = new Map(); let tris = 0;
-  for (const K of map.dirtyM) { const [x, y, z] = K.split(',').map(Number), m = meshChunk(map, x, y, z); meshes.set(K, m); tris += m.tris; }
+  const map = new TerrainMap(doc);
+  yield* within(map.updateSteps(), 0.02, 0.2, 'Shaping rock, caves and tunnels');
+  const t1 = performance.now(), meshes = new Map(); let tris = 0, mi = 0; const mn = map.dirtyM.size;
+  for (const K of map.dirtyM) { if (mi++ % 8 === 0) yield { stage: 'Building the surface', p: 0.2 + 0.12 * mi / mn };
+    const [x, y, z] = K.split(',').map(Number), m = meshChunk(map, x, y, z); meshes.set(K, m); tris += m.tris; }
   map.dirtyM.clear();
+  yield { stage: 'Mapping light and moisture', p: 0.32 };
   const t2 = performance.now();
   // static geometry: a water plane at the generated water level
   const b = new Builder(), wy = Math.max(map.gen.waterY, map.hmin - 1);
@@ -161,7 +168,7 @@ export function buildTerrainScene(opt = {}) {
   const emph = bakeEmphasis([f.arch && { a: f.arch.a, b: f.arch.b, r: 7, w: 0.8 }, f.mouth && { a: f.mouth.path[0], b: f.mouth.path[1], r: 5, w: 0.7 }].filter(Boolean).map((e) => ({ ...e, a: [e.a[0], Math.max(1, e.a[1]), e.a[2]], b: [e.b[0], Math.max(1, e.b[1]), e.b[2]] })));
   const st = presets.start || { pos: [0, 10, 0], yaw: 0 };
   map.treeAvoid = Object.entries(presets).map(([k, q]) => [q.pos[0], q.pos[2], k === 'over' ? 9 : 4]);
-  const bf = opt.trees === false ? null : buildTrees(map, opt);
+  const bf = opt.trees === false ? null : yield* within(buildTrees(map, opt), 0.36, 1, 'Growing trees');
   const T = { map, buf, layers, tris, build: { evalMs: t1 - t0, meshMs: t2 - t1, totalMs: performance.now() - t0, chunks: meshes.size } };
   return {
     name: 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: 1.2, hour: 15.2, roofBare: true, noDirect: true,
@@ -203,7 +210,7 @@ export function initTerrainLab(o) {
   const setV = (id, v) => { const e = $(id + 'V'); if (e) e.textContent = v; };
   for (const id of ['tlMount', 'tlRug', 'tlEro']) { setV(id, $(id).value); $(id).addEventListener('input', () => setV(id, $(id).value)); }
   setV('tlBrush', L.brush + ' m'); $('tlBrush').addEventListener('input', () => { L.brush = +$('tlBrush').value; setV('tlBrush', L.brush + ' m'); });
-  $('tlOpen').addEventListener('click', () => open());
+  $('tlOpen').addEventListener('click', () => (o.load ? o.load() : open())); // with the loading bar
   $('tlWalk').addEventListener('change', () => setWalk($('tlWalk').checked));
   $('tlCull').addEventListener('change', () => { S.terrainCull = $('tlCull').checked; });
   $('tlTrees').addEventListener('input', () => { const bf = scene() && scene().bf; if (!bf) return; const n = Math.round(bf.trees.length * $('tlTrees').value / 100); o.setPopulation ? o.setPopulation(n) : R.bfSetPopulation(n); $('tlTreesV').textContent = `${n} of ${bf.trees.length}`; });

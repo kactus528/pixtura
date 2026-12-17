@@ -795,7 +795,7 @@ export class Renderer {
       gl.viewport(...e.v.vp);
       pp.set('uSrcRect', [e.x, 0, e.w, lh]).set('uDstRect', e.v.vp).set('uPosterize', S.mode === 2 && S.posterize ? S.palSize * 1.5 : 0)
         .set('uBadge', [performance.now() < (S.badgeUntil || 0) ? 1 : 0, S.align | 0, (S.artRows || 270) / 540, S.alignSil ? 1 : 0])
-        .set('uMeter', [S.meter ? 1 : 0, S.fps || 0, cached ? 1 : 0, direct ? 2 : baked ? 1 : 0]).set('uHudOn', S.meter && S.hud && this.hudTex ? 1 : 0).set('uHudAt', hudAt(e.v));
+        .set('uMeter', [S.meter || this.hudForce ? 1 : 0, S.fps || 0, cached ? 1 : 0, direct ? 2 : baked ? 1 : 0]).set('uHudOn', ((S.meter && S.hud) || this.hudForce) && this.hudTex ? 1 : 0).set('uHudAt', hudAt(e.v));
       if (this.hudTex) pp.tex('uHud', this.hudTex);
       gl.bindVertexArray(this.emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }

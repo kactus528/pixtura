@@ -2,7 +2,8 @@ import { buildScene, PLATEAU, SLOT } from './scene.js';
 import { buildSpireScene } from './spire.js';
 import { buildTreeScene } from './botany.js';
 import { initTreeLab, TL } from './treelab.js';
-import { buildBattlefieldScene, BF } from './battlefield.js';
+import { buildBattlefieldScene, battlefieldSteps, BF } from './battlefield.js';
+import { Loader, runAsync } from './loading.js';
 import { initBattlefieldLab, BF_OPTS } from './bflab.js';
 import { initUnderstoryLab } from './uglab.js';
 import { Perf, perfLines, HudText, hudLines } from './perf.js';
@@ -18,7 +19,7 @@ import { DEFAULT_BRUSHES, importBrushPNG, packBrushes } from './brushes.js';
 import { Atmosphere } from './sound/engine.js';
 import { initSoundLab } from './soundlab.js';
 import { AtmoCheck } from './atmocheck.js';
-import { buildTerrainScene, initTerrainLab } from './terrain/lab.js';
+import { buildTerrainScene, terrainSteps, initTerrainLab } from './terrain/lab.js';
 import { initZombieLab } from './zombie/lab.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,17 +46,17 @@ const CASTLE_PRESETS = {
   moat: { pos: [-9, 1.2, 22.5], yaw: -1.35, pitch: 0.05 },
 };
 const SCENES = {
-  castle: { build: buildScene, labels: { gate: 'Gate approach', yard: 'Courtyard', wall: 'Wall walk', roof: 'Above the tower', moat: 'Moat level' } },
-  tree: { build: () => buildTreeScene(TL), labels: { front: 'Front', side: 'Side light', under: 'Under the crown', high: 'From above' } },
-  spire: { build: buildSpireScene, labels: { vista: 'Valley vista', gate: 'Carved gateway', stair: 'Winding stair', rampart: 'Rampart over the drop', valley: 'In the mist' } },
-  battlefield: { build: () => buildBattlefieldScene({ population: S.population }), labels: { edge: 'Clearing edge', path: 'Dirt path', forest: 'In the woods', tactical: 'Elevated overview' } },
-  forest: { build: () => buildBattlefieldScene({ layout: 'forest', population: S.population }), labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
+  castle: { build: buildScene, title: 'Castle', labels: { gate: 'Gate approach', yard: 'Courtyard', wall: 'Wall walk', roof: 'Above the tower', moat: 'Moat level' } },
+  tree: { build: () => buildTreeScene(TL), title: 'Tree Lab', labels: { front: 'Front', side: 'Side light', under: 'Under the crown', high: 'From above' } },
+  spire: { build: buildSpireScene, title: 'Spire', labels: { vista: 'Valley vista', gate: 'Carved gateway', stair: 'Winding stair', rampart: 'Rampart over the drop', valley: 'In the mist' } },
+  battlefield: { build: () => buildBattlefieldScene({ population: S.population }), steps: () => battlefieldSteps({ population: S.population }), title: 'Battlefield', labels: { edge: 'Clearing edge', path: 'Dirt path', forest: 'In the woods', tactical: 'Elevated overview' } },
+  forest: { build: () => buildBattlefieldScene({ layout: 'forest', population: S.population }), steps: () => battlefieldSteps({ layout: 'forest', population: S.population }), title: 'Forest Walk', labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
   // Battlefield Lab biomes (conifer study): the Forest Walk terrain and trail with a biome's species, stand and understory
-  biome: { build: () => buildBattlefieldScene({ layout: 'forest', biome: S.biome, population: S.population }), labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
+  biome: { build: () => buildBattlefieldScene({ layout: 'forest', biome: S.biome, population: S.population }), steps: () => battlefieldSteps({ layout: 'forest', biome: S.biome, population: S.population }), title: 'the biome forest', labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
   // Zombie Lab: the Forest Walk map (its own density, 350 trees by default), played on foot
-  zombie: { build: () => buildBattlefieldScene({ layout: 'forest', population: 500 }), labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
+  zombie: { build: () => buildBattlefieldScene({ layout: 'forest', population: 500 }), steps: () => battlefieldSteps({ layout: 'forest', population: 500 }), title: 'Zombie Lab', labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
   // Terrain Lab: the volumetric terrain prototype (caves, arch, tunnels as real geometry), see TERRAIN.md
-  terrain: { build: () => buildTerrainScene(), labels: { start: 'Clearing', arch: 'Natural arch', mouth: 'Cave mouth', chamber: 'Cave chamber', tunnel: 'Tunnel', over: 'Overview' } },
+  terrain: { build: () => buildTerrainScene(), steps: () => terrainSteps(), title: 'Terrain Lab', labels: { start: 'Clearing', arch: 'Natural arch', mouth: 'Cave mouth', chamber: 'Cave chamber', tunnel: 'Tunnel', over: 'Overview' } },
 };
 S.biome = S.biome || { preset: new URLSearchParams(location.search).get('biome') || 'dense' };
 const PRESETS = { ...CASTLE_PRESETS };
@@ -148,12 +149,13 @@ function buildPresetButtons(name) {
 // materials to slots (its architectural style) without touching the user's saved bindings.
 let baseSlots = null;
 function setSlider(id, v) { const el = $(id); if (el) { el.value = v; el.dispatchEvent(new Event('input')); } }
-function switchScene(name) {
+function switchScene(name) { applyScene(name, name === 'castle' && scene && scene.name === 'castle' ? scene : SCENES[name].build()); }
+function applyScene(name, built) {
   if (zl) zl.leave(); // the Zombie Lab puts back the render settings it changed
   if (tl) tl.leave();
   if (atmo.on) { atmo.disable(); if (soundLab) soundLab.setOn(false); } // the sound is baked for one forest: switched off with the scene
   S.cacheScene++;
-  scene = name === 'castle' && scene && scene.name === 'castle' ? scene : SCENES[name].build();
+  scene = built;
   R.setScene(scene);
   if (!baseSlots) baseSlots = { ...ml.slots };
   ml.slots = { ...baseSlots };
@@ -178,6 +180,39 @@ function switchScene(name) {
   if (name === 'terrain' && tl) tl.enter();
 }
 function setArch(a) { S.arch = a; const r = document.querySelector(`[name=arch][value=${a}]`); if (r) r.checked = true; }
+// ---------------- loading with a progress bar (page and headset): the build runs in slices between frames, then the
+// first frames (shaders, plants) and any surface bake are followed until the scene is ready. switchScene stays synchronous.
+const loader = new Loader(document.querySelector('main'));
+let loading = null, settle = null, frameWait = [];
+function nextFrame() { return new Promise((res) => { frameWait.push(res); setTimeout(res, 150); }); } // a frame, or 150 ms if none is drawn (paused, hidden tab)
+function frameDone() {
+  R.hudForce = loader.active && !!xrSession; // the headset panel shows the progress (the page has its own)
+  if (frameWait.length) { const w = frameWait; frameWait = []; w.forEach((f) => f()); }
+  if (!settle) return;
+  settle.frames++; const b = lastInfo && lastInfo.bake;
+  if (b && b.total && b.done < b.total) { loader.set(`Painting trees and ground (${b.done} of ${b.total})`, 0.72 + 0.28 * b.done / b.total); return; }
+  if (settle.frames >= 3) { const r = settle.res; settle = null; loader.set('Ready', 1); loader.done(); r(); }
+}
+function loadScene(name, after) {
+  if (loading) return loading;
+  if (name === 'castle' && scene && scene.name === 'castle') { switchScene(name); if (after) after(); return Promise.resolve(); }
+  const def = SCENES[name]; loader.start(def.title || name);
+  loading = (async () => {
+    try {
+      await nextFrame(); await nextFrame(); // the panel is on screen before the work starts
+      let built;
+      if (def.steps) built = await runAsync(def.steps(), (v) => loader.set(v && v.stage, 0.66 * ((v && v.p) || 0)), nextFrame);
+      else { loader.set('Building', 0.3); await nextFrame(); built = def.build(); }
+      loader.set('Sending it to the graphics card', 0.67); await nextFrame();
+      applyScene(name, built);
+      loader.set('Compiling shaders and baking light (the picture may pause here)', 0.7);
+      await new Promise((res) => { settle = { frames: 0, res }; });
+      if (after) after();
+    } catch (e) { loader.done(); settle = null; alertBox('Loading failed: ' + e.message); console.error(e); }
+    finally { loading = null; }
+  })();
+  return loading;
+}
 // Tree Lab: regenerate the tree in place (camera stays where the user put it)
 function applySceneSlots() {
   ml.slots = { ...baseSlots };
@@ -201,7 +236,7 @@ function orbitApply(o) {
   cam.yaw = o.az; cam.pitch = -o.el;
 }
 function resetTreeView() { orbitApply({ az: 0.35, el: 0.1, r: 11.5 }); }
-$('sceneSel').addEventListener('change', (e) => switchScene(e.target.value));
+$('sceneSel').addEventListener('change', (e) => { const v = e.target.value; if (loading) { e.target.value = scene.name; return; } loadScene(v); });
 document.querySelectorAll('.scenes [data-scene]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === initialScene)));
 document.querySelectorAll('.scenes [data-scene]').forEach((b) => b.addEventListener('click', () => { const sel = $('sceneSel'); if (sel.value === b.dataset.scene) return; sel.value = b.dataset.scene; sel.dispatchEvent(new Event('change')); }));
 buildPresetButtons('castle');
@@ -270,7 +305,7 @@ let vrSummary = null; // the last VR session's figures, shown on the panel after
 let hud = null; // in-headset text panel (meter on + S.hud)
 function perfFrame(intervalMs, cpu, now, vr) {
   (vr ? perfVR : perf).frame(intervalMs, cpu, R.gpuLast ? R.gpuLast.total : NaN);
-  if (vr && S.meter && S.hud) { hud = hud || new HudText(gl); R.hudTex = hud.tex; hud.update(vrHud(), now); }
+  if (vr && ((S.meter && S.hud) || loader.active)) { hud = hud || new HudText(gl); R.hudTex = hud.tex; if (loader.active && now - hud.at >= 250) hud.at = now - 500; hud.update(loader.active ? loader.lines() : vrHud(), now); } // loading: 4 updates a second
 }
 function vrHud() { // in-headset overlay lines
   if (qt && (qt.active || qt.done || qtStart)) return qt.active || qt.done ? qt.lines(performance.now()) : ['H QUEST TEST · preparing the forest…', 'H stand still, look straight ahead', qt.mode === 'long' ? 'H 8 minutes once it starts' : qt.mode === 'adaptive' ? 'H about 3 minutes once it starts' : qt.mode === 'ablate' ? 'H about 4 minutes once it starts' : qt.mode === 'fixes' ? 'H about 2.5 minutes once it starts' : qt.mode === 'vis' ? 'H about 2 minutes once it starts' : 'H about 2.5 minutes once it starts'];
@@ -403,6 +438,7 @@ function frame(now) {
   fps = fps * 0.9 + (dt > 0 ? 1 / dt : 0) * 0.1; S.fps = fps;
   updateStats(now);
   atmoStep(null);
+  frameDone();
 }
 requestAnimationFrame(frame);
 
@@ -569,6 +605,7 @@ function xrFrame(now, xf) {
   if (qt && qt.active) { qt.seg = lastInfo.segMs; qt.sw = { avail: !!SW.layer, written: !!(S.swSub && R.swOk), why: SW.why }; if (qt.mode === 'vec') { qt.vecSt = R.vecStats; qt.vecInfo = R.vecReady && R.vec ? `${R.vec.count} shapes for ${R.vec.stats.filter(Boolean).length} broadleaf types, ${(R.vec.texBytes / 1048576).toFixed(2)} MB, built in ${R.vec.buildMs.toFixed(0)} ms` : 'not built'; }
     if (qt.mode === 'imp') { qt.vimpSt = R.vimpStats; qt.impInfo = R.vimpReady ? `96 sprites (6 tree types x 16 directions), ${((R.vimpT && R.vimpT.bytes) / 1048576).toFixed(1)} MB, baked in ${R.vimpK ? Math.round(R.vimpK.ms) : '?'} ms` : 'not baked yet'; qt.visInfo = R.vis ? `${R.vis.stats.baked} cells, ${Math.round(R.vis.stats.meanTrees)} of ${R.vis.nT} trees listed per cell on average` : (R.visStatus || 'not loaded'); } if (qt.mode === 'vis') qt.visInfo = R.vis ? `${R.vis.stats.baked} cells, ${Math.round(R.vis.stats.meanTrees)} of ${R.vis.nT} trees listed per cell on average` : (R.visStatus || 'not loaded'); }
   perfFrame(iv, qtCpu, now, true);
+  frameDone();
 }
 if (navigator.xr && navigator.xr.isSessionSupported) {
   navigator.xr.isSessionSupported('immersive-vr').then((ok) => {
@@ -610,7 +647,7 @@ if ($('qtBtn')) {
   $('qtBtn').addEventListener('click', () => {
     if (xrSession) return;
     if (!scene.bf || !(scene.presets && scene.presets.trail)) { // the Forest Walk (its presets include the trail); VR must start from a fresh click
-      switchScene('forest'); $('qtBtn').textContent = 'Forest Walk loaded: press again to start the test'; return; }
+      loadScene('forest', () => { $('qtBtn').textContent = 'Forest Walk loaded: press again to start the test'; }); return; }
     $('qtBtn').textContent = 'Quest performance test';
     qt = new QuestTest(S, qtPlace); qtStart = now0(); enterVR();
   });
@@ -619,7 +656,7 @@ if ($('qtBtn')) {
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtLongBtn').disabled = !ok; }).catch(() => {});
     $('qtLongBtn').addEventListener('click', () => {
       if (xrSession) return;
-      if (!scene.bf || !(scene.presets && scene.presets.trail)) { switchScene('forest'); $('qtLongBtn').textContent = 'Forest Walk loaded: press again'; return; }
+      if (!scene.bf || !(scene.presets && scene.presets.trail)) { loadScene('forest', () => { $('qtLongBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
       $('qtLongBtn').textContent = 'Sustained test (8 min)';
       qt = new QuestTest(S, qtPlace, 'long'); qtStart = now0(); enterVR();
     });
@@ -638,7 +675,7 @@ if ($('qtBtn')) {
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtAbBtn').disabled = !ok; }).catch(() => {});
     $('qtAbBtn').addEventListener('click', () => {
       if (xrSession) return;
-      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { switchScene('forest'); $('qtAbBtn').textContent = 'Forest Walk loaded: press again'; return; }
+      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { loadScene('forest', () => { $('qtAbBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
       $('qtAbBtn').textContent = 'Bottleneck study (4 min)';
       qt = new QuestTest(S, qtPlace, 'ablate'); qtStart = now0(); enterVR();
     });
@@ -648,7 +685,7 @@ if ($('qtBtn')) {
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtFixBtn').disabled = !ok; }).catch(() => {});
     $('qtFixBtn').addEventListener('click', () => {
       if (xrSession) return;
-      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { switchScene('forest'); $('qtFixBtn').textContent = 'Forest Walk loaded: press again'; return; }
+      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { loadScene('forest', () => { $('qtFixBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
       $('qtFixBtn').textContent = 'Fix check (2.5 min)';
       qt = new QuestTest(S, qtPlace, 'fixes'); qtStart = now0(); enterVR();
     });
@@ -658,7 +695,7 @@ if ($('qtBtn')) {
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtVisBtn').disabled = !ok; }).catch(() => {});
     $('qtVisBtn').addEventListener('click', () => {
       if (xrSession) return;
-      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { switchScene('forest'); $('qtVisBtn').textContent = 'Forest Walk loaded: press again'; return; }
+      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { loadScene('forest', () => { $('qtVisBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
       if (S.population !== 500) setPopulation(500); // the table is baked for population 500
       $('qtVisBtn').textContent = 'Visibility check (2 min)';
       R.visEnsure(scene.bf); // fetch the table now, before the first visibility step
@@ -670,7 +707,7 @@ if ($('qtBtn')) {
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtImpBtn').disabled = !ok; }).catch(() => {});
     $('qtImpBtn').addEventListener('click', () => {
       if (xrSession) return;
-      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { switchScene('forest'); $('qtImpBtn').textContent = 'Forest Walk loaded: press again'; return; }
+      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { loadScene('forest', () => { $('qtImpBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
       if (S.population !== 500) setPopulation(500); // the visibility table is baked for population 500
       $('qtImpBtn').textContent = 'Impostor check (4 min)';
       R.visEnsure(scene.bf); S.vimpWarm = true; // fetch the table and bake the sprites before the first impostor step
@@ -682,7 +719,7 @@ if ($('qtBtn')) {
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtVecBtn').disabled = !ok; }).catch(() => {});
     $('qtVecBtn').addEventListener('click', () => {
       if (xrSession) return;
-      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { switchScene('forest'); $('qtVecBtn').textContent = 'Forest Walk loaded: press again'; return; }
+      if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { loadScene('forest', () => { $('qtVecBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
       if (S.population !== 500) setPopulation(500);
       $('qtVecBtn').textContent = 'Vector check (3 min)';
       S.vecWarm = true; // build the shapes before the first vector step
@@ -694,7 +731,7 @@ if ($('qtBtn')) {
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtResBtn').disabled = !ok; }).catch(() => {});
     $('qtResBtn').addEventListener('click', () => {
       if (xrSession) return;
-      if (!scene.bf || !(scene.presets && scene.presets.glade)) { switchScene('forest'); $('qtResBtn').textContent = 'Forest Walk loaded: press again'; return; }
+      if (!scene.bf || !(scene.presets && scene.presets.glade)) { loadScene('forest', () => { $('qtResBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
       $('qtResBtn').textContent = 'Adaptive density test (3 min)';
       qt = new QuestAdapt(S, qtPlace, AR, () => autoBounds()); qtStart = now0(); enterVR();
     });
@@ -758,9 +795,9 @@ function treeCopies(n) { scene = buildTreeScene(TL, { copies: n }); R.setScene(s
 function setPopulation(n) { S.population = n; bfLab && bfLab.setPopulation(n); if (scene.bf) R.bfSetPopulation(n); }
 bfLab = initBattlefieldLab({
   root: $('tField'), S, setPopulation,
-  enter: () => { if (scene.name !== 'battlefield') switchScene('battlefield'); },
+  enter: () => { if (scene.name !== 'battlefield') loadScene('battlefield'); },
   recommended: () => { setMode(4); setArch('direct'); setAlign(1); },
-  biome: { apply: () => { switchScene('biome'); standInfo(); } },
+  biome: { apply: () => loadScene('biome', standInfo) },
   diag: {
     reset: () => { perf.reset(); perfVR.reset(); vrSummary = null; },
     snapshot: () => ({ desktop: perf.stats(), vr: perfVR.stats(), gpuPassMs: R.gpuPassMs || null, drawCalls: R.dc, triangles: Math.round(R.tris), trees: R.bfStats || null, textureBytes: R.texBytesEstimate(), internal: [lastInfo.w, lastInfo.h], opts: S.bfOpt, diag: S.bfDiag, arch: S.arch, mode: S.mode, align: S.align }),
@@ -783,8 +820,8 @@ function standInfo() {
 }
 const ugLab = initUnderstoryLab({
   root: $('tUnder'), S,
-  enter: () => { S.bfOpt.understory = true; if (scene.name !== 'forest') switchScene('forest'); },
-  baseline: () => { S.bfOpt.understory = false; const c = $('bf_understory'); if (c) c.checked = false; if (scene.name !== 'forest') switchScene('forest'); },
+  enter: () => { S.bfOpt.understory = true; if (scene.name !== 'forest') loadScene('forest'); },
+  baseline: () => { S.bfOpt.understory = false; const c = $('bf_understory'); if (c) c.checked = false; if (scene.name !== 'forest') loadScene('forest'); },
 });
 
 // ---------------- atmospheric sound (experiment, off by default)
@@ -822,19 +859,19 @@ function atmoStep(xr) {
 soundLab = initSoundLab({ root: $('tSound'), atmo,
   toggle: (on) => {
     if (!on) { atmo.disable(); return; }
-    if (!scene.bf || scene.bf.layout !== 'forest') { switchScene('forest'); }
+    if (!scene.bf || scene.bf.layout !== 'forest') { loadScene('forest'); }
     atmo.enable(scene, R, S).then((ok) => { if (!ok && soundLab) soundLab.setOn(false); });
   },
   snap: () => atmo.snap(), reset: () => atmo.reset() });
 zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, AR, scene: () => scene,
-  setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), quit: () => switchScene('forest'), inVR: () => !!xrSession,
+  setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), load: () => loadScene('zombie'), quit: () => switchScene('forest'), inVR: () => !!xrSession,
   syncCheck: (id, v) => { const e = $(id); if (e && e.checked !== !!v) { e.checked = !!v; e.dispatchEvent(new Event('change')); } },
   getCheck: (id) => !!($(id) && $(id).checked),
   syncSelect: (id, v) => { const e = $(id); if (e && e.value !== v) { e.value = v; e.dispatchEvent(new Event('change')); } },
   soundOn: () => soundLab && soundLab.setOn(true), soundOff: () => soundLab && soundLab.setOn(false),
   perfInfo: () => { const st = (xrSession ? perfVR : perf).stats(), f = (v) => (v == null ? '–' : v.toFixed(1));
     return { fps: xrSession ? S.fps : fps, frame: `${f(st.interval.avg)} ms avg, ${f(st.interval.p95)} p95`, cpu: cpuMs, gpu: R.timerExt ? `${R.gpuMs.toFixed(2)} ms` : 'no timer here', internal: `${lastInfo.w}×${lastInfo.h}` }; } });
-tl = initTerrainLab({ root: $('tTerrain'), R, S, cam, player, keys, scene: () => scene, open: () => switchScene('terrain'), inVR: () => !!xrSession, setPopulation });
+tl = initTerrainLab({ root: $('tTerrain'), R, S, cam, player, keys, scene: () => scene, open: () => switchScene('terrain'), load: () => loadScene('terrain'), inVR: () => !!xrSession, setPopulation });
 setInterval(() => { if (simPaused) return; const tab = $('tSound'); if (soundLab) soundLab.update(tab && !tab.hidden); }, 250);
 $('pauseBtn').addEventListener('click', () => setPaused(!simPaused));
 $('pausedVeil').addEventListener('click', () => setPaused(false));
@@ -847,13 +884,17 @@ if ($('qtAtmoBtn')) { // Atmosphere check: cost, direction, places, time and wea
   if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtAtmoBtn').disabled = !ok; }).catch(() => {});
   $('qtAtmoBtn').addEventListener('click', () => {
     if (xrSession) return;
-    if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { switchScene('forest'); $('qtAtmoBtn').textContent = 'Forest Walk loaded: press again'; return; }
+    if (!scene.bf || !(scene.presets && scene.presets.glade) || scene.bf.biome) { loadScene('forest', () => { $('qtAtmoBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
     $('qtAtmoBtn').textContent = 'Atmosphere check (5 min)';
     atmoCheckWasOff = !atmo.on; if (!atmo.on) { atmo.enable(scene, R, S); soundLab.setOn(true); } // in the click: the audio context needs a user gesture
     qt = new AtmoCheck(S, qtPlace, atmo, (k) => PRESETS[k]); qtStart = now0(); enterVR();
   });
 }
-window.__app = { zl: () => zl, tl: () => tl, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene, keys, player };
-if (initialScene !== 'castle') switchScene(initialScene);
-if (initialScene === 'tree') treeLab.setInfo(treeInfo());
-standInfo();
+const appApi = { loadScene, zl: () => zl, tl: () => tl, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene, keys, player };
+const bootEl = document.getElementById('boot'); if (bootEl) bootEl.remove(); // the page's own "loading code" panel
+// the first scene loads with the progress bar; window.__app (tests, tools) appears once it is ready
+(initialScene !== 'castle' ? loadScene(initialScene) : Promise.resolve()).then(() => {
+  if (initialScene === 'tree') treeLab.setInfo(treeInfo());
+  standInfo();
+  window.__app = appApi;
+});

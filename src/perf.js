@@ -49,7 +49,10 @@ export class HudText {
     if (now - this.at < 500) return; this.at = now;
     const c = this.cx; c.fillStyle = 'rgba(12,10,18,0.88)'; c.fillRect(0, 0, this.W, this.H);
     c.font = '17px monospace'; c.textBaseline = 'top';
-    lines.filter(Boolean).slice(0, 14).forEach((l, i) => { const t = /^[MCEH] /.test(l) ? l[0] : 'M'; c.fillStyle = TAG_COL[t]; c.fillText(l, 8, 5 + i * 22); });
+    lines.filter(Boolean).slice(0, 14).forEach((l, i) => {
+      if (l.startsWith('B ')) { const f = Math.max(0, Math.min(1, +l.slice(2) || 0)), y = 7 + i * 22; // progress bar line
+        c.fillStyle = '#33304a'; c.fillRect(8, y, this.W - 16, 14); c.fillStyle = TAG_COL.H; c.fillRect(8, y, (this.W - 16) * f, 14); return; }
+      const t = /^[MCEH] /.test(l) ? l[0] : 'M'; c.fillStyle = TAG_COL[t]; c.fillText(l, 8, 5 + i * 22); });
     const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.cv); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   }
