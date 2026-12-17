@@ -777,6 +777,25 @@ export class Renderer {
         shadeSamples = x * lh;
       }
     }
+    // actors (the Zombie Lab's zombies, gun and hands) on the deferred path, which volume maps use: the G-buffer's depth is
+    // copied into the colour target's depth, then the direct program's actor pass draws over the resolved image. Only
+    // while there are actors; nothing else is drawn differently.
+    if (!direct && !baked && S.mode !== 2 && S.arch !== 'forward' && this.actors && this.actors.n && this.scene.bf && this.prog.direct && !S.debug) {
+      this.seg('actors');
+      if (!this.depthCopy) this.depthCopy = new Prog(gl, SH.FULL_VS, SH.DEPTH_COPY_FS, 'depth copy');
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.cfb); gl.viewport(0, 0, x, lh);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.colorMask(false, false, false, false);
+      this.depthCopy.use().tex('uDepth', T.depth); gl.bindVertexArray(this.emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.colorMask(true, true, true, true); gl.depthFunc(gl.LESS);
+      const al = align === 1 ? 1 : 0, cellO = this.cellOrigin(S, head.pos), dp = this.prog.direct;
+      for (const e of eyes) {
+        gl.viewport(e.x, 0, e.w, lh); dp.use();
+        this.common(dp, S, e.v).set('uVP', e.v.vpm).set('uViewport', [e.x, 0, e.w, lh]).set('uAlign', al).set('uAlignSil', S.alignSil ? 1 : 0).set('uGravWorld', S.gravWorld === false ? 0 : 1)
+          .set('uHead', cellO).set('uHeadR', head.R).set('uHeadU', head.U).set('uHeadF', head.F).set('uDebug', 0).set('uProbe', 0);
+        this.actorDraw(dp);
+      }
+      gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); mark('actors');
+    }
     // nearest-neighbour present into the final target
     if (invDS && !S.swSub) { gl.bindFramebuffer(gl.FRAMEBUFFER, T.cfb); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_STENCIL_ATTACHMENT]); }
     this.seg('present');

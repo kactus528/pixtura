@@ -217,11 +217,72 @@ on Regenerate and on load.
   This is gated on the Terrain Lab's sky settings; Forest Walk renders bit-identically (33 identity hashes).
 - `buildTerrainScene({ backdrop: false })` turns it off.
 
+### Arcade on a volume map (the floor layer)
+The Zombie Lab and the campaign ask one question everywhere: `H(x, z)`, the ground here. On a volume map a column can hold
+several surfaces, so `src/terrain/floor.js` builds the **walking floor**:
+- Per 0.5 m column (the map's own sample lattice), every place where rock below meets air above, with the headroom to the next
+  rock overhead. A surface with less than 1.9 m of air is not standable.
+- A flood from the start over surfaces (not columns): a neighbour's surface is reached when the step is at most 0.75 m and
+  the gap has headroom. It walks into caves and tunnels and under arches, and never onto an arch top.
+- A column reached on two levels (a hill over a tunnel) keeps the higher one, except inside the map's
+  `constraints.under` boxes (`{ min: [x, z], max: [x, z] }`), where the game is played below and the lower one wins. The
+  prototype map has two: the cave and tunnel network.
+- Layers: `h` (floor), `ceil` (rock overhead, Infinity in the open), `reach`. 0.1 s for the 96 m map.
+
+`EnvWorld.bake(bf, pop, { vol })` then uses it throughout (`src/zombie/world.js`):
+- `H` is the floor.
+- Navigation closes a 2 m cell the flood mostly missed. Low headroom costs a little more.
+- Sight and bullets are blocked by rock overhead: a line is clear while it stays between floor and ceiling.
+- Collision adds the volume's own push-out from rock walls (`map.collide`).
+
+The Zombie Lab starts on the Terrain Lab's scene, and the floor is rebuilt after edits.
+
+Zombies are drawn on the deferred path, which volume maps use. The G-buffer's depth is copied into the colour target, then
+the direct program's actor pass draws over the resolved image. This runs only while there are actors, so every other scene
+renders exactly as before (Forest identity: 33 of 33 hashes equal).
+
+Measured (`tools/terrain/arcade_t.js`, SwiftShader, not Quest timings): 36,961 of 37,249 columns reached; 306 of 2,304
+nav cells closed. Under the arch the floor is the ground (3.42, ceiling 8.7), not the arch top. Sight through the tunnel
+wall and through the roof is 0; along the tunnel it is 0.97. Walking north into the tunnel wall stops after 2 m, not in
+rock. A zombie called from the cave mouth reached the player in 26 s, never inside rock. The actor pass drew on the
+deferred path.
+
+### The builder (editing in the headset)
+`src/terrain/builder.js`. It is off by default and shows nothing while you walk.
+
+| Control | In build mode |
+|---|---|
+| left X | build mode on (two pulses) / off (one) |
+| left Y | builder board on / off (a panel ahead of you; it exists only in build mode) |
+| right ray | a ring the size of the brush on the surface, a thin beam from the controller |
+| right trigger | hold to apply the tool; one held stroke is one undo step |
+| right grip | next tool: dig, fill, raise, lower, smooth, flatten (pulses = its number) |
+| right A / B | undo / redo |
+| right stick up/down | brush size 0.8 to 6 m (left/right still turns) |
+
+- Dig and fill place rock blobs, about 3 a second while held, so you can tunnel as deep as you like.
+- Raise, lower, smooth and flatten paint the sculpt layer at about 8 applications a second. They reach at most 2 m from
+  the generated ground; flatten levels to the height where the stroke began.
+- In build mode the right trigger no longer switches Space Warp, and left X/Y no longer change the art rows.
+- The marker is drawn by the actor pass, so the trees must be on.
+
+Measured (`tools/terrain/builder_t.js`, simulated controllers, SwiftShader), one-second strokes:
+
+| Tool | Ground change | Undo / redo |
+|---|---|---|
+| dig | −2.6 m | exact |
+| fill | +2.8 m | exact |
+| raise | +1.1 m | exact |
+| lower | −1.0 m | exact |
+| smooth, flatten on level ground | ≈ 0 | exact |
+
+The brush stick, the board's show/hide and the marker's removal when build mode goes off also pass.
+
 ### Next steps
 1. Measure culling on the Quest (toggle in the Terrain Lab panel).
 2. LOD for far chunks (1 m voxels, with skirts or transvoxel-style seams).
 3. Bake: refresh AO in neighbouring chunks after edits; QEF vertex placement (dual contouring) for sharp edges.
 4. Water shading for wide lakes; the prototype map uses water 0.
-5. VR editing (the right trigger is taken by Space Warp, so use another binding).
+5. VR editing: first version done (the builder, above). Next: a saved map file from the headset, painting `under` boxes and spawn/path markers, a tunnel-spline tool.
 6. Full editor UI (step 7): top-down view, free-fly camera, brush strength and falloff, raise/lower/flatten/terrace, tunnel-spline
    tool, constraint painting, layer views, Draft/Populate/Bake.

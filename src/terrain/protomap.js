@@ -17,6 +17,7 @@ export function protoDoc(seed = 7) {
         { kind: 'clearing', p: [0, 16], r: 11, y: 3 }, // the start
         { kind: 'clearing', p: [24, 8], r: 9, y: 3.5 }, // the arch's level ground
       ],
+      under: [{ min: [-20, -32], max: [33, -11] }, { min: [-4, -48], max: [6, -32] }], // the arcade walks the cave and tunnels here, not the hill over them (src/terrain/floor.js)
     },
     objects: [], materials: { default: 'terrain.auto' },
   };

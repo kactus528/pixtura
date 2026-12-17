@@ -113,6 +113,10 @@ out vec4 o; void main(){
 export const FULL_VS = HEAD + `
 out vec2 vNdc;
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vNdc = p * 2.0 - 1.0; gl_Position = vec4(vNdc, 0.0, 1.0); }`;
+// the G-buffer's depth into another target's depth buffer (actors drawn after the deferred resolve)
+export const DEPTH_COPY_FS = HEAD + `
+uniform sampler2D uDepth; out vec4 frag;
+void main(){ gl_FragDepth = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; frag = vec4(0.0); }`;
 // the same full-screen triangle on the far plane: drawn after the scene with depth test LEQUAL it shades only the pixels nothing covered
 export const FULL_FAR_VS = HEAD + `
 out vec2 vNdc;

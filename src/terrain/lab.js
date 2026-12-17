@@ -297,6 +297,7 @@ export function initTerrainLab(o) {
   // bring the GPU up to date with the field: evaluate dirty chunks, re-mesh, re-upload only those slots
   function sync(label, restatic = false) { // restatic: the map's edge changed, so the backdrop is rebuilt (with a full re-layout)
     const t = T(); if (!t) return;
+    t.edits = (t.edits || 0) + 1; // the arcade's floor layer is rebuilt from the edited map (src/zombie/lab.js volFloor)
     const m = t.map, e0 = performance.now(), ev = m.stats.evalMs, u = m.update(), e1 = performance.now();
     const keysM = [...m.dirtyM]; m.dirtyM.clear(); const done = [];
     for (const K of keysM) { const [x, y, z] = K.split(',').map(Number); done.push([K, meshChunk(m, x, y, z)]); }
@@ -335,6 +336,41 @@ export function initTerrainLab(o) {
       });
       const after = snapSculpt(m, p, r + 1); push({ undo: () => restoreSculpt(m, before), redo: () => restoreSculpt(m, after) });
     }
+    return sync(kind);
+  }
+  // ---- strokes (the builder in the headset): a tool held down over several frames is one undo step
+  // dig / fill: a rock blob at the aim (as Carve / Fill), at most one every 0.3 s and only after the aim moved a little
+  // raise / lower / smooth / flatten: the sculpt layer under a soft round brush, scaled by the frame time (at most +-2 m in all)
+  const TOOLS = ['dig', 'fill', 'raise', 'lower', 'smooth', 'flatten'];
+  function stroke(phase, kind, h, dt = 1 / 72) {
+    const t = T(); if (!t) return null; const m = t.map;
+    if (phase === 'begin') { L.stroke = { kind, feats: [], snap: new Map(), y0: h ? h.p[1] : 0, lastP: null, lastT: -9, t: 0, n: 0 }; return L.stroke; }
+    const S0 = L.stroke; if (!S0) return null;
+    if (phase === 'end') {
+      L.stroke = null; if (!S0.n) return null;
+      const feats = S0.feats, before = S0.snap, after = new Map(); for (const K of before.keys()) { const a = m.sculpt.get(K); after.set(K, a ? a.slice() : null); }
+      push({ undo: () => { for (const f of feats) m.removeFeature(f); restoreSculpt(m, before); }, redo: () => { for (const f of feats) m.addFeature(f); restoreSculpt(m, after); } });
+      return S0;
+    }
+    S0.t += dt; if (!h || m.locked(h.p)) return null;
+    const r = L.brush, p = h.p, d = h.d || [0, -1, 0], v = m.v;
+    if (kind === 'dig' || kind === 'fill') {
+      if (S0.t - S0.lastT < 0.3 || (S0.lastP && Math.hypot(p[0] - S0.lastP[0], p[1] - S0.lastP[1], p[2] - S0.lastP[2]) < r * 0.25 && S0.t - S0.lastT < 0.6)) return null;
+      const s = kind === 'dig' ? 0.35 : -0.35, c = [p[0] + d[0] * r * s, p[1] + d[1] * r * s, p[2] + d[2] * r * s];
+      const f = { id: 'b' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), op: 'blob', mode: kind === 'dig' ? 'sub' : 'add', c: c.map((q) => +q.toFixed(3)), r, seed: (Math.random() * 1e6) | 0 };
+      m.addFeature(f); S0.feats.push(f); S0.lastT = S0.t; S0.lastP = p.slice(); S0.n++;
+      return sync(kind);
+    }
+    if (S0.t - S0.lastT < 0.12) return null; // the sculpt tools: about 8 applications a second, each with the time since the last
+    const k = Math.min(0.25, S0.t - S0.lastT); S0.lastT = S0.t;
+    for (const [K, a] of snapSculpt(m, p, r + 1)) if (!S0.snap.has(K)) S0.snap.set(K, a);
+    const w = (x, y, z) => { const q = 1 - Math.hypot(x - p[0], y - p[1], z - p[2]) / r; return q > 0 ? q * q * (3 - 2 * q) : 0; };
+    const fn = kind === 'raise' ? (x, y, z, dd) => { const q = w(x, y, z); return q ? dd - 2.2 * k * q : undefined; }
+      : kind === 'lower' ? (x, y, z, dd) => { const q = w(x, y, z); return q ? dd + 2.2 * k * q : undefined; }
+      : kind === 'flatten' ? (x, y, z, dd) => { const q = w(x, y, z); if (!q || Math.abs(dd) > 1.6) return undefined; return dd + (Math.max(-2, Math.min(2, y - S0.y0)) - dd) * Math.min(1, 4 * k) * q; }
+      : (x, y, z, dd) => { const q = w(x, y, z); if (!q || Math.abs(dd) > 1.5) return undefined;
+        const avg = (m.d(x + v, y, z) + m.d(x - v, y, z) + m.d(x, y + v, z) + m.d(x, y - v, z) + m.d(x, y, z + v) + m.d(x, y, z - v)) / 6; return dd + (avg - dd) * Math.min(1, 5 * k) * q; };
+    m.sculptBox(p.map((q) => q - r - v), p.map((q) => q + r + v), fn); S0.n++;
     return sync(kind);
   }
   function push(e) { L.undo.push(e); if (L.undo.length > 200) L.undo.shift(); L.redo.length = 0; }
@@ -444,7 +480,7 @@ export function initTerrainLab(o) {
     get active() { return L.active; },
     enter() { L.active = true; L.feet = null; L.vrPrev = null; L.undo.length = 0; L.redo.length = 0; L.last = null; L.msg = ''; const t = T(); if (t) t.layers = null; stats(); drawLayer(); },
     leave() { L.active = false; L.feet = null; },
-    deskStep, xrStep, edit, undo, redo, regen, sync, aim, setWalk, stats, drawLayer,
+    deskStep, xrStep, edit, undo, redo, regen, sync, aim, setWalk, stats, drawLayer, stroke, TOOLS, map: () => (T() ? T().map : null),
     lock: (min, max) => T().map.locks.push({ min, max }), state: L, walkTest: (feet, mx, mz) => walkStep(feet, mx, mz, 1 / 72, false),
     hudLines: () => { const r = R.drawRanges; return inVR() ? [`Terrain Lab · ${L.walk ? 'walking' : 'flying'}${r ? ` · chunks ${r.chunks}/${r.of} in ${r.n} ranges` : ' · no culling'}`] : []; },
   };

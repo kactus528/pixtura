@@ -20,6 +20,7 @@ import { Atmosphere } from './sound/engine.js';
 import { initSoundLab } from './soundlab.js';
 import { AtmoCheck } from './atmocheck.js';
 import { buildTerrainScene, terrainSteps, initTerrainLab } from './terrain/lab.js';
+import { makeBuilder } from './terrain/builder.js';
 import { initZombieLab } from './zombie/lab.js';
 
 const $ = (id) => document.getElementById(id);
@@ -68,6 +69,7 @@ const cam = { pos: [...PRESETS.gate.pos], yaw: PRESETS.gate.yaw, pitch: PRESETS.
 const atmo = new Atmosphere(); let soundLab = null, atmoTestPaused = false, atmoCheckWasOff = false;
 let zl = null; // Zombie Lab (src/zombie/lab.js), created with the panels below
 let tl = null; // Terrain Lab (src/terrain/lab.js)
+let builder = null; // the Terrain Lab's builder in the headset (src/terrain/builder.js)
 
 let gl, R, ml, scene;
 try {
@@ -154,7 +156,7 @@ function setSlider(id, v) { const el = $(id); if (el) { el.value = v; el.dispatc
 function switchScene(name) { applyScene(name, name === 'castle' && scene && scene.name === 'castle' ? scene : SCENES[name].build()); }
 function applyScene(name, built) {
   if (zl) zl.leave(); // the Zombie Lab puts back the render settings it changed
-  if (tl) tl.leave();
+  if (tl) tl.leave(); if (builder) builder.setOn(false); // the brush marker is an actor: it must not follow you out
   const stage = (l) => l === 'village' || l === 'woods', carrySound = atmo.on && scene && scene.bf && stage(scene.bf.layout) && built.bf && stage(built.bf.layout); // one Arcade Campaign stage to the next: the sound goes on
   const ctx = carrySound ? atmo.handOff() : null;
   if (atmo.on) { atmo.disable(); if (soundLab) soundLab.setOn(false); } // the sound is baked for one forest: switched off with the scene
@@ -191,7 +193,7 @@ const loader = new Loader(document.querySelector('main'));
 let loading = null, settle = null, frameWait = [];
 function nextFrame() { return new Promise((res) => { frameWait.push(res); setTimeout(res, 150); }); } // a frame, or 150 ms if none is drawn (paused, hidden tab)
 function frameDone() {
-  R.hudForce = (loader.active || !!(zl && zl.active && zl.gameHud())) && !!xrSession; // the headset panel shows the progress (the page has its own), and the campaign's health, ammunition and messages
+  R.hudForce = (loader.active || !!(zl && zl.active && zl.gameHud()) || !!(tl && tl.active && !(zl && zl.active) && builder && builder.board(performance.now()))) && !!xrSession; // the headset panel shows the progress (the page has its own), and the campaign's health, ammunition and messages
   if (frameWait.length) { const w = frameWait; frameWait = []; w.forEach((f) => f()); }
   if (!settle) return;
   settle.frames++; const b = lastInfo && lastInfo.bake;
@@ -310,7 +312,7 @@ let vrSummary = null; // the last VR session's figures, shown on the panel after
 let hud = null; // in-headset text panel (meter on + S.hud)
 function perfFrame(intervalMs, cpu, now, vr) {
   (vr ? perfVR : perf).frame(intervalMs, cpu, R.gpuLast ? R.gpuLast.total : NaN);
-  const game = vr && !loader.active && !(S.meter && S.hud) && zl && zl.active ? zl.gameHud() : null;
+  const game = vr && !loader.active && !(S.meter && S.hud) ? (zl && zl.active ? zl.gameHud() : tl && tl.active && builder ? builder.board(now) : null) : null; // the campaign's panel (off by default), the builder's board (build mode only)
   if (vr && ((S.meter && S.hud) || loader.active || game)) { hud = hud || new HudText(gl); R.hudTex = hud.tex; if ((loader.active || game) && now - hud.at >= 250) hud.at = now - 500; hud.update(loader.active ? loader.lines() : game || vrHud(), now); } // loading: 4 updates a second
 }
 function vrHud() { // in-headset overlay lines
@@ -511,13 +513,14 @@ function xrFrame(now, xf) {
   const o = pose.transform.orientation, hp = pose.transform.position;
   const hf = quatRotate([o.x, o.y, o.z, o.w], [0, 0, -1]);
   const hy = Math.atan2(-hf[0], -hf[2]) + player.yaw;
+  const bUsed = !(zl && zl.active) && tl && tl.active && builder ? builder.xr(xf, xrRef, session, dt, now) : { left: false, right: false }; // the Terrain Lab's builder (build mode: left X)
   if (zl && zl.active) zl.xrStep(xf, pose, xrRef, dt); // the Zombie Lab's grounded locomotion and weapon replace the inspection controls
   else for (const src of session.inputSources) {
     const gp = src.gamepad; if (!gp || gp.axes.length < 4) continue;
     // face buttons: instant switching of the pixel-alignment experiment (edge-triggered, with a haptic count)
     const pressed = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
     const key = src.handedness, prev = xrButtons[key] || [];
-    const edge = (i) => pressed(i) && !prev[i];
+    const edge = (i) => pressed(i) && !prev[i] && !bUsed[key];
     if (key === 'right') {
       if (edge(0) && SW.layer && !(qt && qt.mode === 'atmo')) { S.sw = !S.sw; S.badgeUntil = now + 1600; pulse(gp, S.sw ? 2 : 1); } // Space Warp motion vectors on (2 pulses) / off (1)
       if (edge(4)) { setAlign(S.align + 1); pulse(gp, S.align + 1); }
@@ -552,7 +555,7 @@ function xrFrame(now, xf) {
           player.pos[0] = head[0] + c * rx + s * rz; player.pos[2] = head[2] - s * rx + c * rz; player.yaw += d;
         } else if (Math.abs(ax) < 0.3) snapArmed = true;
       }
-      if (S.fly && S.locomotion && Math.abs(ay) > 0.35) player.pos[1] += -ay * S.speed * 0.6 * dt;
+      if (S.fly && S.locomotion && Math.abs(ay) > 0.35 && !bUsed.right) player.pos[1] += -ay * S.speed * 0.6 * dt; // in build mode the stick's up/down sizes the brush
     }
   }
   if (tl && tl.active) tl.xrStep(dt); // Terrain Lab: the stick moved you; follow the floor of the volume and stop at walls
@@ -878,6 +881,7 @@ zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, 
   perfInfo: () => { const st = (xrSession ? perfVR : perf).stats(), f = (v) => (v == null ? '–' : v.toFixed(1));
     return { fps: xrSession ? S.fps : fps, frame: `${f(st.interval.avg)} ms avg, ${f(st.interval.p95)} p95`, cpu: cpuMs, gpu: R.timerExt ? `${R.gpuMs.toFixed(2)} ms` : 'no timer here', internal: `${lastInfo.w}×${lastInfo.h}` }; } });
 tl = initTerrainLab({ root: $('tTerrain'), R, S, cam, player, keys, scene: () => scene, open: () => switchScene('terrain'), load: () => loadScene('terrain'), inVR: () => !!xrSession, setPopulation });
+builder = makeBuilder({ tl, R, player, m4 });
 setInterval(() => { if (simPaused) return; const tab = $('tSound'); if (soundLab) soundLab.update(tab && !tab.hidden); }, 250);
 $('pauseBtn').addEventListener('click', () => setPaused(!simPaused));
 $('pausedVeil').addEventListener('click', () => setPaused(false));
@@ -896,7 +900,7 @@ if ($('qtAtmoBtn')) { // Atmosphere check: cost, direction, places, time and wea
     qt = new AtmoCheck(S, qtPlace, atmo, (k) => PRESETS[k]); qtStart = now0(); enterVR();
   });
 }
-const appApi = { loadScene, zl: () => zl, tl: () => tl, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene, keys, player };
+const appApi = { loadScene, zl: () => zl, tl: () => tl, builder: () => builder, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene, keys, player };
 const bootEl = document.getElementById('boot'); if (bootEl) bootEl.remove(); // the page's own "loading code" panel
 // the first scene loads with the progress bar; window.__app (tests, tools) appears once it is ready
 (initialScene !== 'castle' ? loadScene(initialScene) : Promise.resolve()).then(() => {

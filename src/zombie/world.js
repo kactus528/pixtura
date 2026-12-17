@@ -33,6 +33,8 @@ export class EnvWorld {
   bake(bf, pop, opt = {}) {
     const t0 = performance.now();
     pop = Math.min(pop, bf.trees.length);
+    // a volumetric map: everything walks on its floor layer (src/terrain/floor.js), walls come from the volume itself
+    this.vol = opt.vol || null; if (this.vol) bf = Object.create(bf, { H: { value: this.vol.F.H } });
     const ug = opt.ug && opt.ug.fields && String(opt.ug.sig).endsWith(',' + pop + ']') ? opt.ug : understoryFor(bf);
     this.bf = bf; this.pop = pop; this.H = bf.H;
     this.A = bakeAcoustics(bf, ug, pop);
@@ -89,6 +91,11 @@ export class EnvWorld {
         const q = Math.max(Math.abs(lx) - R.w, Math.abs(lz) - R.d); fill += q < 0.35 ? 99 : q < 1 ? 0.8 : 0; continue; } // a building on the cell's centre closes it
         fill += o >= 0 ? Math.PI * this.ob.circ[o].r ** 2 : 0.6; }
       cost[k] = slope > 0.9 || fill > 2.4 ? Infinity : 1 + 0.6 * A.veg[k] + 2.5 * Math.max(0, slope - 0.25) + 0.4 * fill; void h;
+      if (this.vol && isFinite(cost[k])) { // the floor layer: a cell the flood mostly did not reach, or with too little headroom, is closed
+        const F = this.vol.F, x0 = -A.half + i * A.cs, z0 = -A.half + j * A.cs; let got = 0, low = 0;
+        for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const x = x0 + (a + 0.5) * A.cs / 4, z = z0 + (b + 0.5) * A.cs / 4; got += F.R(x, z); if (F.C(x, z) - F.H(x, z) < 2.1) low++; }
+        if (got < 9) cost[k] = Infinity; else cost[k] += 0.15 * low;
+      }
     }
     this.cost = cost;
   }
@@ -134,6 +141,7 @@ export class EnvWorld {
       }
       if (!moved) break;
     }
+    if (this.vol) { const p = [x, y ?? this.H(x, z), z]; this.vol.map.collide(p, r); x = p[0]; z = p[2]; } // rock walls: caves, tunnels, ravine sides
     const lim = AC.half - 1; return [clamp(x, -lim, lim), clamp(z, -lim, lim)];
   }
   // a ray along the ground plane against trunks (bullets): the distance to the first trunk within maxD, or Infinity
@@ -156,7 +164,9 @@ export class EnvWorld {
     }
     return best;
   }
-  rayGround(ox, oy, oz, dx, dy, dz, maxD) { for (let s = 0.5; s <= maxD; s += 0.5) { const y = oy + dy * s; if (y < this.H(ox + dx * s, oz + dz * s)) return s; } return Infinity; }
+  rayGround(ox, oy, oz, dx, dy, dz, maxD) { // the ground, and on a volume map the rock overhead too (arches, tunnel roofs)
+    const C = this.vol && this.vol.F.C;
+    for (let s = 0.5; s <= maxD; s += 0.5) { const x = ox + dx * s, z = oz + dz * s, y = oy + dy * s; if (y < this.H(x, z) || (C && y > C(x, z))) return s; } return Infinity; }
   // ---- sight from an eye to a target point: 0 (hidden) .. 1 (plain view); daylight from the hour
   sight(ax, ay, az, bx, by, bz, range) {
     this.st.sight++;
@@ -165,6 +175,7 @@ export class EnvWorld {
     for (let k = 1; k < steps; k++) {
       const t = k / steps, x = ax + dx * t, z = az + dz * t, y = ay + (by - ay) * t, c = cellOf(A, x, z), g = A.h[c];
       if (y < g + 0.15) return 0; // a rise in the ground
+      if (this.vol && y > this.vol.F.C(x, z) - 0.1) return 0; // rock overhead (an arch, a tunnel's roof)
       const above = y - g; dens += (above < 1.1 ? 0.22 * A.veg[c] : 0) + (above > 3 ? 0.03 * A.canopy[c] : 0) + 0.018 * A.fol[c] / 0.1;
     }
     if (this.rayTrunk(ax, ay, az, dx / d, (by - ay) / d, dz / d, d - 0.4) < d - 0.4) return 0; // a trunk in the way

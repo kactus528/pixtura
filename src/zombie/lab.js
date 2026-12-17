@@ -16,6 +16,17 @@ import { BF } from '../battlefield.js';
 import { VEC } from '../vecimp.js';
 import { m4 } from '../math.js';
 import { Campaign } from './campaign.js';
+import { floorLayer } from '../terrain/floor.js';
+
+// a volumetric map's walking floor, from the scene's start (rebuilt when the map has been edited since)
+function volFloor(sc) {
+  const T = sc.terrain, map = T.map, ver = T.edits || 0;
+  if (!T.floor || T.floor.map !== map || T.floor.ver !== ver) {
+    const p = sc.player.pos, g = map.ground(p[0], p[1] + 1.7, p[2], 0.8, 8) ?? p[1];
+    T.floor = { map, ver, F: floorLayer(map, [p[0], g, p[2]], { under: (map.doc.constraints && map.doc.constraints.under) || [] }) };
+  }
+  return T.floor;
+}
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -121,14 +132,14 @@ export function initZombieLab(app) {
   // ---------- entering and leaving
   function enter() {
     if (ZL.active) return;
-    const sc = app.scene(); if (!sc.bf || (sc.bf.layout !== 'forest' && sc.bf.layout !== 'village' && sc.bf.layout !== 'woods')) return;
+    const sc = app.scene(); if (!sc.bf || (sc.bf.layout !== 'forest' && sc.bf.layout !== 'village' && sc.bf.layout !== 'woods' && !sc.terrain)) return;
     const camp = sc.bf.layout === 'village' || sc.bf.layout === 'woods'; // the Arcade Campaign's stages (stage 1, stage 2)
     ZL.prev = {}; for (const k of touched) ZL.prev[k] = clone(S[k] ?? null); ZL.prev.res = app.AR.cfg.mode; ZL.prev.shadowsOff = !!R.shadowsOff; ZL.prev.swOn = app.getCheck('swOn');
     ZL.prev.atmo = { zombie: atmo.cfg.zombie, walker: atmo.cfg.walker, voices: atmo.cfg.voices };
     ZL.active = true;
     app.setPopulation(ZL.rs.trees);
     const W = ZL.world = new EnvWorld({ seed: 7, S });
-    W.bake(sc.bf, ZL.rs.trees, { ug: R.ugData, mirrorN: mirrorN() });
+    W.bake(sc.bf, ZL.rs.trees, { ug: R.ugData, mirrorN: mirrorN(), vol: sc.terrain ? volFloor(sc) : null });
     ZL.pl = new ZPlayer(W, ZL.pc); ZL.pl.rig = rig;
     ZL.pl.allPads = [];
     start();
