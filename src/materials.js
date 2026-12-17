@@ -156,6 +156,10 @@ export const DEFAULT_LIBRARY = {
   mortar: { name: 'Lime mortar (cottage joints)', parent: 'stone', palette: ['#110e0d', '#1b1715', '#26201c', '#312923', '#3c332b', '#483d33', '#564a3e', '#66584a'], params: { variant: 0, structure: 4, detail: 0.2, moss: 0.4 } },
   limewash: { name: 'Limewashed plaster', parent: 'stone', palette: ['#2c251f', '#4a3f34', '#6d604f', '#8d7e68', '#a8987e', '#bcad92', '#cdbfa4', '#e0d4bb'], params: { variant: 0, structure: 4, detail: 0.35, weather: 0.9, moss: 0.35, toneVar: 0.5 } },
   darkness: { name: 'Darkness (open doorways, windows)', parent: 'stone', palette: ['#060508', '#09080b', '#0d0b0f', '#110f13', '#151217', '#19161b', '#1e1a20', '#231f25'], params: { variant: 0, structure: 4, detail: 0, moss: 0, weather: 0 } },
+  // the Ravine (Arcade Campaign, stage 3): ochre sandstone strata, warm gray boulders, sun-dried grass and sandy soil
+  sandstone: { name: 'Ochre sandstone strata', parent: 'strataCliff', palette: ['#1d1218', '#33201f', '#4f3226', '#6e4a2f', '#8f6638', '#b08447', '#cfa660', '#ecd08e'], params: { moss: 0.08, macroAmp: 0.8, microDensity: 0.4 } },
+  ravineRock: { name: 'Warm gray rock', parent: 'naturalRock', palette: ['#18141a', '#29222a', '#3e3438', '#574a49', '#72625a', '#8f7d6d', '#b09b85', '#d6c2a4'], params: { moss: 0.1 } },
+  ravineSoil: { name: 'Sandy soil', parent: 'dirt', palette: ['#21150f', '#362416', '#4f3720', '#6a4c2b', '#866338', '#a37e4b', '#c19d65', '#e0c48e'], params: { variant: 1, detail: 0.4, cluster: 2.2, moss: 0.05 } },
 };
 
 export const OVERLAY_ROWS = { moss: 24, snow: 25, ice: 26, rust: 27, patina: 28, soot: 29, foam: 30, flowers: 31, weathered: 32, sky: 33, dryLeaf: 34, fern: 35, meadow: 36, herb: 37, litter: 38,

@@ -44,6 +44,31 @@ export function compileFeature(f) {
       }
       return rough && best < 1.5 ? best + rough * n3(x * 0.6, y * 0.6, z * 0.6) : best;
     };
+  } else if (f.op === 'canyon') { // a channel cut down from the sky to a walkable floor: path [x, floor y, z, half width], walls in strata
+    // flare: how much the half width grows per metre above the floor (negative: walls lean in, a slot); bands: ledge strength
+    const pts = f.path, sm = [];
+    for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < 5; s++) { const t = s / 5, P = (k) => pts[Math.max(0, Math.min(pts.length - 1, k))], a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2), t2 = t * t, t3 = t2 * t;
+      sm.push([0, 1, 2, 3].map((k) => 0.5 * (2 * b[k] + (-a[k] + c[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (-a[k] + 3 * b[k] - 3 * c[k] + d[k]) * t3))); }
+    sm.push([...pts[pts.length - 1]]);
+    const flare = f.flare ?? 0.12, bands = f.bands ?? 0.45, top = f.top ?? 40, W = Math.max(...sm.map((p) => p[3])) + Math.max(0, flare) * 30 + 2;
+    F.segs = []; for (let i = 0; i < sm.length - 1; i++) { const a = sm[i], b = sm[i + 1]; F.segs.push([a, b, Math.min(a[0], b[0]) - W, Math.max(a[0], b[0]) + W, Math.min(a[2], b[2]) - W, Math.max(a[2], b[2]) + W]); }
+    F.min = [Math.min(...sm.map((p) => p[0])) - W, Math.min(...sm.map((p) => p[1])) - 2, Math.min(...sm.map((p) => p[2])) - W]; F.max = [Math.max(...sm.map((p) => p[0])) + W, top, Math.max(...sm.map((p) => p[2])) + W];
+    F.sign = -1;
+    F.d = (x, y, z) => {
+      // the nearest point of the path (horizontally) sets the floor height and the width: continuous along the path. (Taking
+      // the segment that carves deepest let a lower segment within its half width undercut the floor: steps of 1-2 m.)
+      let bh = 1e9, bw = 0, bf = 0;
+      for (const [a, b, x0, x1, z0, z1] of F.segs) {
+        if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+        const abx = b[0] - a[0], abz = b[2] - a[2], L2 = abx * abx + abz * abz || 1e-6, t = clamp(((x - a[0]) * abx + (z - a[2]) * abz) / L2, 0, 1);
+        const h = Math.hypot(x - a[0] - abx * t, z - a[2] - abz * t); if (h >= bh) continue;
+        const fy = a[1] + (b[1] - a[1]) * t, w = a[3] + (b[3] - a[3]) * t, up = Math.max(0, y - fy);
+        bh = h; bw = h - Math.max(0.6, w + flare * up); bf = fy - y;
+      }
+      const best = Math.max(bw, bf); if (bh > 1e8 || best > 3) return bh > 1e8 ? 1e9 : best;
+      const wall = bw + bands * (0.55 * Math.sin(y * 1.35 + 0.8 * n3(x * 0.05, 0, z * 0.05)) + n3(x * 0.16, y * 0.6, z * 0.16)) + 0.25 * n3(x * 0.7, y * 0.7, z * 0.7); // strata: ledges and recesses in bands
+      return Math.max(wall, bf + 0.08 * n3(x * 0.9, 0, z * 0.9)); // the floor stays walkable
+    };
   } else if (f.op === 'cave') { // a chamber: noisy ellipsoid with a flat floor
     const [rx, ry, rz] = f.r, c = f.c, fl = c[1] - ry * (f.floor ?? 0.6);
     F.min = [c[0] - rx - 2, c[1] - ry - 2, c[2] - rz - 2]; F.max = [c[0] + rx + 2, c[1] + ry + 2, c[2] + rz + 2];

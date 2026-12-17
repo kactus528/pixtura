@@ -27,8 +27,8 @@ export class ZPlayer {
   locomote(dt, head, move) {
     const W = this.W, R = this.rig; let dx = move[0] * dt, dz = move[1] * dt;
     if (dx || dz) { // a slope too steep to walk up stops the stick (walking down is fine)
-      const d = Math.hypot(dx, dz), rise = W.H(head[0] + dx, head[2] + dz) - W.H(head[0], head[2]);
-      if (rise / d > 1.1) { dx = 0; dz = 0; }
+      const h0 = W.H(head[0], head[2]), steep = (ax, az) => (W.H(head[0] + ax, head[2] + az) - h0) / (Math.hypot(ax, az) || 1) > 1.1;
+      if (steep(dx, dz)) { if (dx && !steep(dx, 0)) dz = 0; else if (dz && !steep(0, dz)) dx = 0; else { dx = 0; dz = 0; } } // slide along it if one axis is walkable
     }
     const [cx, cz] = W.collide(head[0] + dx, head[2] + dz, 0.22, R.pos[1]);
     R.pos[0] += cx - head[0]; R.pos[2] += cz - head[2];

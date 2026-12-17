@@ -86,7 +86,10 @@ export class EnvWorld {
     const A = this.A, n = A.n, cost = new Float32Array(A.N);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const k = j * n + i, h = A.h[k], hx = A.h[j * n + Math.min(n - 1, i + 1)] - A.h[j * n + Math.max(0, i - 1)], hz = A.h[Math.min(n - 1, j + 1) * n + i] - A.h[Math.max(0, j - 1) * n + i];
-      const slope = Math.hypot(hx, hz) / (2 * A.cs);
+      let slope = Math.hypot(hx, hz) / (2 * A.cs);
+      if (this.vol) { // a volume map: the floor flood already judged steps; neighbours across a wall (a rim over a slot) say nothing about this cell's slope
+        const nb = (q) => Math.abs(A.h[q] - h) < 2.5 ? A.h[q] : h, sx = nb(j * n + Math.min(n - 1, i + 1)) - nb(j * n + Math.max(0, i - 1)), sz = nb(Math.min(n - 1, j + 1) * n + i) - nb(Math.max(0, j - 1) * n + i);
+        slope = Math.min(0.8, Math.hypot(sx, sz) / (2 * A.cs)); }
       let fill = 0; for (const o of this.ob.cells[k]) { if (o >= RB) { const R = this.ob.rects[o - RB], [lx, lz] = local(R, -A.half + (i + 0.5) * A.cs, -A.half + (j + 0.5) * A.cs);
         const q = Math.max(Math.abs(lx) - R.w, Math.abs(lz) - R.d); fill += q < 0.35 ? 99 : q < 1 ? 0.8 : 0; continue; } // a building on the cell's centre closes it
         fill += o >= 0 ? Math.PI * this.ob.circ[o].r ** 2 : 0.6; }
@@ -94,7 +97,7 @@ export class EnvWorld {
       if (this.vol && isFinite(cost[k])) { // the floor layer: a cell the flood mostly did not reach, or with too little headroom, is closed
         const F = this.vol.F, x0 = -A.half + i * A.cs, z0 = -A.half + j * A.cs; let got = 0, low = 0;
         for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const x = x0 + (a + 0.5) * A.cs / 4, z = z0 + (b + 0.5) * A.cs / 4; got += F.R(x, z); if (F.C(x, z) - F.H(x, z) < 2.1) low++; }
-        if (got < 9) cost[k] = Infinity; else cost[k] += 0.15 * low;
+        if (got < 7) cost[k] = Infinity; /* 7 of 16: a 3 m slot running diagonally across the 2 m grid still leaves its cells open */ else cost[k] += 0.15 * low;
       }
     }
     this.cost = cost;
@@ -109,7 +112,7 @@ export class EnvWorld {
     d[g] = 0; push(g, 0);
     while (heap.length) { const [v, k] = pop(); if (v > d[k]) continue; const i = k % n, j = (k / n) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
-        const q = jj * n + ii, c = (this.cost[q] + this.cost[k]) * 0.5 * (di && dj ? 1.414 : 1); if (!isFinite(c)) continue; if (v + c < d[q]) { d[q] = v + c; push(q, d[q]); } } } // push the stored (32-bit) value: a 64-bit key a hair above it would be skipped as stale and the field cut short
+        const q = jj * n + ii, c = (this.cost[q] + this.cost[k]) * 0.5 * (di && dj ? 1.414 : 1); if (!isFinite(c) || (this.vol && Math.abs(A.h[q] - A.h[k]) > 2.5)) continue; /* a volume map: no step between a rim and the floor below it */ if (v + c < d[q]) { d[q] = v + c; push(q, d[q]); } } } // push the stored (32-bit) value: a 64-bit key a hair above it would be skipped as stale and the field cut short
     F = { d, t: this.now, g }; this.flows.set(g, F); if (this.flows.size > 24) this.flows.delete(this.flows.keys().next().value);
     this.st.flows++; this.st.flowMs += performance.now() - t0;
     return F;
@@ -117,7 +120,7 @@ export class EnvWorld {
   // the direction to walk from (x, z) along a flow field: toward the neighbouring cell nearest the goal
   flowDir(F, x, z) {
     const A = this.A, n = A.n, k = cellOf(A, x, z), i = k % n, j = (k / n) | 0; let best = F.d[k], bx = 0, bz = 0;
-    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue; const v = F.d[jj * n + ii]; if (v < best) { best = v; bx = di; bz = dj; } }
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue; const v = F.d[jj * n + ii]; if (this.vol && Math.abs(A.h[jj * n + ii] - A.h[k]) > 2.5) continue; if (v < best) { best = v; bx = di; bz = dj; } }
     if (!bx && !bz) return null; // in the goal cell (or cut off): go straight
     const cx = -A.half + (i + bx + 0.5) * A.cs, cz = -A.half + (j + bz + 0.5) * A.cs, l = Math.hypot(cx - x, cz - z) || 1;
     return [(cx - x) / l, (cz - z) / l];

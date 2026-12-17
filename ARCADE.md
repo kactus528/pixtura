@@ -7,7 +7,7 @@ sight, navigation, collision), horde, player, gore and pickups. Each stage is a 
 Play: Zombie Lab panel → **Arcade Campaign**, or the scene list → *Arcade Campaign: the Abandoned Village*
 (`index.html?scene=village`). Finishing a stage and pressing *continue* (trigger / click / Enter on the results card)
 loads the next one with the pistol, its ammunition and the sound carried over; a stage can also be opened on its own
-(`index.html?scene=woods` starts stage 2 armed). Controls are the Zombie Lab's (VR: left stick walks, right stick turns, trigger fires,
+(`index.html?scene=woods` starts stage 2 armed, `index.html?scene=ravine` stage 3). Controls are the Zombie Lab's (VR: left stick walks, right stick turns, trigger fires,
 A/X reloads). No panel in the headset during play: health, ammunition and the stage's messages show only with the
 overlay (off-hand grip), or always if the panel's *Arcade Campaign: always show…* option is ticked (off by default). The
 results card still appears when a stage ends.
@@ -147,3 +147,67 @@ This changes how zombies path in the Zombie Lab and stage 1 as well (for the bet
 - Not measured: the Quest frame rate here. The woods use the Forest Walk's tree count and a third of the village's static
   triangles, so it should sit near the Zombie Lab's numbers, but that is a guess until it is tried in the headset.
 
+
+## Stage 3 — The Ravine
+
+Map: `src/ravine.js`, the first stage on a **volume map** (the Terrain Lab's signed-distance terrain, see TERRAIN.md):
+the ravine's walls, the stone arch and the cave are real geometry you walk under and between, not a height field. Late
+afternoon (hour 17.4), dry: ochre sandstone strata, warm gray rock, sun-dried grass and sandy soil, long shadows down the
+walls. The trail (114 m) starts where the woods end, on the rim in the north-east, goes down a widening cut between rock
+that grows from 1 to 12 m high, squeezes through a slot about 3 m wide, opens into a basin with a natural arch, and ends in
+a cave mouth in the south-west cliff. Beats cue on how far along the trail you are (`s`, metres).
+
+| Beat | Cue | What happens |
+|---|---|---|
+| 1 Descent | start (checkpoint) | The way down between the rocks; the walls rise as you go. Nothing comes for the first 13 m. |
+| 2 Elevated threats | s > 13 | One on the east rim, then one on the west, in plain view up against the sky; they come down the ledge paths cut into the walls (ordinary navigation: no climbing or jumping). A third on the west rim once the first two are thinning. |
+| 3 The bottleneck | s > 45 (checkpoint *the slot*) | The ravine narrows to a slot. 18 rounds at its mouth. Past s 50, three come from ahead round the bends, 2.6 s apart, each held back until its spot is out of view. |
+| 4 Pressure from behind | engaged ahead (3 shots, or 22 s) | Two come down the ravine behind you, 22 and 26 m back, loud (their groans come every couple of seconds), with a warning a moment later: *something behind you, coming down the ravine*. |
+| 5 The basin | s > 80 (checkpoint *the basin*) | The ravine opens. 48 rounds on the floor in front of the stone arch (*ammunition by the stone arch*). Three come down the north-west pass and across the basin floor; once two of them are down (or after 34 s), three more by the south pass and the slot. None appears within 8 m of you (12 m for the last one). |
+| 6 The cave mouth | the basin cleared, or you reach the mouth | *The way on is the cave.* As you walk in, the outside (birds, wind, distant creatures) fades and the reverb closes in: the sound engine's new `enclose(k)`, driven by your distance to the mouth. Any left behind follow you in. The stage ends inside. |
+
+Eleven spawn points, fourteen zombies on a clean run (a beat is played again from its start if you restart at its checkpoint). Restarting at
+a checkpoint gives at least 36 rounds. *Continue* on stage 2's results card now loads this stage, armed, with the
+ammunition carried.
+
+### Built on what exists
+
+- **The map** is a Terrain Lab document: the generator's plateau (elevation 16 to 21 m) with seven `canyon` features cut
+  into it (the descent, the slot, the basin, two ledge paths, two passes), an `arch`, a `blob` (a rock by the ammunition),
+  a `tunnel` (the mouth) and a `cave` (the chamber). `canyon` is new (`src/terrain/field.js`): a channel cut from the sky
+  down to a walkable floor along a smoothed path `[x, floor y, z, half width]`, its walls flaring out or leaning in
+  (`flare`), banded with strata ledges (`bands`). Two `under` boxes tell the floor layer to walk under the arch and in the
+  cave, not on top of them.
+- **The palette** is four new materials (sandstone strata, warm gray rock, sandy soil, and the existing dry grass) given to
+  the stage through the scene's material slots; the terrain shaders are unchanged.
+- **Zombies, pickups, sound** are the Zombie Lab's, on the floor layer added for the volume maps (TERRAIN.md, *Arcade on a
+  volume map*). The campaign's beats gained a `step` hook (the cave's fade) and spawns a `minD` option.
+
+### Fixes made along the way
+
+- **Canyon floors in steps.** The first version took, at each point, the path segment that carved deepest; a lower
+  segment within its half width then undercut the floor, so the passes came out in steps of 1 to 2 m that nothing could
+  walk. The nearest point of the path now sets the floor: continuous.
+- **Navigation on volume maps** (`src/zombie/world.js`; volume maps only): a cell's slope ignores neighbours across a wall
+  (a rim beside a slot said the slot's floor was a cliff, and closed it); no step between neighbouring cells more than
+  2.5 m apart in height (the rim and the floor below it); a cell stays open with 7 of its 16 floor samples reached (was 9:
+  a 3 m slot running diagonally across the 2 m grid closed every cell on the way).
+- **The player slides along walls** (`src/zombie/player.js`, all stages): a step that would climb too steeply used to
+  stop the stick dead; now, if one axis of the step is walkable, you slide along it. In the slot you used to stall against
+  the wall at a bend until you turned.
+- **Basin spawns** wait until you are not right beside them (`minD`), and the basin no longer has to be cleared to go on.
+
+### Measured (SwiftShader, `tools/arcade/ravine_t.js`; not Quest timings)
+
+- Scene: 864 volume chunks, 43,975 triangles, 21 trees on the rim; map build about 7 s here; floor layer 60 ms, 36,714
+  columns reached; 12 of 2,304 navigation cells closed. Under the arch: floor 4.5 m, rock overhead from 9.1 m.
+- Spawns: all eleven reachable (flow-field paths of 6 to 22 cells); hidden from where their beat releases them except
+  the west ledge and the west rim (meant to be seen up on the rim) and the basin's west one, on the open floor.
+- Scripted bot run (walks the trail without looking around, stands still to shoot, holds at the arch while the basin
+  fight is on): all six beats in order; 212 s including three deaths (one in the slot with the pursuers behind it, two
+  in the basin, standing under the arch) and their checkpoint restarts; 19 kills, rank C. The pursuers came 21 and 31 m
+  behind it. An earlier run with one basin death took 180 s. A player who moves while shooting should come in near three
+  minutes; the basin is the hard part for anyone who stands still.
+- Not measured here: the cave's fade (no audio device under the harness), and the Quest frame rate. 44k triangles and
+  21 trees are fewer than the woods (32k static triangles plus 500 trees), but the volume map's chunks and the deferred
+  path are the Terrain Lab's, whose Quest numbers are not yet in.

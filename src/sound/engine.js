@@ -46,7 +46,7 @@ export class Atmosphere {
   // ---- lifecycle
   enable(scene, R, S, ctxIn) { // call from a user gesture (creates and resumes the AudioContext synchronously)
     if (this.on) return this.ready;
-    if (!scene || !scene.bf || (scene.bf.layout !== 'forest' && scene.bf.layout !== 'village' && scene.bf.layout !== 'woods')) { this.status = 'Atmospheric sound runs in the Forest Walk.'; return Promise.resolve(false); }
+    if (!scene || !scene.bf || (scene.bf.layout !== 'forest' && scene.bf.layout !== 'village' && scene.bf.layout !== 'woods' && scene.bf.stage !== 'ravine')) { this.status = 'Atmospheric sound runs in the Forest Walk.'; return Promise.resolve(false); }
     const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!ctxIn && !AC) { this.status = 'Web Audio is not available in this browser.'; return Promise.resolve(false); }
     this.ctx = ctxIn || new AC({ latencyHint: 'interactive' }); this.offline = !!ctxIn && typeof ctxIn.startRendering === 'function';
@@ -99,7 +99,7 @@ export class Atmosphere {
     this.master = c.createGain(); this.master.gain.value = cfg.volume;
     this.lim = c.createDynamicsCompressor(); Object.assign(this.lim, {}); this.lim.threshold.value = -4; this.lim.knee.value = 0; this.lim.ratio.value = 20; this.lim.attack.value = 0.002; this.lim.release.value = 0.15;
     this.master.connect(this.lim).connect(c.destination);
-    this.bus = {}; for (const k of ['env', 'creatures', 'player', 'weapon', 'zombie']) { const b = c.createGain(); b.gain.value = cfg[k]; b.connect(this.master); this.bus[k] = b; }
+    this.encl = 0; this.bus = {}; for (const k of ['env', 'creatures', 'player', 'weapon', 'zombie']) { const b = c.createGain(); b.gain.value = cfg[k]; b.connect(this.master); this.bus[k] = b; }
     // reverb
     this.revIn = c.createGain(); this.conv = c.createConvolver(); this.conv.normalize = false;
     const ir = impulse(c.sampleRate, 'forest'), irb = new AudioBuffer({ length: ir[0].length, sampleRate: c.sampleRate, numberOfChannels: 2 }); irb.copyToChannel(ir[0], 0); irb.copyToChannel(ir[1], 1); this.conv.buffer = irb;
@@ -138,9 +138,18 @@ export class Atmosphere {
   // between two Arcade Campaign stages: stop this forest's sound but keep the audio context (it may only be resumed in a
   // user gesture, and the next stage starts from a trigger press in the headset) and the sound bank; enable(scene, R, S,
   // the returned context) bakes the next stage's forest
+  // enclosure 0 (open air) .. 1 (inside rock, the ravine's cave): the outdoor beds and the creatures fall away, the room
+  // reverb grows. Set each frame by the campaign; smoothed here so it never steps.
+  enclose(k) {
+    const c = this.ctx; if (!c || !this.bus || this.state !== 'on') return; k = Math.max(0, Math.min(1, k)); if (Math.abs(k - (this.encl ?? 0)) < 0.01) return; this.encl = k;
+    const t = c.currentTime, cf = this.cfg;
+    this.bus.env.gain.setTargetAtTime(cf.env * (1 - 0.85 * k), t, 0.4); this.bus.creatures.gain.setTargetAtTime(cf.creatures * (1 - 0.9 * k), t, 0.4);
+    if (this.revOut) this.revOut.gain.setTargetAtTime(0.2 + 0.55 * k, t, 0.4);
+  }
   handOff() {
     const c = this.ctx; if (!c || this.offline || this.state === 'loading') { this.disable(); return null; }
     this.gen++; this.state = 'off'; this.status = 'off';
+    this.encl = 0;
     try { this.master.disconnect(); } catch (e) { /* already gone */ }
     this.ctx = null; this.voices = null; this.beds = null; this.eco = null; this.A = null; this.buf = null; this.feet = null;
     return c;

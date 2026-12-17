@@ -25,8 +25,18 @@
 //   6 the climb        the trail climbs in tight bends between boulders and fallen trunks: one waits round each of four
 //   7 the overlook     the trees end at the rim of a rocky ravine (the next stage). Nothing comes; the stage ends
 // The stage starts armed (the pistol and the ammunition carried from stage 1, or a full magazine and 48 rounds).
+//
+// Stage 3, The Ravine (map: src/ravine.js, a volume map). About three minutes. Beats cue on s, metres along the ravine:
+//   1 descent         the path sinks between rising rock walls; nothing comes
+//   2 elevated        two appear up on the plateau at the heads of the ledge paths and come down them; a third follows
+//   3 the bottleneck  in the slot, three come at you from ahead, round its bends, one after another
+//   4 from behind     once you are fighting them, two come down the ravine behind you, heard well before they arrive
+//   5 the basin       the ravine opens on a basin with a stone arch; ammunition on a rock at its foot; two groups of three
+//                     come down the basin's other ways in (north-west, south), the second when the first is thinning
+//   6 the cave mouth  the cave in the south-west cliff: the wind and the birds fall away as you go in; the stage ends inside
 import { VILLAGE, doorOf } from '../village.js';
 import { WOODS, trailS, trailAt, rimZ } from '../woods.js';
+import { RAVINE, ravineS, ravineAt } from '../ravine.js';
 
 export const STAGES = {
   village: {
@@ -59,7 +69,7 @@ export const STAGES = {
     ],
   },
   woods: {
-    title: 'STAGE 2 · THE DEEP WOODS', next: 'Stage 3 (the ravine) is not built yet', checkpoints: WOODS.checkpoints, spawns: WOODS.spawns, trail: true, armed: 48, restartAmmo: 36,
+    title: 'STAGE 2 · THE DEEP WOODS', next: 'next: Stage 3 · The Ravine', nextScene: 'ravine', checkpoints: WOODS.checkpoints, spawns: WOODS.spawns, trail: true, armed: 48, restartAmmo: 36,
     cpNames: { start: 'the way down', valley: 'the valley', clearing: 'the clearing', climb: 'the climb' }, followFrom: 99,
     okAt: (x, z) => z > rimZ(x) + 1.5, // never in the ravine (a zombie moved closer must not land in it)
     pickups: [{ on: 'ammo', near: [-12.0, 26.0], ammo: 18, beat: 1 }, { on: 'ammo', near: [-20.0, -8.0], ammo: 48, beat: 3 }, { on: 'ammo', near: [-12.0, -10.0], ammo: 24, beat: 5 }, { on: 'ammo', near: [10.0, -24.0], ammo: 12, beat: 5 }],
@@ -96,6 +106,36 @@ export const STAGES = {
         done: (c) => c.t() > 13 },
     ],
   },
+  ravine: {
+    title: 'STAGE 3 · THE RAVINE', next: 'Stage 4 is not built yet', checkpoints: RAVINE.checkpoints, spawns: RAVINE.spawns, armed: 48, restartAmmo: 36,
+    cpNames: { start: 'the head of the ravine', slot: 'the slot', basin: 'the basin' }, followFrom: 4, sOf: ravineS,
+    pickups: [{ at: RAVINE.ammo, ammo: 48, beat: 3 }, { at: [16.4, 13.9], ammo: 18, beat: 2 }],
+    beats: [
+      { id: 'descent', cp: 'start',
+        enter: (c) => { c.say('STAGE 3 · THE RAVINE', 6); c.later(8, () => c.say('the path goes down between the rocks', 5)); },
+        done: (c) => c.s() > 13 },
+      { id: 'elevated', ready: (c) => c.s() > 13, // up on the rim first, in plain view against the sky; then down the ledge paths
+        enter: (c) => { c.spawn('ledgeE', { tag: 'ledge', groan: 0.8 }); c.later(2.2, () => c.spawn('ledgeW', { tag: 'ledge', groan: 1.5 }));
+          c.later(3.5, () => c.say('up on the rim', 4)); c.when(() => c.spawned('ledge') >= 2 && (c.alive('ledge') <= 1 || c.t() > 20), () => c.spawn('rimW', { tag: 'ledge', groan: 0.6 })); },
+        done: (c) => (c.spawned('ledge') === 3 && c.cleared('ledge')) || c.s() > 52 },
+      { id: 'neck', cp: 'slot', ready: (c) => c.s() > 45, // the slot: three from ahead, round the bends
+        enter: (c) => { c.say('the ravine narrows', 4);
+          c.when(() => c.s() > 50, () => { c.spawn('slot1', { tag: 'neck', groan: 0.5, unseen: true }); c.later(2.6, () => c.spawn('slot2', { tag: 'neck', groan: 1.0, unseen: true })); c.later(5.2, () => c.spawn('slot3', { tag: 'neck', groan: 1.4, unseen: true })); });
+          c.when(() => c.spawned('neck') >= 2 && (c.L.P.shots > c.shots0 + 2 || c.t() > 22), () => { // engaged ahead: two come down the ravine behind you, heard first
+            const at = c.s(); c.spawn(ravineAt(Math.max(4, at - 22), 0.4), { tag: 'behind', groan: 0.2, loud: true, unseen: true });
+            c.later(2.4, () => c.say('something behind you, coming down the ravine', 4)); c.later(3.6, () => c.spawn(ravineAt(Math.max(2, at - 26), -0.4), { tag: 'behind', groan: 0.9, loud: true, unseen: true })); }); },
+        done: (c) => (c.spawned('neck') === 3 && c.spawned('behind') === 2 && c.cleared('neck') && c.cleared('behind')) || c.s() > 92 },
+      { id: 'basin', cp: 'basin', ready: (c) => c.s() > 80, // the basin: ammunition at the arch, then two groups through the other passages
+        enter: (c) => { c.say('the ravine opens', 4); c.later(4.5, () => c.say('ammunition by the stone arch', 5));
+          c.later(9, () => { c.spawn('nw1', { tag: 'basin', groan: 0.4, unseen: true, minD: 8 }); c.later(1.6, () => c.spawn('nw2', { tag: 'basin', groan: 1.1, unseen: true, minD: 8 })); c.later(3.2, () => c.spawn('basinW', { tag: 'basin', groan: 0.7, unseen: true, minD: 8 })); });
+          c.when(() => c.spawned('basin') >= 3 && (c.alive('basin') <= 1 || c.t() > 34), () => { c.spawn('s1', { tag: 'basin', groan: 0.3, loud: true, unseen: true, minD: 8 }); c.later(2, () => c.spawn('s2', { tag: 'basin', groan: 0.9, unseen: true, minD: 8 })); c.later(4, () => c.spawn('slot2', { tag: 'basin', groan: 1.3, unseen: true, minD: 12 })); }); },
+        done: (c) => (c.spawned('basin') === 6 && c.cleared('basin')) || c.d(RAVINE.mouth) < 8 }, // or you run for the cave: the rest follow you in
+      { id: 'cave', // the cave mouth: the outside falls quiet as you go in
+        enter: (c) => { c.say('the basin is still', 4); c.later(5, () => c.say('the way on is the cave', 5)); },
+        step: (c) => c.L.enclose && c.L.enclose(Math.max(0, Math.min(1, (9 - c.d(RAVINE.mouth)) / 12))),
+        done: (c) => c.d(RAVINE.mouth) < 1.5 || ravineS(c.L.P.head[0], c.L.P.head[2])[0] > 116 },
+    ],
+  },
 };
 
 export class Campaign {
@@ -107,7 +147,7 @@ export class Campaign {
   dCourt() { const c = VILLAGE.court.c; return Math.hypot(this.P.head[0] - c[0], this.P.head[2] - c[1]); }
   d(p) { return Math.hypot(this.P.head[0] - p[0], this.P.head[2] - p[1]); }
   dClear() { return this.d(WOODS.clearing.c); }
-  s() { return trailS(this.P.head[0], this.P.head[2])[0]; } // how far along the woods' trail
+  s() { return (this.S.sOf || trailS)(this.P.head[0], this.P.head[2])[0]; } // how far along the stage's trail
   t() { return this.L.W.now - this.beatT; }
   say(text, secs = 4) { this.msg = { text, until: this.L.W.now + secs }; }
   later(secs, fn) { this.jobs.push({ at: this.L.W.now + secs, fn, beat: this.i }); }
@@ -122,7 +162,7 @@ export class Campaign {
   // a zombie at a named spot, at [x, z], or ('door:<house>') stepping out of a cottage's doorway
   spawn(where, o = {}) {
     const door = typeof where === 'string' && where.startsWith('door:') ? doorOf(where.slice(5)) : null, [x, z] = door ? [door.ix, door.iz] : Array.isArray(where) ? where : this.S.spawns[where], W = this.L.W, called = o.called !== false;
-    if (o.unseen && this.inView(door ? door.x : x, door ? door.z : z)) { this.when(() => !this.inView(door ? door.x : x, door ? door.z : z), () => this.spawn(where, { ...o, unseen: false })); return null; }
+    if ((o.unseen && this.inView(door ? door.x : x, door ? door.z : z)) || (o.minD && this.d([x, z]) < o.minD)) { /* o.minD: not right beside you either */ this.when(() => !(o.unseen && this.inView(door ? door.x : x, door ? door.z : z)) && !(o.minD && this.d([x, z]) < o.minD), () => this.spawn(where, { ...o, unseen: false, minD: 0 })); return null; }
     const Z = this.L.H.spawnAt(x, z, { tag: o.tag, state: o.state || (called ? 'investigate' : 'idle'), yaw: o.yaw ?? Math.atan2(this.P.head[0] - x, this.P.head[2] - z), until: o.until ?? 40, called, groan: o.groan,
       raw: !!door, emerge: door ? { nx: door.nx, nz: door.nz, until: W.now + 1.2 } : null });
     Z.camp = true; Z.loud = !!o.loud; if (called) { Z.tx = this.P.head[0]; Z.tz = this.P.head[2]; }
@@ -141,11 +181,13 @@ export class Campaign {
     if (k === 0 && S.armed) { P.armed = true; P.mag = P.cfg.mag; P.reserve = Math.max(S.armed, this.L.carry ? this.L.carry.reserve - P.cfg.mag : 0); this.snap = null; } // a later stage: the pistol carried in
     else if (k === 0) { P.armed = false; P.mag = 0; P.reserve = 0; this.snap = null; }
     else { P.armed = true; P.mag = P.cfg.mag; P.reserve = Math.max(this.snap ? this.snap.reserve : 0, S.restartAmmo || 24); }
-    P.hp = P.cfg.health; P.alive = true; P.reloadUntil = 0; P.pendingAmmo = 0;
+    P.hp = P.cfg.health; P.alive = true; P.reloadUntil = 0; P.pendingAmmo = 0; if (this.L.enclose) this.L.enclose(0); // back outside
     this.beatT = L.W.now; if (k === 0) this.st.started = L.W.now;
     this.go();
   }
-  lay(q, n) { // a pickup resting on its crate
+  lay(q, n) { // a pickup resting on its crate (or, at: [x, z], on the ground or a rock there)
+    if (q.at) { const W = this.L.W, [x, z] = q.at, g = W.vol ? W.vol.map.ground(x, W.H(x, z) + 1.5, z, 0, 3) ?? W.H(x, z) : W.H(x, z);
+      this.L.G.loot.push({ x, y: g + 0.06, z, vx: 0, vy: 0, vz: 0, yaw: 0.4, rest: true, ammo: q.ammo || 0, kind: q.kind || 'ammo', t0: this.L.W.now - 1, camp: n }); return; }
     const rs = this.L.bf.village.rects.filter((o) => o[q.on]); let o = rs[0];
     if (q.near) for (const r of rs) if (Math.hypot(r.cx - q.near[0], r.cz - q.near[1]) < Math.hypot(o.cx - q.near[0], o.cz - q.near[1])) o = r;
     this.L.G.loot.push({ x: o.cx, y: o.top + 0.06, z: o.cz, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(o.s, o.c), rest: true, ammo: q.ammo || 0, kind: q.kind || 'ammo', t0: this.L.W.now - 1, camp: n });
@@ -153,7 +195,7 @@ export class Campaign {
   go() { // enter the current beat when its cue comes
     const b = this.beat(); if (!b || this.entered) return;
     if (b.ready && !b.ready(this)) return;
-    this.entered = true; this.beatT = this.L.W.now;
+    this.entered = true; this.beatT = this.L.W.now; this.shots0 = this.P.shots;
     if (b.cp) { this.cp = b.cp; this.snap = { reserve: this.P.reserve + this.P.mag }; }
     b.enter(this);
   }
@@ -166,7 +208,7 @@ export class Campaign {
     for (const z of this.mine()) if (z.loud && z.state !== 'dead' && W.now > z.nextGroan - 0.01) z.nextGroan = Math.min(z.nextGroan, W.now + 2.2); // heard coming
     this.unstick();
     if (!this.entered) { this.go(); return; }
-    const b = this.beat();
+    const b = this.beat(); if (b.step) b.step(this);
     if (b.done(this)) {
       this.i++; this.entered = false;
       if (this.i >= this.S.beats.length) { this.done = true; this.L.end(); return; }

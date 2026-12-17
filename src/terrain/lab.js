@@ -94,7 +94,7 @@ export function treeOk(map, x, z) {
   if (map.grad(x, y + 0.05, z)[1] < 0.86) return false;
   for (const c of (map.doc.constraints && map.doc.constraints.paint) || []) if ((c.kind === 'clearing' || c.kind === 'road') && Math.hypot(x - c.p[0], z - c.p[1]) < c.r * 0.85) return false;
   for (const [ax, az, ar] of map.treeAvoid || []) if (Math.hypot(x - ax, z - az) < ar) return false; // viewpoints stay clear
-  for (let i = 0; i < TREE_PATH.length - 1; i++) if (segD(x, z, TREE_PATH[i], TREE_PATH[i + 1]) < 2.2) return false;
+  const TP = map.treePath || TREE_PATH; for (let i = 0; i < TP.length - 1; i++) if (segD(x, z, TP[i], TP[i + 1]) < 2.2) return false;
   for (const F of map.feats || []) { const k = F.src && F.src.op; if ((k === 'arch' || k === 'blob' || F.src.id === 'mouth') && x > F.min[0] - 3 && x < F.max[0] + 3 && z > F.min[2] - 3 && z < F.max[2] + 3) return false; }
   return true;
 }
@@ -218,22 +218,23 @@ export function* terrainSteps(opt = {}) {
   }
   const env = buildSiteEnv({
     height: (x, z) => map.heightAt(x, z), rocks: [], isWater: (x, z, h) => h < wy, isSolid: () => false,
-    path: [[24, 17], [12, 13], [0, 16], [-6, 8], [-12, 2]], moist: () => 0.05,
+    path: opt.path || [[24, 17], [12, 13], [0, 16], [-6, 8], [-12, 2]], moist: () => 0.05,
   });
   for (let k = 2; k < env.A.length; k += 4) env.A[k] = Math.min(env.A[k], 64); // open water: the shader darkens with distance from shore (made for a moat); keep a lake blue
   // moisture from the terrain's own data layers (drainage, water distance, shade); the site bake assumes a map with water in it
   const layers = new EnvLayers(map), EN = Math.sqrt(env.A.length / 4), ec = (map.max[0] - map.min[0]) / EN;
-  for (let j = 0; j < EN; j++) for (let i = 0; i < EN; i++) env.A[(j * EN + i) * 4] = Math.round(Math.min(1, layers.sample('moisture', map.min[0] + (i + 0.5) * ec, 0, map.min[2] + (j + 0.5) * ec) * 0.8 + 0.1) * 255);
+  for (let j = 0; j < EN; j++) for (let i = 0; i < EN; i++) env.A[(j * EN + i) * 4] = Math.round(Math.min(1, layers.sample('moisture', map.min[0] + (i + 0.5) * ec, 0, map.min[2] + (j + 0.5) * ec) * 0.8 * (opt.moist ?? 1) + 0.1 * (opt.moist ?? 1)) * 255); // opt.moist: a dry map (the ravine) scales it down
   const f = Object.fromEntries((doc.features || []).map((q) => [q.id, q]));
   const emph = bakeEmphasis([f.arch && { a: f.arch.a, b: f.arch.b, r: 7, w: 0.8 }, f.mouth && { a: f.mouth.path[0], b: f.mouth.path[1], r: 5, w: 0.7 }].filter(Boolean).map((e) => ({ ...e, a: [e.a[0], Math.max(1, e.a[1]), e.a[2]], b: [e.b[0], Math.max(1, e.b[1]), e.b[2]] })));
   const st = presets.start || { pos: [0, 10, 0], yaw: 0 };
-  map.treeAvoid = Object.entries(presets).map(([k, q]) => [q.pos[0], q.pos[2], k === 'over' ? 9 : 4]);
+  map.treeAvoid = Object.entries(presets).map(([k, q]) => [q.pos[0], q.pos[2], k === 'over' ? 9 : 4]); if (opt.path) map.treePath = opt.path;
   const bf = opt.trees === false ? null : yield* within(buildTrees(map, opt), 0.36, 1, 'Growing trees');
+  if (bf && opt.stage) bf.stage = opt.stage; // an Arcade Campaign stage on a volume map (src/zombie/campaign.js)
   const T = { map, buf, layers, tris, build: { evalMs: t1 - t0, meshMs: t2 - t1, totalMs: performance.now() - t0, chunks: meshes.size, backdrop } };
   return {
-    name: 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: 1.2, hour: 15.2, roofBare: true, noDirect: true,
+    name: opt.name || 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: opt.hazeBase ?? 1.2, hour: opt.hour ?? 15.2, roofBare: true, noDirect: true,
     cull: (views) => T.buf.cull(views, T.map),
-    presets, slots: bf ? { BARK: 'oakBark', FOLIAGE: 'oakLeaves' } : {}, bf: bf || undefined, player: { pos: [st.pos[0], st.pos[1] - 1.7, st.pos[2]], yaw: st.yaw }, terrain: T,
+    presets, slots: { ...(bf ? { BARK: 'oakBark', FOLIAGE: 'oakLeaves' } : {}), ...(opt.slots || {}) }, bf: bf || undefined, player: { pos: [st.pos[0], st.pos[1] - 1.7, st.pos[2]], yaw: st.yaw }, terrain: T,
   };
 }
 

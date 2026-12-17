@@ -133,7 +133,7 @@ export function initZombieLab(app) {
   function enter() {
     if (ZL.active) return;
     const sc = app.scene(); if (!sc.bf || (sc.bf.layout !== 'forest' && sc.bf.layout !== 'village' && sc.bf.layout !== 'woods' && !sc.terrain)) return;
-    const camp = sc.bf.layout === 'village' || sc.bf.layout === 'woods'; // the Arcade Campaign's stages (stage 1, stage 2)
+    const stageKey = sc.bf.stage || sc.bf.layout, camp = stageKey === 'village' || stageKey === 'woods' || stageKey === 'ravine'; // the Arcade Campaign's stages (1, 2, 3)
     ZL.prev = {}; for (const k of touched) ZL.prev[k] = clone(S[k] ?? null); ZL.prev.res = app.AR.cfg.mode; ZL.prev.shadowsOff = !!R.shadowsOff; ZL.prev.swOn = app.getCheck('swOn');
     ZL.prev.atmo = { zombie: atmo.cfg.zombie, walker: atmo.cfg.walker, voices: atmo.cfg.voices };
     ZL.active = true;
@@ -146,7 +146,7 @@ export function initZombieLab(app) {
     ZL.level = 1; ZL.clearedT = 0; ZL.gore = new Gore(W, ZL.zc);
     ZL.camp = null;
     ZL.horde = new Horde(W, { ...ZL.zc, count: camp ? 0 : wantCount(), respawn: ZL.zc.respawn && !ZL.zc.levels && !camp }, 11); ZL.horde.gore = ZL.gore; ZL.horde.onKill = onKill; ZL.horde.reset(ZL.pl.head);
-    if (camp) { ZL.camp = new Campaign({ W, H: ZL.horde, P: ZL.pl, G: ZL.gore, bf: sc.bf, carry: ZL.carry, view: () => ZL.viewYaw ?? cam.yaw, place: (x, z, yaw) => { ZL.pl.place(x, z, yaw); cam.yaw = yaw; cam.pitch = 0; syncHead(); }, end: stageEnd }, sc.bf.layout); ZL.carry = null; ZL.camp.start('start'); }
+    if (camp) { ZL.camp = new Campaign({ W, H: ZL.horde, P: ZL.pl, G: ZL.gore, bf: sc.bf, carry: ZL.carry, view: () => ZL.viewYaw ?? cam.yaw, enclose: (k) => atmo.enclose && atmo.enclose(k), place: (x, z, yaw) => { ZL.pl.place(x, z, yaw); cam.yaw = yaw; cam.pitch = 0; syncHead(); }, end: stageEnd }, stageKey); ZL.carry = null; ZL.camp.start('start'); }
     levelBegin();
     atmo.cfg.zombie = true; atmo.cfg.walker = false; atmo.attach(W);
     applyRender();

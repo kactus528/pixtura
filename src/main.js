@@ -21,6 +21,7 @@ import { initSoundLab } from './soundlab.js';
 import { AtmoCheck } from './atmocheck.js';
 import { buildTerrainScene, terrainSteps, initTerrainLab } from './terrain/lab.js';
 import { makeBuilder } from './terrain/builder.js';
+import { ravineScene } from './ravine.js';
 import { initZombieLab } from './zombie/lab.js';
 
 const $ = (id) => document.getElementById(id);
@@ -59,11 +60,12 @@ const SCENES = {
   // Terrain Lab: the volumetric terrain prototype (caves, arch, tunnels as real geometry), see TERRAIN.md
   village: { build: () => buildBattlefieldScene({ layout: 'village', population: 350 }), steps: () => battlefieldSteps({ layout: 'village', population: 350 }), title: 'Arcade: the Abandoned Village', labels: { start: 'Road above the village', street: 'Village street', court: 'Courtyard', over: 'Above the village' } },
   woods: { build: () => buildBattlefieldScene({ layout: 'woods', population: 500 }), steps: () => battlefieldSteps({ layout: 'woods', population: 500 }), title: 'Arcade: the Deep Woods', labels: { start: 'The way down', valley: 'Valley floor', clearing: 'The clearing', climb: 'The climb', overlook: 'The overlook' } },
+  ravine: { build: () => buildTerrainScene(ravineScene()), steps: () => terrainSteps(ravineScene()), title: 'Arcade: the Ravine', labels: { start: 'Head of the ravine', descent: 'The descent', slot: 'The slot', basin: 'The basin', mouth: 'The cave mouth', over: 'Above the ravine' } },
   terrain: { build: () => buildTerrainScene(), steps: () => terrainSteps(), title: 'Terrain Lab', labels: { start: 'Clearing', arch: 'Natural arch', mouth: 'Cave mouth', chamber: 'Cave chamber', tunnel: 'Tunnel', over: 'Overview' } },
 };
 S.biome = S.biome || { preset: new URLSearchParams(location.search).get('biome') || 'dense' };
 const PRESETS = { ...CASTLE_PRESETS };
-const initialScene = ({ spire: 'spire', tree: 'tree', battlefield: 'battlefield', forest: 'forest', biome: 'biome', zombie: 'zombie', terrain: 'terrain', village: 'village', woods: 'woods' })[new URLSearchParams(location.search).get('scene')] || 'castle';
+const initialScene = ({ spire: 'spire', tree: 'tree', battlefield: 'battlefield', forest: 'forest', biome: 'biome', zombie: 'zombie', terrain: 'terrain', village: 'village', woods: 'woods', ravine: 'ravine' })[new URLSearchParams(location.search).get('scene')] || 'castle';
 const cam = { pos: [...PRESETS.gate.pos], yaw: PRESETS.gate.yaw, pitch: PRESETS.gate.pitch };
 // atmospheric sound (experiment, off by default): created now, but it holds no audio context until switched on
 const atmo = new Atmosphere(); let soundLab = null, atmoTestPaused = false, atmoCheckWasOff = false;
@@ -157,7 +159,7 @@ function switchScene(name) { applyScene(name, name === 'castle' && scene && scen
 function applyScene(name, built) {
   if (zl) zl.leave(); // the Zombie Lab puts back the render settings it changed
   if (tl) tl.leave(); if (builder) builder.setOn(false); // the brush marker is an actor: it must not follow you out
-  const stage = (l) => l === 'village' || l === 'woods', carrySound = atmo.on && scene && scene.bf && stage(scene.bf.layout) && built.bf && stage(built.bf.layout); // one Arcade Campaign stage to the next: the sound goes on
+  const stage = (b) => b.stage === 'ravine' || b.layout === 'village' || b.layout === 'woods', carrySound = atmo.on && scene && scene.bf && stage(scene.bf) && built.bf && stage(built.bf); // one Arcade Campaign stage to the next: the sound goes on
   const ctx = carrySound ? atmo.handOff() : null;
   if (atmo.on) { atmo.disable(); if (soundLab) soundLab.setOn(false); } // the sound is baked for one forest: switched off with the scene
   S.cacheScene++;
@@ -178,11 +180,11 @@ function applyScene(name, built) {
   if (name !== 'tree') S.sunAz = 0;
   if (scene.bf) { setArch('direct'); S.population = scene.bf.population; bfLab && bfLab.setPopulations(scene.bf.populations, S.population); }
   if (name === 'battlefield') setArch('direct'); // the experiment's subject; every other mode still works here
-  if (name === 'terrain') setArch('deferred'); // a mesh scene: the geometry-driven deferred path (no surface atlas)
-  if (name === 'forest' || name === 'biome' || name === 'zombie' || name === 'village' || name === 'woods') setAlign(1); // Forest Walk opens on its subject: gravity cells, world-space texels, anchored cell rays
+  if (name === 'terrain' || name === 'ravine') setArch('deferred'); // a mesh scene: the geometry-driven deferred path (no surface atlas)
+  if (name === 'forest' || name === 'biome' || name === 'zombie' || name === 'village' || name === 'woods' || name === 'ravine') setAlign(1); // Forest Walk opens on its subject: gravity cells, world-space texels, anchored cell rays
   refreshMaterials();
   standInfo();
-  if ((name === 'zombie' || name === 'village' || name === 'woods') && zl) zl.enter();
+  if ((name === 'zombie' || name === 'village' || name === 'woods' || name === 'ravine') && zl) zl.enter();
   if (ctx) atmo.enable(scene, R, S, ctx).then((ok) => { if (ok) { if (soundLab) soundLab.setOn(true); if (zl) { zl.perfApply(); zl.setSoundButton(true); } } });
   if (name === 'terrain' && tl) tl.enter();
 }

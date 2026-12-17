@@ -65,7 +65,9 @@ The stored samples are a **cache**. Each chunk is rebuilt from these layers, in 
 1. **Generation**: seed + parameters → height field (fractal, ridged, domain-warped noise, thermal erosion, drainage carving) plus
    3D ruggedness near steep ground.
 2. **Features**: parametric volume operations, each with its own bounds and seed: `cave` (a chamber), `tunnel`
-   (spline + cross-section), `arch` (rock fin minus a tunnel), `blob` add or subtract. They stay editable after placement.
+   (spline + cross-section), `arch` (rock fin minus a tunnel), `blob` add or subtract, `canyon` (a channel cut from the sky
+   to a walkable floor along a path `[x, floor y, z, half width]`; `flare` widens or leans the walls, `bands` gives them strata
+   ledges; the Ravine, ARCADE.md stage 3). They stay editable after placement.
 3. **Sculpt**: a sparse per-chunk Int8 delta from brush strokes (raise, dig, smooth, add, subtract from any direction).
 4. **Constraints**: locked regions (boxes) that keep their cached samples through regeneration and refuse edits; painted intents
    (mountain, forest, river, cave, clearing, road) that bias generation.
@@ -231,7 +233,8 @@ several surfaces, so `src/terrain/floor.js` builds the **walking floor**:
 
 `EnvWorld.bake(bf, pop, { vol })` then uses it throughout (`src/zombie/world.js`):
 - `H` is the floor.
-- Navigation closes a 2 m cell the flood mostly missed. Low headroom costs a little more.
+- Navigation closes a 2 m cell the flood reached in fewer than 7 of its 16 samples. Low headroom costs a little more. A
+  cell's slope ignores neighbours more than 2.5 m above or below it (a rim beside a slot), and no step joins two such cells.
 - Sight and bullets are blocked by rock overhead: a line is clear while it stays between floor and ceiling.
 - Collision adds the volume's own push-out from rock walls (`map.collide`).
 
