@@ -248,3 +248,15 @@ for two minutes (no part of the stage starting and no zombie going down). The lo
 waited, your position, health and ammunition, pending spawns, every zombie of the stage still about (where it is,
 its state, whether it is coming for you), and the history of the stage. Nothing is shown in the headset. The GitHub
 page has no data store, so nothing is saved there. `tools/arcade/stagelog_t.js` checks the log.
+
+### The end of a stage, in the headset
+
+After the stage-end fix, the next headset log showed Stage 1 finished. Even so, no panel appeared and the player did not know the stage had ended.
+The results card was shown only through the performance overlay, and the next stage waited for a trigger pull. Now:
+
+- The results card is the headset panel by itself, without the performance overlay. It shows only between stages.
+- Both controllers pulse twice when the stage ends.
+- After 12 s, the campaign goes on to the next stage by itself. The card counts down ("Stage 2 · The Deep Woods in 6 s ·
+  trigger: now"), and the trigger skips the wait. The last stage built (the Ravine) waits for the trigger to play again.
+
+`tools/arcade/autonext_t.js` checks this.
