@@ -260,3 +260,16 @@ The results card was shown only through the performance overlay, and the next st
   trigger: now"), and the trigger skips the wait. The last stage built (the Ravine) waits for the trigger to play again.
 
 `tools/arcade/autonext_t.js` checks this.
+
+### Frame rate in the stages
+
+A headset run showed the Ravine below 10 fps: 214 s of game time took about 517 s of real time. The Arcade stages had inherited
+the Zombie Lab's default internal resolution: manual, 3 × 270 art rows = 810 rows. That is the setting at which the
+Forest Walk measured about 120 ms a frame on the Quest. The stages now run with automatic resolution, which steps the internal
+rows down toward the 270 art rows when a view is heavy. The art rows, and so the look, stay the same, and the Zombie Lab
+sandbox keeps its own setting. Each stage log now ends with a `frames:` line: fps, frame interval, internal resolution and
+the controller's tier and load, and the game-logic time. `tools/arcade/stageres_t.js` checks both.
+
+SwiftShader profile of the Ravine (not Quest times): about 90 % of the terrain pass is per-pixel shading, and the canyon walls
+overdraw about 2×. If automatic resolution is not enough, a depth pre-pass for the terrain is the next step. That would be a
+renderer change, so it waits for headset numbers.

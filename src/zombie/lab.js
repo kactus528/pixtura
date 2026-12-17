@@ -71,7 +71,8 @@ export function initZombieLab(app) {
     if (rs.shading === 'deferred' || rs.shading === 'cache') app.setArch('deferred'); else app.setArch('direct');
     O.cellShade = rs.shading === 'cell'; S.cache = rs.shading === 'cache'; app.syncCheck('cacheOn', S.cache);
     app.setAlign(rs.align); app.setCtl('artR', rs.artRows); app.setCtl('alSS', rs.alignSS);
-    app.AR.cfg.mode = rs.resMode; app.syncSelect('resModeSel', rs.resMode);
+    const resMode = ZL.camp && rs.resMode === 'manual' ? 'auto' : rs.resMode; // the Arcade stages hold the frame rate: fewer internal rows when a view is heavy (art rows unchanged)
+    app.AR.cfg.mode = resMode; app.syncSelect('resModeSel', resMode);
     const geo = rs.fullGeo;
     D.forceLevel = geo ? 0 : null; D.forceBark = geo ? 0 : null;
     S.bfLod = { ...BF.lod, fol: BF.lod.fol.map((x) => x / rs.lodMul), bark: BF.lod.bark.map((x) => x / rs.lodMul), imp: BF.lod.imp / rs.impMul };
@@ -153,7 +154,13 @@ export function initZombieLab(app) {
     hudEl.hidden = false; info();
   }
   function start() { const sc = app.scene(), p = sc.player; ZL.pl.reset(); ZL.pl.place(p.pos[0], p.pos[2], p.yaw); cam.yaw = p.yaw; cam.pitch = 0; ZL.pitch = 0; syncHead(); }
-  function campLog(why) { try { if (ZL.camp && app.saveLog) app.saveLog(ZL.camp.report(why)); } catch (e) { console.error(e); } } // the stage log, for Claude (artifact only)
+  function perfLine() { // frame rate and resolution at the moment of the log (the headset's own numbers)
+    try { const f = app.perfInfo ? app.perfInfo() : {}, A = app.AR, st = A && A.status ? A.status() : null, H = ZL.horde;
+      return `frames: ${f.fps != null ? f.fps.toFixed(0) : '–'} fps · interval ${f.frame || '–'} · render cpu ${f.cpu != null ? (+f.cpu).toFixed(1) : '–'} ms · gpu ${f.gpu || '–'} · internal ${f.internal || '–'}`
+        + (st ? ` · resolution ${st.mode} ${st.rows} rows (tier ${st.tier + 1}/${st.tiers}, ${st.max}..${st.min}) load ${st.load != null ? st.load.toFixed(1) : '–'} ms [${st.src}] missed ${Math.round((st.miss || 0) * 100)} %` : '')
+        + ` · art rows ${S.artRows} · align ${S.align} · arch ${S.arch} · game logic ${ZL.st.ms.toFixed(2)} ms (ai ${H.st.aiMs.toFixed(2)})`;
+    } catch (e) { return 'frames: (unavailable: ' + e.message + ')'; } }
+  function campLog(why) { try { if (ZL.camp && app.saveLog) app.saveLog(ZL.camp.report(why) + '\n' + perfLine()); } catch (e) { console.error(e); } } // the stage log, for Claude (artifact only)
   function leave() {
     if (!ZL.active) return;
     if (!ZL.clearedT) campLog('left the stage');
