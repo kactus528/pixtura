@@ -15,11 +15,18 @@ class Arena { // first-fit allocator over a growing range; freed ranges are reus
   alloc(cap) { const i = this.free.findIndex((f) => f.cap >= cap); if (i >= 0) { const f = this.free[i]; this.free.splice(i, 1); return f; } const f = { first: this.end, cap }; this.end += cap; return f; }
   release(f) { this.free.push({ first: f.first, cap: f.cap }); }
 }
+// 3D Morton order of a chunk key: chunks near each other in space sit near each other in the buffers, so the visible
+// set of a view collapses into few contiguous index ranges
+const spread = (v) => { v &= 0x3ff; v = (v | (v << 16)) & 0x30000ff; v = (v | (v << 8)) & 0x300f00f; v = (v | (v << 4)) & 0x30c30c3; return (v | (v << 2)) & 0x9249249; };
+const morton = (K) => { const [x, y, z] = K.split(',').map(Number); return spread(x) | (spread(y) << 1) | (spread(z) << 2); };
+const byMorton = (list) => list.sort((a, b) => morton(a[0]) - morton(b[0]));
 // chunk -> a vertex slot and an index slot; indices are written with the slot's base vertex added (WebGL2 has no base-vertex draw)
+const frustum = (m) => { const r = (i) => [m[i], m[4 + i], m[8 + i], m[12 + i]], R0 = r(0), R1 = r(1), R2 = r(2), R3 = r(3);
+  return [[1, R0], [-1, R0], [1, R1], [-1, R1], [1, R2], [-1, R2]].map(([k, q]) => [R3[0] + k * q[0], R3[1] + k * q[1], R3[2] + k * q[2], R3[3] + k * q[3]]); };
 class ChunkBuffer {
   constructor(vbase, ibase) { this.slots = new Map(); this.V = new Arena(vbase); this.I = new Arena(ibase); this.bytes = 0; }
   layout(staticV, staticI, meshes) {
-    for (const [K, m] of meshes) if (m.idx.length) { const v = this.V.alloc(capV(m.verts)), i = this.I.alloc(capI(m.idx.length)); this.slots.set(K, { v, i, nv: m.verts, ni: m.idx.length, m }); }
+    for (const [K, m] of byMorton([...meshes])) if (m.idx.length) { const v = this.V.alloc(capV(m.verts)), i = this.I.alloc(capI(m.idx.length)); this.slots.set(K, { v, i, nv: m.verts, ni: m.idx.length, m }); }
     const data = new Float32Array(this.V.end * FLOATS), index = new Uint32Array(this.I.end);
     data.set(staticV, 0); index.set(staticI, 0);
     for (const s of this.slots.values()) { data.set(s.m.data, s.v.first * FLOATS); for (let k = 0; k < s.ni; k++) index[s.i.first + k] = s.m.idx[k] + s.v.first; }
@@ -39,10 +46,35 @@ class ChunkBuffer {
     R.geomReserve(this.V.end); R.idxReserve(this.I.end);
     this.write(R, s, m); s.nv = nv; s.ni = ni; this.slots.set(K, s);
   }
+  // visible index ranges for these views: a chunk is drawn when its box meets either eye's frustum; neighbours in the buffer
+  // merge into one range (the padding between them is degenerate triangles)
+  cull(views, map) {
+    const P = views.map((v) => frustum(v.vpm)), sz = CH * map.v, h = sz / 2 + map.v, list = this.cullList || (this.cullList = []);
+    list.length = 0; if (this.I.base) list.push([0, this.I.base]);
+    let tested = 0, kept = 0;
+    for (const [K, sl] of this.slots) {
+      if (!sl.ni) continue; tested++;
+      if (!sl.c) { const [x, y, z] = K.split(',').map(Number); sl.c = [map.min[0] + (x + 0.5) * sz, map.min[1] + (y + 0.5) * sz, map.min[2] + (z + 0.5) * sz]; }
+      let vis = false;
+      for (const pl of P) { let inside = true; for (const [a, b, c, d] of pl) if (a * sl.c[0] + b * sl.c[1] + c * sl.c[2] + d < -h * (Math.abs(a) + Math.abs(b) + Math.abs(c))) { inside = false; break; } if (inside) { vis = true; break; } }
+      if (vis) { list.push([sl.i.first, sl.ni]); kept++; }
+    }
+    list.sort((p, q) => p[0] - q[0]);
+    const R = this.ranges || (this.ranges = { counts: new Int32Array(1024), offs: new Int32Array(1024), n: 0, total: 0 });
+    if (R.counts.length < list.length) { R.counts = new Int32Array(list.length * 2); R.offs = new Int32Array(list.length * 2); }
+    let n = 0, total = 0, f0 = -1, e0 = -1;
+    for (const [f, c] of list) {
+      if (f0 >= 0 && f <= e0 + 96) { e0 = Math.max(e0, f + c); continue; } // close enough: one range (the gap is padding or a small hidden chunk)
+      if (f0 >= 0) { R.offs[n] = f0 * 4; R.counts[n] = e0 - f0; total += e0 - f0; n++; }
+      f0 = f; e0 = f + c;
+    }
+    if (f0 >= 0) { R.offs[n] = f0 * 4; R.counts[n] = e0 - f0; total += e0 - f0; n++; }
+    R.n = n; R.total = total; R.chunks = kept; R.of = tested; return R;
+  }
   used() { let v = 0, i = 0; for (const s of this.slots.values()) { v += s.nv; i += s.ni; } return { v, i }; }
   waste() { const u = this.used(); return 1 - (u.i + this.I.base) / Math.max(1, this.I.end); }
   compact(R, staticV, staticI) { // re-lay every chunk end to end (after a big regeneration left holes)
-    const meshes = [...this.slots].map(([K, s]) => [K, s.m]); this.slots.clear(); this.V = new Arena(this.V.base); this.I = new Arena(this.I.base);
+    const meshes = byMorton([...this.slots].map(([K, s]) => [K, s.m])); this.slots.clear(); this.V = new Arena(this.V.base); this.I = new Arena(this.I.base);
     const { data, index } = this.layout(staticV, staticI, meshes); R.geomReserve(this.V.end); R.idxReserve(this.I.end); R.geomWrite(0, data); R.idxWrite(0, index); this.bytes += data.byteLength + index.byteLength;
   }
 }
@@ -133,6 +165,7 @@ export function buildTerrainScene(opt = {}) {
   const T = { map, buf, layers, tris, build: { evalMs: t1 - t0, meshMs: t2 - t1, totalMs: performance.now() - t0, chunks: meshes.size } };
   return {
     name: 'terrain', data, index, icount: buf.I.end, count: buf.V.end, env, emph, height: (x, z) => T.map.heightAt(x, z), hazeBase: 1.2, hour: 15.2, roofBare: true, noDirect: true,
+    cull: (views) => T.buf.cull(views, T.map),
     presets, slots: bf ? { BARK: 'oakBark', FOLIAGE: 'oakLeaves' } : {}, bf: bf || undefined, player: { pos: [st.pos[0], st.pos[1] - 1.7, st.pos[2]], yaw: st.yaw }, terrain: T,
   };
 }
@@ -148,6 +181,7 @@ export function initTerrainLab(o) {
     <p class="note">One sparse signed-distance volume in 8 m chunks, meshed with surface nets. Caves, arches, overhangs and crossing tunnels are ordinary geometry: walk through them. Edits re-evaluate and re-upload only the chunks they touch. See TERRAIN.md.</p>
     <div class="row"><button class="btn" id="tlOpen" type="button">Open Terrain Lab</button></div>
     <label class="chk"><input type="checkbox" id="tlWalk" checked>Walk: ground and wall collision (T)</label>
+    <label class="chk"><input type="checkbox" id="tlCull" checked>Draw only chunks in view (culling)</label>
     <div class="row"><label>Trees <input type="range" id="tlTrees" min="0" max="100" step="5" value="100"></label> <span id="tlTreesV"></span></div>
     <h4>Edit at the crosshair</h4>
     <div class="ctl"><label for="tlBrush">Brush radius <span id="tlBrushV"></span></label><input type="range" id="tlBrush" min="0.8" max="6" step="0.1" value="2.2"></div>
@@ -171,6 +205,7 @@ export function initTerrainLab(o) {
   setV('tlBrush', L.brush + ' m'); $('tlBrush').addEventListener('input', () => { L.brush = +$('tlBrush').value; setV('tlBrush', L.brush + ' m'); });
   $('tlOpen').addEventListener('click', () => open());
   $('tlWalk').addEventListener('change', () => setWalk($('tlWalk').checked));
+  $('tlCull').addEventListener('change', () => { S.terrainCull = $('tlCull').checked; });
   $('tlTrees').addEventListener('input', () => { const bf = scene() && scene().bf; if (!bf) return; const n = Math.round(bf.trees.length * $('tlTrees').value / 100); o.setPopulation ? o.setPopulation(n) : R.bfSetPopulation(n); $('tlTreesV').textContent = `${n} of ${bf.trees.length}`; });
   $('tlCarve').addEventListener('click', () => edit('carve'));
   $('tlFill').addEventListener('click', () => edit('fill'));
@@ -285,6 +320,7 @@ export function initTerrainLab(o) {
     el.textContent = [
       `world ${m.max[0] - m.min[0]}×${m.max[1] - m.min[1]}×${m.max[2] - m.min[2]} m, voxel ${m.v} m, ${m.nc.join('×')} chunks of ${CH}³`,
       `chunks: ${mem.dense} stored, ${mem.uniform} solid/empty (1 value each), ${(mem.bytes / 1024).toFixed(0)} KB of samples`,
+      R.drawRanges ? `culling: ${R.drawRanges.chunks} of ${R.drawRanges.of} chunks in view, ${Math.round(R.drawRanges.total / 3).toLocaleString()} triangles in ${R.drawRanges.n} ranges` : 'culling off: every chunk drawn',
       `mesh: ${Math.round(t.tris).toLocaleString()} triangles, ${t.buf.used().v.toLocaleString()} shared vertices in ${t.buf.slots.size} chunk slots; GPU ${((t.buf.V.end * FLOATS * 4 + t.buf.I.end * 4) / 1048576).toFixed(1)} MB`,
       `first build: ${b.evalMs.toFixed(0)} ms field + ${b.meshMs.toFixed(0)} ms meshing (this machine, not the Quest)`,
       scene().bf ? `trees: ${scene().bf.trees.filter((q) => !q.hidden).length} standing (${scene().bf.protos.length} prototypes, placed in ${scene().bf.ms.toFixed(0)} ms)${l && l.trees ? `; last edit moved ${l.trees.moved}, hid ${l.trees.hidden}` : ''}` : '',
@@ -341,7 +377,7 @@ export function initTerrainLab(o) {
     leave() { L.active = false; L.feet = null; },
     deskStep, xrStep, edit, undo, redo, regen, sync, aim, setWalk, stats, drawLayer,
     lock: (min, max) => T().map.locks.push({ min, max }), state: L, walkTest: (feet, mx, mz) => walkStep(feet, mx, mz, 1 / 72, false),
-    hudLines: () => (inVR() ? [`Terrain Lab · ${L.walk ? 'walking' : 'flying'}`] : []),
+    hudLines: () => { const r = R.drawRanges; return inVR() ? [`Terrain Lab · ${L.walk ? 'walking' : 'flying'}${r ? ` · chunks ${r.chunks}/${r.of} in ${r.n} ranges` : ' · no culling'}`] : []; },
   };
 }
 

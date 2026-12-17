@@ -183,8 +183,28 @@ ponderosa), the same placement (`placeBiome`, with an extra site test), and the 
   Quest); 0 trees off the surface after a regeneration; trunks stop the walker exactly at their radius. At the start view
   the trees add about 120–240k triangles (both eyes) and 60–100 draw calls. Quest frame time with trees is not measured yet.
 
+### Chunk culling
+Each frame, every terrain chunk's box is tested against both eyes' view frustums. Only chunks inside either eye are drawn, as
+merged index ranges in one `WEBGL_multi_draw` call (a plain loop of draws where the extension is missing). Chunks are laid
+out in the shared buffer in 3D Morton order, so neighbouring chunks sit next to each other and merge into few ranges. Shadow
+and sky-exposure maps still draw everything. The Terrain Lab panel has a "Cull hidden chunks" switch, and the HUD shows
+"chunks N/M in K ranges". `tools/terrain/cull_t.js` checks every preset with culling off and on:
+
+| preset | triangles off → on | chunks drawn | ranges | stereo frame |
+|---|---|---|---|---|
+| start | 583k → 340k (−42%) | 114/205 | 101 | pixel-identical |
+| arch | 600k → 342k (−43%) | 109/205 | 95 | pixel-identical |
+| mouth | 562k → 269k (−52%) | 88/205 | 79 | pixel-identical |
+| chamber | 499k → 116k (−77%) | 37/205 | 36 | pixel-identical |
+| tunnel | 600k → 258k (−57%) | 62/205 | 52 | pixel-identical |
+| overview | 619k → 491k (−21%) | 169/205 | 148 | pixel-identical |
+
+Triangle counts include the trees, which have their own culling. SwiftShader frame time barely moves (for example
+644 → 622 ms in the chamber), because SwiftShader is bound by pixel work, not vertices. The Quest's GPU spends a larger
+share on vertices, so the gain there should be bigger, but it is not measured yet.
+
 ### Next steps
-1. Per-chunk frustum culling or multi-draw, so hidden chunks cost nothing.
+1. Measure culling on the Quest (toggle in the Terrain Lab panel).
 2. LOD for far chunks (1 m voxels, with skirts or transvoxel-style seams).
 3. Bake: refresh AO in neighbouring chunks after edits; QEF vertex placement (dual contouring) for sharp edges.
 4. Water shading for wide lakes; the prototype map uses water 0.

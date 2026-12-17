@@ -238,10 +238,20 @@ export class Renderer {
     };
     this.renderShadow(tod);
   }
+  // indexed scene geometry: everything, or only the ranges the scene's culling left (one multi-draw where supported)
+  drawIdx() {
+    const gl = this.gl, R = this.drawRanges;
+    if (!R) { gl.drawElements(gl.TRIANGLES, this.icount, gl.UNSIGNED_INT, 0); return this.icount; }
+    if (!R.n) return 0;
+    if (this.mdExt === undefined) this.mdExt = gl.getExtension('WEBGL_multi_draw') || null;
+    if (this.mdExt) { this.mdExt.multiDrawElementsWEBGL(gl.TRIANGLES, R.counts, 0, gl.UNSIGNED_INT, R.offs, 0, R.n); this.dc++; }
+    else for (let i = 0; i < R.n; i++) gl.drawElements(gl.TRIANGLES, R.counts[i], gl.UNSIGNED_INT, R.offs[i]);
+    return R.total;
+  }
   drawScene() {
     if (this.scene.bf) { this.bfDraw(); return; }
     const gl = this.gl; gl.bindVertexArray(this.vao);
-    if (this.ebo) { gl.drawElements(gl.TRIANGLES, this.icount, gl.UNSIGNED_INT, 0); this.tris += this.icount / 3 + this.leafCount * 2; }
+    if (this.ebo) { this.tris += this.drawIdx() / 3 + this.leafCount * 2; }
     else { gl.drawArrays(gl.TRIANGLES, 0, this.count); this.tris += this.count / 3 + this.leafCount * 2; }
     if (!this.leafCount) return;
     // same program, same uniforms: the vertex shader switches to the instanced leaf path
@@ -256,7 +266,8 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, size, size);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
     this.prog.depth.use().set('uVP', vp);
-    this.bfAll = true; this.drawScene(); this.bfAll = false;
+    const dr = this.drawRanges; this.drawRanges = null; // shadow and sky maps see every chunk
+    this.bfAll = true; this.drawScene(); this.bfAll = false; this.drawRanges = dr;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   renderShadow(tod) {
@@ -515,6 +526,7 @@ export class Renderer {
     const head = { pos: [cx / n, cy / n, cz / n], F, R: Rr, U: [Rr[1] * F[2] - Rr[2] * F[1], Rr[2] * F[0] - Rr[0] * F[2], Rr[0] * F[1] - Rr[1] * F[0]] };
     this.dc = 0; this.tris = 0;
     if (this.scene.bf) this.bfFrame(S, views, head); // culling + geometry tiers, once for both eyes
+    this.drawRanges = this.scene.cull && S.terrainCull !== false ? this.scene.cull(views) : null; // indexed scenes: visible chunk ranges, both eyes
     if (S.mode === 1) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       for (const v of views) {
