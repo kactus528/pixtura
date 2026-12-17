@@ -13,12 +13,25 @@
 //                    house, then one from behind; ammunition on a crate by the well, in plain view
 //   6 departure      a quiet passage north into the forest; the stage ends at its edge
 // Dying restarts the stage at the last checkpoint (the road, the street, the courtyard), with a full magazine.
+//
+// Stage 2, The Deep Woods (map: src/woods.js). About four minutes. Beats cue on how far along the trail you are (s, metres):
+//   1 into the forest  the trail winds down from a rise into the densest woods: trees, light, sound; nothing else
+//   2 between the trees two come through the understory from either side of the trail
+//   3 the pursuit      three come up the trail behind you, one after another, heard before they are seen; one more
+//                      waits farther on. Turn and fight, or keep going
+//   4 the clearing     the trees open on a clearing: an old oak, a hunters' cold fire, a crate of ammunition. Quiet
+//   5 encirclement     three come out of the tree line round the clearing, a little apart; then a group of three from
+//                      the other side
+//   6 the climb        the trail climbs in tight bends between boulders and fallen trunks: one waits round each of four
+//   7 the overlook     the trees end at the rim of a rocky ravine (the next stage). Nothing comes; the stage ends
+// The stage starts armed (the pistol and the ammunition carried from stage 1, or a full magazine and 48 rounds).
 import { VILLAGE, doorOf } from '../village.js';
+import { WOODS, trailS, trailAt, rimZ } from '../woods.js';
 
-const SPAWNS = VILLAGE.spawns;
 export const STAGES = {
   village: {
-    title: 'STAGE 1 · THE ABANDONED VILLAGE', next: 'Stage 2 is not built yet', checkpoints: VILLAGE.checkpoints,
+    title: 'STAGE 1 · THE ABANDONED VILLAGE', next: 'next: Stage 2 · The Deep Woods', nextScene: 'woods', checkpoints: VILLAGE.checkpoints, spawns: VILLAGE.spawns,
+    cpNames: { start: 'the road', street: 'the street', court: 'the courtyard' }, followFrom: 5,
     // pickups laid out when the stage (re)starts: on the crates flagged gun / ammo in the map; beat = the beat they belong to
     pickups: [{ on: 'gun', kind: 'gun', beat: 0 }, { on: 'ammo', near: [5.9, 38.7], ammo: 24, beat: 0 }, { on: 'ammo', near: [4.3, 2.8], ammo: 18, beat: 2 }, { on: 'ammo', near: [2.3, -14.2], ammo: 36, beat: 4 }],
     beats: [
@@ -45,15 +58,56 @@ export const STAGES = {
         done: (c) => c.z() < -40 && c.cleared() },
     ],
   },
+  woods: {
+    title: 'STAGE 2 · THE DEEP WOODS', next: 'Stage 3 (the ravine) is not built yet', checkpoints: WOODS.checkpoints, spawns: WOODS.spawns, trail: true, armed: 48, restartAmmo: 36,
+    cpNames: { start: 'the way down', valley: 'the valley', clearing: 'the clearing', climb: 'the climb' }, followFrom: 99,
+    okAt: (x, z) => z > rimZ(x) + 1.5, // never in the ravine (a zombie moved closer must not land in it)
+    pickups: [{ on: 'ammo', near: [-12.0, 26.0], ammo: 18, beat: 1 }, { on: 'ammo', near: [-20.0, -8.0], ammo: 48, beat: 3 }, { on: 'ammo', near: [-12.0, -10.0], ammo: 24, beat: 5 }, { on: 'ammo', near: [10.0, -24.0], ammo: 12, beat: 5 }],
+    beats: [
+      { id: 'into', cp: 'start',
+        enter: (c) => { c.say('STAGE 2 · THE DEEP WOODS', 6); c.later(9, () => c.say('the trail goes down into the trees', 5)); },
+        done: (c) => c.s() > 45 },
+      { id: 'flank', cp: 'valley', ready: (c) => c.s() > 45, // two through the understory, from either side of the trail
+        enter: (c) => { c.spawn('flankS', { tag: 'flank', groan: 0.6 }); c.later(1.3, () => c.spawn('flankN', { tag: 'flank', groan: 1.4 })); },
+        done: (c) => c.cleared('flank') || c.s() > 66 },
+      { id: 'pursuit', ready: (c) => c.s() > 60, // up the trail behind you, one after another; one more farther on
+        enter: (c) => { const at = c.s();
+          c.spawn(trailAt(at - 17, 2.4), { tag: 'pursuit', groan: 0.2, loud: true, unseen: true });
+          c.later(1.8, () => c.spawn(trailAt(at - 20, -2.8), { tag: 'pursuit', groan: 0.9, loud: true, unseen: true }));
+          c.later(2.6, () => c.say('footsteps on the trail behind you', 4));
+          c.later(3.8, () => c.spawn(trailAt(at - 23, 1.2), { tag: 'pursuit', groan: 1.5, loud: true, unseen: true }));
+          c.later(5.5, () => c.spawn('ahead', { tag: 'pursuit', groan: 0.5, unseen: true })); },
+        done: (c) => (c.spawned('pursuit') === 4 && c.cleared('pursuit')) || c.dClear() < WOODS.clearing.r },
+      { id: 'clearing', cp: 'clearing', ready: (c) => c.dClear() < WOODS.clearing.r + 0.5, // the trees open; ammunition by the cold fire; a while of quiet
+        enter: (c) => { c.say('a clearing', 4); c.when(() => c.alive() === 0, () => c.later(2.5, () => c.say('a hunters\' camp · ammunition by the cold fire', 5))); },
+        done: (c) => (c.alive() === 0 && c.t() > 15) || c.s() > 120 },
+      { id: 'ring', // out of the tree line round the clearing: three, a little apart; then three more from the other side
+        enter: (c) => { c.spawn('ringW', { tag: 'ring', groan: 0.4, unseen: true }); c.later(2.4, () => c.spawn('ringN', { tag: 'ring', groan: 0.9, unseen: true }));
+          c.later(4.8, () => c.spawn('ringSW', { tag: 'ring', groan: 1.3, unseen: true }));
+          c.when(() => c.spawned('ring') >= 3 && (c.alive('ring') <= 1 || c.t() > 24), () => { c.spawn('ringE', { tag: 'ring', groan: 0.3, loud: true, unseen: true });
+            c.later(2.2, () => c.spawn('ringSE', { tag: 'ring', groan: 0.8, unseen: true })); c.later(4.4, () => c.spawn('ringS', { tag: 'ring', groan: 1.2, unseen: true })); }); },
+        done: (c) => c.spawned('ring') === 6 && c.cleared('ring') },
+      { id: 'climb', cp: 'climb', ready: (c) => c.s() > 110, // one round each of the climb's four bends, released as you come near it
+        enter: (c) => { c.say('the trail climbs', 4);
+          [['bend1', 115], ['bend2', 125], ['bend3', 134], ['bend4', 143]].forEach(([w, s], i) => c.when(() => c.s() > s, () => c.spawn(w, { tag: 'climb', groan: 0.5 + 0.3 * i, unseen: true }))); },
+        done: (c) => c.spawned('climb') === 4 && c.cleared('climb') },
+      { id: 'overlook', ready: (c) => c.d(WOODS.overlook) < 5, // the trees end at the rim: the ravine below. Nothing comes
+        enter: (c) => { c.say('the trees end at the rim of a ravine', 6); c.later(6.5, () => c.say('the way on is down there, among the rocks', 6)); },
+        done: (c) => c.t() > 13 },
+    ],
+  },
 };
 
 export class Campaign {
   // L: the lab's handles { W, H, P, G, bf, place(x, z, yaw), end() }
-  constructor(L, key = 'village') { this.L = L; this.key = key; this.S = STAGES[key]; this.cp = 'start'; this.st = { started: 0, deaths: 0, log: [] }; }
+  constructor(L, key = 'village') { this.L = L; this.key = key; this.S = STAGES[key]; this.cp = 'start'; this.st = { started: 0, deaths: 0, log: [] }; L.H.okAt = this.S.okAt || null; }
   get P() { return this.L.P; }
   // ---- the beat's helpers
   z() { return this.P.head[2]; }
   dCourt() { const c = VILLAGE.court.c; return Math.hypot(this.P.head[0] - c[0], this.P.head[2] - c[1]); }
+  d(p) { return Math.hypot(this.P.head[0] - p[0], this.P.head[2] - p[1]); }
+  dClear() { return this.d(WOODS.clearing.c); }
+  s() { return trailS(this.P.head[0], this.P.head[2])[0]; } // how far along the woods' trail
   t() { return this.L.W.now - this.beatT; }
   say(text, secs = 4) { this.msg = { text, until: this.L.W.now + secs }; }
   later(secs, fn) { this.jobs.push({ at: this.L.W.now + secs, fn, beat: this.i }); }
@@ -65,14 +119,14 @@ export class Campaign {
   // is a point in front of you and in the open? (unseen spawns wait until it is not)
   inView(x, z) { const W = this.L.W, P = this.P, yaw = this.L.view ? this.L.view() : 0, dx = x - P.head[0], dz = z - P.head[2], d = Math.hypot(dx, dz) || 1;
     return (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / d > 0.45 && W.sight(x, W.H(x, z) + 1.5, z, P.head[0], P.head[1], P.head[2], 60) > 0.05; }
-  // a zombie at a named spot, or ('door:<house>') stepping out of a cottage's doorway
+  // a zombie at a named spot, at [x, z], or ('door:<house>') stepping out of a cottage's doorway
   spawn(where, o = {}) {
-    const door = where.startsWith('door:') ? doorOf(where.slice(5)) : null, [x, z] = door ? [door.ix, door.iz] : SPAWNS[where], W = this.L.W, called = o.called !== false;
+    const door = typeof where === 'string' && where.startsWith('door:') ? doorOf(where.slice(5)) : null, [x, z] = door ? [door.ix, door.iz] : Array.isArray(where) ? where : this.S.spawns[where], W = this.L.W, called = o.called !== false;
     if (o.unseen && this.inView(door ? door.x : x, door ? door.z : z)) { this.when(() => !this.inView(door ? door.x : x, door ? door.z : z), () => this.spawn(where, { ...o, unseen: false })); return null; }
     const Z = this.L.H.spawnAt(x, z, { tag: o.tag, state: o.state || (called ? 'investigate' : 'idle'), yaw: o.yaw ?? Math.atan2(this.P.head[0] - x, this.P.head[2] - z), until: o.until ?? 40, called, groan: o.groan,
       raw: !!door, emerge: door ? { nx: door.nx, nz: door.nz, until: W.now + 1.2 } : null });
     Z.camp = true; Z.loud = !!o.loud; if (called) { Z.tx = this.P.head[0]; Z.tz = this.P.head[2]; }
-    this.count[o.tag] = (this.count[o.tag] || 0) + 1; this.st.log.push({ t: +W.now.toFixed(1), beat: this.beat().id, where, d: +Math.hypot(this.P.head[0] - x, this.P.head[2] - z).toFixed(1), seen: +W.sight(Z.x, Z.y + 1.6, Z.z, this.P.head[0], this.P.head[1], this.P.head[2], 80).toFixed(2) });
+    this.count[o.tag] = (this.count[o.tag] || 0) + 1; this.st.log.push({ t: +W.now.toFixed(1), beat: this.beat().id, where: Array.isArray(where) ? where.map((v) => +v.toFixed(1)) : where, d: +Math.hypot(this.P.head[0] - x, this.P.head[2] - z).toFixed(1), seen: +W.sight(Z.x, Z.y + 1.6, Z.z, this.P.head[0], this.P.head[1], this.P.head[2], 80).toFixed(2) });
     return Z;
   }
   beat() { return this.S.beats[this.i]; }
@@ -84,8 +138,9 @@ export class Campaign {
     this.taken = this.taken || {};
     S.pickups.forEach((q, n) => { if (q.beat >= k) this.taken[n] = false; if (!this.taken[n]) this.lay(q, n); });
     const at = S.checkpoints[cp]; L.place(at[0], at[1], at[2]);
-    if (k === 0) { P.armed = false; P.mag = 0; P.reserve = 0; this.snap = null; }
-    else { P.armed = true; P.mag = P.cfg.mag; P.reserve = Math.max(this.snap ? this.snap.reserve : 0, 24); }
+    if (k === 0 && S.armed) { P.armed = true; P.mag = P.cfg.mag; P.reserve = Math.max(S.armed, this.L.carry ? this.L.carry.reserve - P.cfg.mag : 0); this.snap = null; } // a later stage: the pistol carried in
+    else if (k === 0) { P.armed = false; P.mag = 0; P.reserve = 0; this.snap = null; }
+    else { P.armed = true; P.mag = P.cfg.mag; P.reserve = Math.max(this.snap ? this.snap.reserve : 0, S.restartAmmo || 24); }
     P.hp = P.cfg.health; P.alive = true; P.reloadUntil = 0; P.pendingAmmo = 0;
     this.beatT = L.W.now; if (k === 0) this.st.started = L.W.now;
     this.go();
@@ -130,7 +185,7 @@ export class Campaign {
     const out = [], W = this.L.W;
     if (this.msg && W.now < this.msg.until) out.push(this.msg.text);
     if (this.done) return out;
-    const left = this.alive(); if (left && this.i >= 5) out.push(`${left === 1 ? 'one is' : `${left} are`} still following you`);
+    const left = this.alive(); if (left && this.i >= this.S.followFrom) out.push(`${left === 1 ? 'one is' : `${left} are`} still following you`);
     return out;
   }
 }

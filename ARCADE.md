@@ -5,7 +5,9 @@ terrain, ground bake, tree stand and understory; the castle's architectural part
 sight, navigation, collision), horde, player, gore and pickups. Each stage is a score of beats (`src/zombie/campaign.js`).
 
 Play: Zombie Lab panel → **Arcade Campaign**, or the scene list → *Arcade Campaign: the Abandoned Village*
-(`index.html?scene=village`). Controls are the Zombie Lab's (VR: left stick walks, right stick turns, trigger fires,
+(`index.html?scene=village`). Finishing a stage and pressing *continue* (trigger / click / Enter on the results card)
+loads the next one with the pistol, its ammunition and the sound carried over; a stage can also be opened on its own
+(`index.html?scene=woods` starts stage 2 armed). Controls are the Zombie Lab's (VR: left stick walks, right stick turns, trigger fires,
 A/X reloads). No panel in the headset during play: health, ammunition and the stage's messages show only with the
 overlay (off-hand grip), or always if the panel's *Arcade Campaign: always show…* option is ticked (off by default). The
 results card still appears when a stage ends.
@@ -85,3 +87,63 @@ card shows the best run, and a run adds up to 10 points to the score.
   renders of the falls in the courtyard (`zpose_t.js`).
 - Forest Walk renders bit-identically (33 identity hashes); Zombie Lab levels and gore tests pass; the smoke test's
   forest comparison is as flaky as on main (settings changed by the visit: none).
+
+## Stage 2 — The Deep Woods
+
+Map: `src/woods.js` (layout `woods`, terrain `woods`). Golden evening light (hour 17.3), the oak forest at 500 trees.
+The stage starts on a rise in the south-east; a narrow trail (156 m) winds down west into the densest woods on the map,
+bends south-west into a clearing, then climbs east and north in tight bends between boulders and fallen trunks to an
+overlook on the rim of a rocky ravine that cuts across the north of the map: the next stage. The beats cue on how far
+along the trail you are (`s`, metres).
+
+| Beat | Cue | What happens |
+|---|---|---|
+| 1 Into the forest | start (checkpoint) | The way down under the trees: light, shadow, birds. Nothing else for ~45 m. |
+| 2 Between the trees | s > 45 (checkpoint *the valley*) | Two come through the understory from either side of the trail, 1.3 s apart. 18 rounds on a crate by the trail. |
+| 3 The pursuit | s > 60 | Three come up the trail behind you, a couple of seconds apart, heard first (*footsteps on the trail behind you*); one more waits farther on, behind a boulder at the bend. Turn and fight or keep going. |
+| 4 The clearing | entering it (checkpoint) | An old oak, a hunters' cold fire, a log, a crate of 48 rounds. Nothing comes for 15 s once the clearing is quiet. |
+| 5 Encirclement | after the quiet (or on leaving) | Three come out of the tree line on the west side, 2.4 s apart; once two are down (or after 24 s), three more from the east and south, 2.2 s apart. |
+| 6 The winding ascent | s > 110 (checkpoint *the climb*) | One round each of four bends, released as you come near it, hidden behind rocks and trunks until it moves. 24 rounds at the foot of the climb, 12 half way up. |
+| 7 The overlook | 5 m from the rim | The trees end; the ravine below, sand and boulders between strata cliffs. Nothing comes; the stage ends after the view. |
+
+Sixteen zombies in all; every spawn point is hidden from where its beat releases it (`tools/arcade/woods_spawns_t.js`
+searched them out), and the ones meant to arrive unseen wait until their spot is out of view. Restarting at a checkpoint
+gives at least 36 rounds. The ravine's rim is guarded along its whole length by boulders and fallen trunks joined by
+capsules you cannot pass, so you look down into it but cannot fall in; nothing is placed or moved into it.
+
+### Built on what exists
+
+No renderer change. The ravine is the terrain's own: its walls are steep enough that the ground shader classes them as
+strata cliff, its floor low enough to read as sand; boulders, logs, stumps and the fire ring are Builder geometry in the
+village's prop code (`buildProps`, now shared). The layout adds three switches to the Battlefield builder (a terrain
+name, a steeper slope limit for trees on the climb, a static-props builder); the Forest Walk's terrain and stand are
+untouched.
+
+### A navigation fix (all zombie modes)
+
+While placing the climb's last zombie, its spot turned out unreachable although every cell on the way was open: the
+flow field (`src/zombie/world.js`) kept distances in 32-bit floats but queued them as 64-bit numbers, so a cell whose
+queued key rounded a hair above its stored distance was skipped as stale and never expanded, and the field stopped short
+there. Zombies beyond such a cut walked straight at you instead of round obstacles. The queue now holds the stored value.
+This changes how zombies path in the Zombie Lab and stage 1 as well (for the better).
+
+### Measured (SwiftShader, `tools/arcade/woods_t.js`, `tools/arcade/chain_t.js`; not Quest timings)
+
+- Scene: 32,273 static triangles (ground, rocks, logs, crates), 500 trees, 109 collision circles, 5 crates, a rim guard
+  of 22 capsules. Walking at the ravine from five places along the rim, the guard stops you 1 to 2 m short of the edge
+  every time.
+- Spawns: all 16 reachable (finite flow-field paths); all hidden from their cues except one of the two flankers (0.88,
+  meant to be glimpsed through the understory) and the tree line's north one (0.79, at 18 m, through the trees).
+- Scripted bot run (walks the trail without stopping or looking around, shoots what it sees with aim error): all seven
+  beats in order; the pursuit's three at 0, 1.8 and 3.8 s behind it and the fourth ahead at 5.5 s; 15 s of quiet in the
+  clearing; the encirclement's waves 12 s apart; the four bends' zombies each 10 to 15 m off when released, unseen. One
+  death in the encirclement (the bot stands still to shoot), 21 kills, 224 s, rank C. A player who moves and stops to look
+  will take about four minutes. (The encirclement's second wave was spaced out a little more after this run: 2.2 and
+  4.4 s between its three instead of 1.4 and 2.8.)
+- Stage hand-over (`chain_t.js`): ending the village and pressing continue loads the woods at its start, armed, with the
+  79 rounds the village ended with.
+- After the navigation fix: stage 1's bot run 68 s, rank A, no deaths (its zombies now reach the player sooner); Zombie
+  Lab levels and gore tests pass; Forest Walk renders bit-identically (33 identity hashes).
+- Not measured: the Quest frame rate here. The woods use the Forest Walk's tree count and a third of the village's static
+  triangles, so it should sit near the Zombie Lab's numbers, but that is a guess until it is tried in the headset.
+

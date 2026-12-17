@@ -75,6 +75,7 @@ export class EnvWorld {
     if (bf.village) { // the village: barrels, posts and the well as circles; cottages, crates and the cart as oriented boxes
       for (const c of bf.village.circles) { const i = circ.length; circ.push({ x: c.x, z: c.z, r: c.r, h: c.h }); put(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r, i); }
       for (const o of bf.village.rects) { const i = rects.length, e = Math.hypot(o.w, o.d); rects.push(o); put(o.cx - e, o.cz - e, o.cx + e, o.cz + e, RB + i); }
+      for (const c of bf.village.caps || []) { const i = caps.length; caps.push(c); put(Math.min(c.ax, c.bx) - c.r, Math.min(c.az, c.bz) - c.r, Math.max(c.ax, c.bx) + c.r, Math.max(c.az, c.bz) + c.r, ~i); } // the woods' rim guard
     }
     this.ob = { n, cells, circ, caps, rects };
   }
@@ -101,7 +102,7 @@ export class EnvWorld {
     d[g] = 0; push(g, 0);
     while (heap.length) { const [v, k] = pop(); if (v > d[k]) continue; const i = k % n, j = (k / n) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
-        const q = jj * n + ii, c = (this.cost[q] + this.cost[k]) * 0.5 * (di && dj ? 1.414 : 1); if (!isFinite(c)) continue; if (v + c < d[q]) { d[q] = v + c; push(q, v + c); } } }
+        const q = jj * n + ii, c = (this.cost[q] + this.cost[k]) * 0.5 * (di && dj ? 1.414 : 1); if (!isFinite(c)) continue; if (v + c < d[q]) { d[q] = v + c; push(q, d[q]); } } } // push the stored (32-bit) value: a 64-bit key a hair above it would be skipped as stale and the field cut short
     F = { d, t: this.now, g }; this.flows.set(g, F); if (this.flows.size > 24) this.flows.delete(this.flows.keys().next().value);
     this.st.flows++; this.st.flowMs += performance.now() - t0;
     return F;

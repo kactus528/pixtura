@@ -121,8 +121,8 @@ export function initZombieLab(app) {
   // ---------- entering and leaving
   function enter() {
     if (ZL.active) return;
-    const sc = app.scene(); if (!sc.bf || (sc.bf.layout !== 'forest' && sc.bf.layout !== 'village')) return;
-    const camp = sc.bf.layout === 'village'; // the Arcade Campaign's first stage
+    const sc = app.scene(); if (!sc.bf || (sc.bf.layout !== 'forest' && sc.bf.layout !== 'village' && sc.bf.layout !== 'woods')) return;
+    const camp = sc.bf.layout === 'village' || sc.bf.layout === 'woods'; // the Arcade Campaign's stages (stage 1, stage 2)
     ZL.prev = {}; for (const k of touched) ZL.prev[k] = clone(S[k] ?? null); ZL.prev.res = app.AR.cfg.mode; ZL.prev.shadowsOff = !!R.shadowsOff; ZL.prev.swOn = app.getCheck('swOn');
     ZL.prev.atmo = { zombie: atmo.cfg.zombie, walker: atmo.cfg.walker, voices: atmo.cfg.voices };
     ZL.active = true;
@@ -135,7 +135,7 @@ export function initZombieLab(app) {
     ZL.level = 1; ZL.clearedT = 0; ZL.gore = new Gore(W, ZL.zc);
     ZL.camp = null;
     ZL.horde = new Horde(W, { ...ZL.zc, count: camp ? 0 : wantCount(), respawn: ZL.zc.respawn && !ZL.zc.levels && !camp }, 11); ZL.horde.gore = ZL.gore; ZL.horde.onKill = onKill; ZL.horde.reset(ZL.pl.head);
-    if (camp) { ZL.camp = new Campaign({ W, H: ZL.horde, P: ZL.pl, G: ZL.gore, bf: sc.bf, view: () => ZL.viewYaw ?? cam.yaw, place: (x, z, yaw) => { ZL.pl.place(x, z, yaw); cam.yaw = yaw; cam.pitch = 0; syncHead(); }, end: stageEnd }); ZL.camp.start('start'); }
+    if (camp) { ZL.camp = new Campaign({ W, H: ZL.horde, P: ZL.pl, G: ZL.gore, bf: sc.bf, carry: ZL.carry, view: () => ZL.viewYaw ?? cam.yaw, place: (x, z, yaw) => { ZL.pl.place(x, z, yaw); cam.yaw = yaw; cam.pitch = 0; syncHead(); }, end: stageEnd }, sc.bf.layout); ZL.carry = null; ZL.camp.start('start'); }
     levelBegin();
     atmo.cfg.zombie = true; atmo.cfg.walker = false; atmo.attach(W);
     applyRender();
@@ -160,7 +160,8 @@ export function initZombieLab(app) {
   function restart() { if (!ZL.active) return; if (ZL.camp) { ZL.camp.st.deaths++; ZL.camp.start(ZL.camp.cp); return; } start(); ZL.gore.clear(); ZL.clearedT = 0; ZL.lastKillT = ZL.world.now; ZL.horde.cfg.count = wantCount(); ZL.horde.reset(ZL.pl.head); levelBegin(); } // after dying: this level again, from the start
   // ---------- levels, kills and pickups
   function nextLevel() { // health back to full, ammunition kept, more zombies (new places: the level is part of the seed)
-    if (ZL.camp) { ZL.camp.taken = {}; ZL.clearedT = 0; ZL.gore.clear(); ZL.camp.start('start'); levelBegin(); return; } // the campaign: the stage again (the next stage is not built yet)
+    if (ZL.camp && ZL.camp.S.nextScene) { const P = ZL.pl; ZL.carry = { reserve: P.reserve + P.mag }; app.loadCampaign(ZL.camp.S.nextScene); return; } // the campaign: on to the next stage, the pistol and its ammunition kept
+    if (ZL.camp) { ZL.camp.taken = {}; ZL.clearedT = 0; ZL.gore.clear(); ZL.camp.start('start'); levelBegin(); return; } // the last stage built: the stage again
     const P = ZL.pl, H = ZL.horde; ZL.level++; ZL.clearedT = 0; P.hp = P.cfg.health; H.seed = 11 + 31 * (ZL.level - 1); H.cfg.count = wantCount(); H.reset(P.head); levelBegin();
     ZL.gore.loot.length = 0; ZL.lastKillT = ZL.world.now; ZL.pickMsg = { text: `level ${ZL.level}: ${H.cfg.count} zombies`, t: ZL.world.now };
   }
@@ -185,7 +186,7 @@ export function initZombieLab(app) {
     return [C ? `${C.S.title} COMPLETE · RANK ${m.rank} (${m.score}/100)` : `LEVEL ${m.level} CLEARED · RANK ${m.rank} (${m.score}/100)`, `time ${mmss(m.time)} · kills ${m.kills}`, `headshots ${m.heads} (${Math.round(m.headRate * 100)}% of kills)`,
       `shots ${m.shots} · hits ${m.hits} · accuracy ${Math.round(m.acc * 100)}%`, `${m.spk.toFixed(1)} shots per kill · damage taken ${Math.round(m.dmg)}`, `best run ${m.combo} kill${m.combo === 1 ? '' : 's'} in a row`,
       `ammo picked up ${m.picked}${m.newBest ? ' · NEW BEST' : m.best ? ` · best ${m.best.rank} (${m.best.score})` : ''}`,
-      ...(C ? [`deaths ${C.st.deaths} · ${C.S.next}`, 'play the stage again: trigger / click / Enter'] : [`next: trigger / click / Enter · level ${ZL.level + 1} (${levelCount(ZL.level + 1)} zombies)`]), 'quit: Q (VR: B/Y)'];
+      ...(C ? [`deaths ${C.st.deaths} · ${C.S.next}`, C.S.nextScene ? 'continue: trigger / click / Enter' : 'play the stage again: trigger / click / Enter'] : [`next: trigger / click / Enter · level ${ZL.level + 1} (${levelCount(ZL.level + 1)} zombies)`]), 'quit: Q (VR: B/Y)'];
   }
   // ---------- dread: a howl only the zombies make, more often and louder the longer a level lasts, over a looped drone that rises with it
   function dreadStep() {
@@ -347,7 +348,7 @@ export function initZombieLab(app) {
   function statusLines() {
     const P = ZL.pl, H = ZL.horde, c = P.cfg; if (!P) return [];
     const hunt = H.list.filter((z) => z.state === 'pursue' || z.state === 'attack').length, search = H.list.filter((z) => z.state === 'investigate').length, alive = H.list.filter((z) => z.state !== 'dead').length;
-    const C = ZL.camp, cpName = C && { start: 'the road', street: 'the street', court: 'the courtyard' }[C.cp];
+    const C = ZL.camp, cpName = C && C.S.cpNames[C.cp];
     return [P.alive ? `health ${Math.round(P.hp)}${c.invulnerable ? ' (invulnerable)' : ''} · ${!P.armed ? `no weapon${P.reserve ? ` · ${P.reserve} rounds` : ''}` : `ammo ${P.mag}/${c.unlimited ? '∞' : P.reserve}${ZL.world.now < P.reloadUntil ? ' reloading' : P.mag === 0 ? ' EMPTY: reload' : ''}`}` : `YOU DIED · trigger, click or R to start again${C ? ` at ${cpName}` : ''}`,
       ...((ZL.zc.levels || C) && ZL.clearedT ? summaryLines() : C ? C.lines() : [
       `${ZL.zc.levels ? `level ${ZL.level} · ` : ''}zombies ${alive}: ${hunt} hunting, ${search} searching · kills ${H.st.kills}${P.crouch ? ' · crouching' : ''}`]),
@@ -517,5 +518,5 @@ export function initZombieLab(app) {
 
   // the campaign's own lines in the headset when the overlay is off (health, ammunition, the stage's messages)
   const gameHud = () => (ZL.active && ZL.camp && ZL.pc.campHud ? statusLines().map((l) => 'H ' + l) : null); // off by default: it breaks immersion
-  return { get active() { return ZL.active; }, gameHud, capture: () => { const sh = ZL.horde.shapes(ZL.world.now); ZL.gore.shapes(sh, ZL.pl.head, ZL.ps.drawDist * 0.7); ZL.pl.shapes(sh); pack(sh); return sh.length; }, enter, leave, restart, nextLevel, deskStep, xrStep, hudLines, state: ZL, applyRender, issues, presets: PRESETS, setSoundButton: (on) => { sBtn.setAttribute('aria-pressed', String(on)); sBtn.textContent = on ? 'Sound off' : 'Sound on'; } };
+  return { get active() { return ZL.active; }, gameHud, capture: () => { const sh = ZL.horde.shapes(ZL.world.now); ZL.gore.shapes(sh, ZL.pl.head, ZL.ps.drawDist * 0.7); ZL.pl.shapes(sh); pack(sh); return sh.length; }, enter, leave, restart, nextLevel, perfApply, deskStep, xrStep, hudLines, state: ZL, applyRender, issues, presets: PRESETS, setSoundButton: (on) => { sBtn.setAttribute('aria-pressed', String(on)); sBtn.textContent = on ? 'Sound off' : 'Sound on'; } };
 }

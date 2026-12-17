@@ -164,6 +164,7 @@ export class Horde {
     const W = this.W, A = W.A, r = this.r;
     for (let k = 0; k < 200; k++) { const a = r() * 6.283, d = 18 + 14 * r(); let x = P.head[0] + Math.cos(a) * d, z = P.head[2] + Math.sin(a) * d;
       if (Math.abs(x) > A.half - 4 || Math.abs(z) > A.half - 4) continue;
+      if (this.okAt && !this.okAt(x, z)) continue; // the stage's own rule (the woods: not in the ravine)
       const c = W.cost[Math.floor((z + A.half) / A.cs) * A.n + Math.floor((x + A.half) / A.cs)]; if (!isFinite(c)) continue;
       if (k < 150 && W.sight(x, W.H(x, z) + 1.6, z, P.head[0], P.head[1], P.head[2], 40) > 0.05) continue;
       [x, z] = W.collide(x, z, 0.35); Object.assign(Z, { x, z, y: W.H(x, z), shapes: null }); this.syncEar(Z); return true; }

@@ -46,7 +46,7 @@ export class Atmosphere {
   // ---- lifecycle
   enable(scene, R, S, ctxIn) { // call from a user gesture (creates and resumes the AudioContext synchronously)
     if (this.on) return this.ready;
-    if (!scene || !scene.bf || (scene.bf.layout !== 'forest' && scene.bf.layout !== 'village')) { this.status = 'Atmospheric sound runs in the Forest Walk.'; return Promise.resolve(false); }
+    if (!scene || !scene.bf || (scene.bf.layout !== 'forest' && scene.bf.layout !== 'village' && scene.bf.layout !== 'woods')) { this.status = 'Atmospheric sound runs in the Forest Walk.'; return Promise.resolve(false); }
     const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!ctxIn && !AC) { this.status = 'Web Audio is not available in this browser.'; return Promise.resolve(false); }
     this.ctx = ctxIn || new AC({ latencyHint: 'interactive' }); this.offline = !!ctxIn && typeof ctxIn.startRendering === 'function';
@@ -134,6 +134,16 @@ export class Atmosphere {
     this.gen++; const c = this.ctx; this.state = 'off'; this.status = 'off';
     if (c && !this.offline && c.close) c.close().catch(() => {});
     this.ctx = null; this.voices = null; this.beds = null; this.eco = null; this.A = null; this.buf = null; this.raw = null; this.feet = null;
+  }
+  // between two Arcade Campaign stages: stop this forest's sound but keep the audio context (it may only be resumed in a
+  // user gesture, and the next stage starts from a trigger press in the headset) and the sound bank; enable(scene, R, S,
+  // the returned context) bakes the next stage's forest
+  handOff() {
+    const c = this.ctx; if (!c || this.offline || this.state === 'loading') { this.disable(); return null; }
+    this.gen++; this.state = 'off'; this.status = 'off';
+    try { this.master.disconnect(); } catch (e) { /* already gone */ }
+    this.ctx = null; this.voices = null; this.beds = null; this.eco = null; this.A = null; this.buf = null; this.feet = null;
+    return c;
   }
   pause() { if (this.state === 'on') { this.state = 'paused'; if (!this.offline && this.ctx.suspend) this.ctx.suspend().catch(() => {}); } }
   resume() { if (this.state === 'paused') { this.state = 'on'; if (!this.offline && this.ctx.resume) this.ctx.resume().catch(() => {}); } }

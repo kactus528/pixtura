@@ -116,7 +116,12 @@ export function buildVillage(b, H) {
     const top = house(b, h, yF, y0, r);
     o.y0 = y0; o.top = top; o.id = h.id; rects.push(o);
   }
-  for (const p of VILLAGE.props) {
+  buildProps(b, H, VILLAGE.props, r, rects, circles);
+  return { rects, circles };
+}
+// props of any stage (the village, the woods): into the Builder; rects and circles collect their collision shapes
+export function buildProps(b, H, props, r, rects, circles) {
+  for (const p of props) {
     if (p.k === 'crate') { const g = H(p.c[0], p.c[1]), o = rectOf(p.c[0], p.c[1], p.s[0], p.s[2], p.yaw || 0, g - 0.2, g + p.s[1] * 2);
       const s = b.count; b.box([p.c[0] - p.s[0], g - 0.2, p.c[1] - p.s[2]], [p.c[0] + p.s[0], g + p.s[1] * 2, p.c[1] + p.s[2]], SLOT.TIMBER, { faces: 'tnsew', seed: r(), aoBottom: 0.55 });
       b.rotY(s, p.yaw || 0, [p.c[0], 0, p.c[1]]); o.top = g + p.s[1] * 2; o.prop = 'crate'; o.gun = !!p.gun; o.ammo = !!p.ammo; rects.push(o); }
@@ -165,6 +170,28 @@ export function buildVillage(b, H) {
       b.cylinder([1.4, 0, 0.8], 0.5, 0.0, 0.08, 12, SLOT.TIMBER, { capTop: true }); // the loose wheel, flat
       b.xform(s, (q) => [p.c[0] + q[0], g + q[1] - 0.05, p.c[1] + q[2]], (n) => n); b.rotY(s, p.yaw, [p.c[0], 0, p.c[1]]);
       const o = rectOf(p.c[0], p.c[1], 0.6, 1.4, p.yaw, g, g + 1.6); o.prop = 'cart'; rects.push(o); }
+    // the woods (src/woods.js): boulders, fallen logs, stumps, a cold fire ring
+    else if (p.k === 'rock') { const g = H(p.c[0], p.c[1]), sy = p.sy ?? 0.75, R = p.r;
+      b.blob([p.c[0], g + R * sy * 0.3, p.c[1]], R, SLOT.ROCK, { seedInt: 500 + Math.round(p.c[0] * 7 + p.c[1] * 13), scale: [1, sy, p.sz ?? 0.85], jitter: 0.24, cullBelow: g - 0.35, subdiv: R > 0.8 ? 2 : 1, wrapUV: true });
+      if (p.moss !== false && R > 0.5) b.blob([p.c[0] - R * 0.15, g + R * sy * 1.12, p.c[1] + R * 0.1], R * 0.42, SLOT.FOLIAGE, { seedInt: 520 + Math.round(p.c[0] * 3), scale: [1.3, 0.28, 1.1], jitter: 0.3 });
+      circles.push({ x: p.c[0], z: p.c[1], r: R * 0.92, h: g + R * sy * 1.25 - H(p.c[0], p.c[1]) }); }
+    else if (p.k === 'log') { const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), ux = (p.b[0] - p.a[0]) / L, uz = (p.b[1] - p.a[1]) / L, mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
+      const ga = H(p.a[0], p.a[1]), gb = H(p.b[0], p.b[1]), R = p.r, w0 = b.count;
+      b.cylinder([0, 0, 0], R, -L / 2, L / 2, 9, SLOT.BARK, { capTop: true, capBottom: true });
+      b.xform(w0, (q) => [mx + ux * q[1] - uz * q[0], ga + (gb - ga) * (q[1] / L + 0.5) + R * 0.72 + q[2], mz + uz * q[1] + ux * q[0]], (n) => [ux * n[1] - uz * n[0], n[2], uz * n[1] + ux * n[0]]);
+      for (let i = 0; i < 3; i++) { const t = 0.2 + 0.3 * i + 0.1 * r(), x = p.a[0] + ux * L * t, z = p.a[1] + uz * L * t; // moss along its back
+        b.blob([x, ga + (gb - ga) * t + R * 1.62, z], R * (0.5 + 0.3 * r()), SLOT.FOLIAGE, { seedInt: 540 + i + Math.round(x * 5), scale: [1.5, 0.3, 1.2], jitter: 0.3 }); }
+      for (let t = 0; t <= 1.001; t += 0.7 / L) circles.push({ x: p.a[0] + ux * L * t, z: p.a[1] + uz * L * t, r: R + 0.04, h: R * 1.7 }); }
+    else if (p.k === 'stump') { const g = H(p.c[0], p.c[1]);
+      b.cylinder([p.c[0], 0, p.c[1]], p.r, g - 0.15, g + (p.h ?? 0.5), 9, SLOT.BARK, { vertGrain: true, capTop: false });
+      b.disc([p.c[0], 0, p.c[1]], p.r, g + (p.h ?? 0.5), 9, SLOT.TIMBER, 0.3, 1);
+      circles.push({ x: p.c[0], z: p.c[1], r: p.r + 0.03, h: p.h ?? 0.5 }); }
+    else if (p.k === 'firering') { const g = H(p.c[0], p.c[1]); // a hunters' fire, long cold: a ring of stones, ash, two half-burnt sticks
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + r() * 0.3, x = p.c[0] + Math.cos(a) * 0.55, z = p.c[1] + Math.sin(a) * 0.55;
+        b.blob([x, g + 0.04, z], 0.12 + 0.05 * r(), SLOT.ROCK, { seedInt: 560 + i, scale: [1.1, 0.7, 1], jitter: 0.3, cullBelow: g - 0.05 }); }
+      b.disc([p.c[0], 0, p.c[1]], 0.45, g + 0.02, 10, SLOT.STEEL, 0.5, 1);
+      for (let i = 0; i < 2; i++) { const w0 = b.count, a = 0.6 + i * 2.1; b.cylinder([0, 0, 0], 0.045, -0.3, 0.3, 6, SLOT.BARK, { capTop: true, capBottom: true });
+        b.xform(w0, (q) => [p.c[0] + Math.cos(a) * q[1] - Math.sin(a) * q[0], g + 0.07 + q[2] + q[1] * 0.1, p.c[1] + Math.sin(a) * q[1] + Math.cos(a) * q[0]], (n) => [Math.cos(a) * n[1] - Math.sin(a) * n[0], n[2], Math.sin(a) * n[1] + Math.cos(a) * n[0]]); } }
     else if (p.k === 'cart') { const g = H(p.c[0], p.c[1]), s = b.count;
       b.box([p.c[0] - 0.75, g + 0.45, p.c[1] - 1.3], [p.c[0] + 0.75, g + 0.95, p.c[1] + 1.3], SLOT.TIMBER, { seed: r() });
       b.box([p.c[0] - 0.08, g + 0.55, p.c[1] + 1.3], [p.c[0] + 0.08, g + 0.65, p.c[1] + 2.9], SLOT.TIMBER, { faces: 'tbnsew' }); // the shaft, resting on the ground at its end
