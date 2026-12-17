@@ -19,7 +19,7 @@ const save = (name, url) => fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(u
       active: a.zl().active, camp: !!Z.camp, armed: Z.pl.armed, mag: Z.pl.mag, reserve: Z.pl.reserve, loot: Z.gore.loot.map((l) => l.kind + '@' + l.x.toFixed(1) + ',' + l.z.toFixed(1)).join(' '), zombies: Z.horde.list.length, beat: Z.camp.beat().id }; });
   console.log('scene', JSON.stringify(info));
   // stills from the presets (left eye)
-  for (const k of ['start', 'street', 'court', 'over']) { const url = await p.evaluate((k) => { const a = window.__app; a.S.time = 0; const PR = a.R.scene.presets; for (let j = 0; j < 3; j++) window.__pf.frame(PR[k]); return window.__pf.png(0.85); }, k); save('preset_' + k, url); }
+  if (!process.env.NOSTILLS) for (const k of ['start', 'street', 'court', 'over']) { const url = await p.evaluate((k) => { const a = window.__app; a.S.time = 0; const PR = a.R.scene.presets; for (let j = 0; j < 3; j++) window.__pf.frame(PR[k]); return window.__pf.png(0.85); }, k); save('preset_' + k, url); }
   // concealment and reach: each spawn from where its beat releases it
   const vis = await p.evaluate(async () => { const a = window.__app, Z = a.zl().state, W = Z.world, { VILLAGE } = await import('./src/village.js');
     const from = { first: [0.2, 30], streetW: [0.3, 18.4], streetE: [0.3, 18.4], streetFar: [0.3, 18.4], behind: [0.4, -1.2], courtW: [0, -7], courtE: [0, -7], courtN: [-1, -12], courtNW: [-1, -12], courtS: [0, -12] }, out = {};
@@ -49,7 +49,9 @@ const save = (name, url) => fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(u
         const hy = tgt.y + tgt.h - 0.12, aim = [tgt.x + (R() - 0.5) * 0.22, hy + (R() - 0.5) * 0.28, tgt.z + (R() - 0.5) * 0.22];
         cam.yaw = Math.atan2(-(aim[0] - P.head[0]), -(aim[2] - P.head[2])); cam.pitch = Math.atan2(aim[1] - P.head[1], td);
         if (!out.stills[b && b.id] && b) snap(b.id, -cam.pitch);
-        if (P.mag === 0) { if (P.reserve > 0) P.reload(null); else keys.add('KeyS'); }
+        if (P.mag === 0 && P.reserve > 0) P.reload(null);
+        else if (P.mag === 0 && Z.gore.loot.length) { let l = Z.gore.loot[0]; for (const q of Z.gore.loot) if (Math.hypot(q.x - P.head[0], q.z - P.head[2]) < Math.hypot(l.x - P.head[0], l.z - P.head[2])) l = q; cam.yaw = Math.atan2(-(l.x - P.head[0]), -(l.z - P.head[2])); cam.pitch = 0; keys.add('KeyW'); out.fetch = (out.fetch || 0) + 1; }
+        else if (P.mag === 0) keys.add('KeyS');
         else if (W.now - P.lastShot > 0.45 && W.now > P.reloadUntil) zl.state.fireReq = true, out.shots++;
       } else {
         if (P.armed && P.mag < P.cfg.mag && P.reserve > 0 && W.now > P.reloadUntil) P.reload(null);

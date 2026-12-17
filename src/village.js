@@ -41,7 +41,7 @@ export const VILLAGE = {
     { k: 'fence', a: [5.6, 35], b: [6.4, 28] }, { k: 'fence', a: [-3, 36], b: [-4.4, 29.5] },
     { k: 'cart', c: [-3.2, 16.6], yaw: 0.35 },
     { k: 'barrel', c: [4.1, 13.9], r: 0.32 }, { k: 'barrel', c: [4.5, 14.6], r: 0.3 }, { k: 'crate', c: [-4.3, 6.3], s: [0.4, 0.4, 0.4], yaw: 0.5 },
-    { k: 'crate', c: [4.3, 2.8], s: [0.45, 0.36, 0.45], yaw: 0.1 }, { k: 'barrel', c: [-4.2, -4.4], r: 0.32 },
+    { k: 'crate', c: [4.3, 2.8], s: [0.45, 0.36, 0.45], yaw: 0.1, ammo: true }, { k: 'barrel', c: [-4.2, -4.4], r: 0.32 },
     { k: 'well', c: [0, -16], r: 1.0 },
     { k: 'crate', c: [2.3, -14.2], s: [0.4, 0.36, 0.4], yaw: 0.4, ammo: true },
     { k: 'barrel', c: [-6.6, -19.6], r: 0.32 }, { k: 'crate', c: [6.6, -20.8], s: [0.42, 0.42, 0.42], yaw: -0.3 },
@@ -51,7 +51,7 @@ export const VILLAGE = {
   spawns: {
     first: [-8.6, 19.2], // behind the first cottage's north side, seen from the road above
     streetW: [-12.4, 5.2], streetE: [12.6, 4.4], streetFar: [1.2, -8.4], behind: [12.4, 15],
-    courtW: [-22, -16.6], courtE: [22, -19.4], courtN: [6.4, -38], courtNW: [-17, -32], courtS: [-1.4, 3.2],
+    courtW: [-22, -16.6], courtE: [22, -19.4], courtN: [-3.5, -38], courtNW: [-17, -32], courtS: [13, 1],
   },
   checkpoints: { start: [3.4, 41.5, 0.12], street: [0.3, 21, 0], court: [0, -5.5, 0] },
 };

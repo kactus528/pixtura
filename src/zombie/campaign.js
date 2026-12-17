@@ -18,7 +18,7 @@ export const STAGES = {
   village: {
     title: 'STAGE 1 · THE ABANDONED VILLAGE', next: 'Stage 2 is not built yet', checkpoints: VILLAGE.checkpoints,
     // pickups laid out when the stage (re)starts: on the crates flagged gun / ammo in the map; beat = the beat they belong to
-    pickups: [{ on: 'gun', kind: 'gun', beat: 0 }, { on: 'ammo', near: [5.9, 38.7], ammo: 24, beat: 0 }, { on: 'ammo', near: [2.3, -14.2], ammo: 24, beat: 4 }],
+    pickups: [{ on: 'gun', kind: 'gun', beat: 0 }, { on: 'ammo', near: [5.9, 38.7], ammo: 24, beat: 0 }, { on: 'ammo', near: [4.3, 2.8], ammo: 12, beat: 2 }, { on: 'ammo', near: [2.3, -14.2], ammo: 36, beat: 4 }],
     beats: [
       { id: 'arrival', cp: 'start',
         enter: (c) => { c.say('STAGE 1 · THE ABANDONED VILLAGE', 6); c.later(7, () => { if (!c.P.armed) c.say('a pistol lies on the crate beside the road', 8); }); },
@@ -32,8 +32,8 @@ export const STAGES = {
         done: (c) => c.cleared('street') || c.z() < -7 },
       { id: 'behind', ready: (c) => c.z() < -0.8, // past the sixth cottage: one comes up the street behind, groaning, its steps on the road
         enter: (c) => c.later(2.2, () => c.spawn('behind', { tag: 'behind', groan: 0.2, loud: true })),
-        done: (c) => c.cleared('behind') || c.t() > 45 },
-      { id: 'court', cp: 'court', ready: (c) => c.dCourt() < 9.8,
+        done: (c) => c.cleared('behind') || c.t() > 45 || c.dCourt() < 9.8 }, // or the courtyard comes first: it plays on there
+      { id: 'court', cp: 'court', ready: (c) => c.dCourt() < 9.8 || c.z() < -20,
         enter: (c) => { c.spawn('courtW', { tag: 'court', groan: 0.6 }); c.spawn('courtE', { tag: 'court', groan: 1.8 });
           c.later(5.5, () => { c.spawn('courtN', { tag: 'court', groan: 0.4 }); c.spawn('courtNW', { tag: 'court', groan: 1.5 }); });
           c.when(() => c.t() > 13 || c.alive('court') <= 1, () => c.spawn('courtS', { tag: 'court', groan: 0.3, loud: true })); },
