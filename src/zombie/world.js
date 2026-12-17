@@ -20,6 +20,8 @@ import { rng } from '../sound/synth.js';
 import { understoryFor } from '../battlefield.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const RB = 1 << 20; // obstacle ids from here up are buildings and boxes (oriented rectangles: src/village.js)
+const local = (o, x, z) => { const dx = x - o.cx, dz = z - o.cz; return [dx * o.c - dz * o.s, dx * o.s + dz * o.c]; };
 
 export class EnvWorld {
   constructor(opt = {}) {
@@ -69,7 +71,12 @@ export class EnvWorld {
       const r = Math.max(0.12, tr.rad[0] * s * 0.9), i = circ.length; circ.push({ x: t.pos[0], z: t.pos[2], r, h: pr.height * s });
       put(t.pos[0] - r, t.pos[2] - r, t.pos[0] + r, t.pos[2] + r, i);
     }
-    this.ob = { n, cells, circ, caps };
+    const rects = [];
+    if (bf.village) { // the village: barrels, posts and the well as circles; cottages, crates and the cart as oriented boxes
+      for (const c of bf.village.circles) { const i = circ.length; circ.push({ x: c.x, z: c.z, r: c.r, h: c.h }); put(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r, i); }
+      for (const o of bf.village.rects) { const i = rects.length, e = Math.hypot(o.w, o.d); rects.push(o); put(o.cx - e, o.cz - e, o.cx + e, o.cz + e, RB + i); }
+    }
+    this.ob = { n, cells, circ, caps, rects };
   }
   // navigation cost per 2 m cell: open ground 1, understory and slope cost more, cells mostly filled by trunks or logs avoided
   navGrid() {
@@ -77,7 +84,9 @@ export class EnvWorld {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const k = j * n + i, h = A.h[k], hx = A.h[j * n + Math.min(n - 1, i + 1)] - A.h[j * n + Math.max(0, i - 1)], hz = A.h[Math.min(n - 1, j + 1) * n + i] - A.h[Math.max(0, j - 1) * n + i];
       const slope = Math.hypot(hx, hz) / (2 * A.cs);
-      let fill = 0; for (const o of this.ob.cells[k]) fill += o >= 0 ? Math.PI * this.ob.circ[o].r ** 2 : 0.6;
+      let fill = 0; for (const o of this.ob.cells[k]) { if (o >= RB) { const R = this.ob.rects[o - RB], [lx, lz] = local(R, -A.half + (i + 0.5) * A.cs, -A.half + (j + 0.5) * A.cs);
+        const q = Math.max(Math.abs(lx) - R.w, Math.abs(lz) - R.d); fill += q < 0.35 ? 99 : q < 1 ? 0.8 : 0; continue; } // a building on the cell's centre closes it
+        fill += o >= 0 ? Math.PI * this.ob.circ[o].r ** 2 : 0.6; }
       cost[k] = slope > 0.9 || fill > 2.4 ? Infinity : 1 + 0.6 * A.veg[k] + 2.5 * Math.max(0, slope - 0.25) + 0.4 * fill; void h;
     }
     this.cost = cost;
@@ -113,6 +122,10 @@ export class EnvWorld {
       let moved = false;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const o of ob.cells[j * n + i]) {
         let px, pz, rr;
+        if (o >= RB) { const R = ob.rects[o - RB], [lx, lz] = local(R, x, z), qx = clamp(lx, -R.w, R.w), qz = clamp(lz, -R.d, R.d), ex = lx - qx, ez = lz - qz, e = Math.hypot(ex, ez);
+          let nx, nz; if (e > 1e-5) { if (e >= r) continue; nx = qx + ex / e * r; nz = qz + ez / e * r; }
+          else { const fx = R.w - Math.abs(lx), fz = R.d - Math.abs(lz); if (fx < fz) { nx = Math.sign(lx || 1) * (R.w + r); nz = lz; } else { nx = lx; nz = Math.sign(lz || 1) * (R.d + r); } }
+          x = R.cx + nx * R.c + nz * R.s; z = R.cz - nx * R.s + nz * R.c; moved = true; continue; }
         if (o >= 0) { const c = ob.circ[o]; px = c.x; pz = c.z; rr = c.r; }
         else { const c = ob.caps[~o]; if (y != null && y + 0.35 > c.top) continue; const ex = c.bx - c.ax, ez = c.bz - c.az, L2 = ex * ex + ez * ez || 1e-6, t = clamp(((x - c.ax) * ex + (z - c.az) * ez) / L2, 0, 1); px = c.ax + ex * t; pz = c.az + ez * t; rr = c.r; }
         const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz), m = rr + r;
@@ -124,14 +137,20 @@ export class EnvWorld {
   }
   // a ray along the ground plane against trunks (bullets): the distance to the first trunk within maxD, or Infinity
   rayTrunk(ox, oy, oz, dx, dy, dz, maxD) {
-    const ob = this.ob, l = Math.hypot(dx, dz); if (l < 1e-6) return Infinity; let best = Infinity;
+    const ob = this.ob, l = Math.hypot(dx, dz); this.rayHit = null; if (l < 1e-6) return Infinity; let best = Infinity;
     const seen = new Set(), step = 1;
     for (let s = 0; s <= maxD; s += step) {
       const x = ox + dx * s, z = oz + dz * s, i = Math.floor((x + AC.half) / 2), j = Math.floor((z + AC.half) / 2);
       for (let jj = j - 1; jj <= j + 1; jj++) for (let ii = i - 1; ii <= i + 1; ii++) { if (ii < 0 || jj < 0 || ii >= ob.n || jj >= ob.n) continue;
-        for (const o of ob.cells[jj * ob.n + ii]) { if (o < 0 || seen.has(o)) continue; seen.add(o); const c = ob.circ[o];
+        for (const o of ob.cells[jj * ob.n + ii]) { if (o < 0 || seen.has(o)) continue; seen.add(o);
+          if (o >= RB) { const R = ob.rects[o - RB], [lx, lz] = local(R, ox, oz), ux = dx * R.c - dz * R.s, uz = dx * R.s + dz * R.c; // slabs in the box's frame
+            let t0 = 0, t1 = maxD, ax = 0; for (const [p, u, h, k] of [[lx, ux, R.w, 0], [lz, uz, R.d, 1]]) { if (Math.abs(u) < 1e-9) { if (Math.abs(p) > h) { t0 = Infinity; break; } continue; }
+              let a = (-h - p) / u, b = (h - p) / u; if (a > b) [a, b] = [b, a]; if (a > t0) { t0 = a; ax = k; } t1 = Math.min(t1, b); }
+            if (t0 > t1 || t0 >= best || t0 > maxD) continue; const y = oy + dy * t0; if (y < R.y0 || y > R.top) continue;
+            best = t0; const s0 = ax === 0 ? -Math.sign(ux) : -Math.sign(uz), nl = ax === 0 ? [s0, 0] : [0, s0]; this.rayHit = { kind: R.prop || 'wall', n: [nl[0] * R.c + nl[1] * R.s, 0, -nl[0] * R.s + nl[1] * R.c] }; continue; }
+          const c = ob.circ[o];
           const fx = ox - c.x, fz = oz - c.z, a = dx * dx + dz * dz, b = 2 * (fx * dx + fz * dz), cc = fx * fx + fz * fz - c.r * c.r, disc = b * b - 4 * a * cc; if (disc < 0) continue;
-          const t = (-b - Math.sqrt(disc)) / (2 * a); if (t < 0 || t > maxD) continue; const y = oy + dy * t; if (y < this.H(c.x, c.z) - 0.2 || y > this.H(c.x, c.z) + Math.min(c.h, 6)) continue; if (t < best) best = t; } }
+          const t = (-b - Math.sqrt(disc)) / (2 * a); if (t < 0 || t > maxD) continue; const y = oy + dy * t; if (y < this.H(c.x, c.z) - 0.2 || y > this.H(c.x, c.z) + Math.min(c.h, 6)) continue; if (t < best) { best = t; this.rayHit = { kind: 'trunk' }; } } }
       if (best < s) break;
     }
     return best;

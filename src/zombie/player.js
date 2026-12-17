@@ -20,7 +20,7 @@ export class ZPlayer {
     const c = this.cfg; this.hp = c.health; this.alive = true; this.deadT = 0; this.mag = c.mag; this.reserve = c.ammo; this.reloadUntil = 0;
     this.lastShot = -9; this.recoil = 0; this.flashUntil = 0; this.hurtT = -9; this.vy = 0; this.crouch = false; this.moving = false; this.sprint = false;
     this.turning = 0; this.vig = 0; this.shots = 0; this.hits = 0; this.head = [0, 1.7, 0]; this.gun = null; this.off = null; this.pads = [];
-    this.lastHit = null; this.snapArmed = true;
+    this.lastHit = null; this.snapArmed = true; this.armed = c.armed !== false; // the campaign starts unarmed: the pistol is picked up
   }
   place(x, z, yaw) { const W = this.W; [x, z] = W.collide(x, z, 0.3); this.rig.pos = [x, W.H(x, z), z]; this.rig.yaw = yaw; this.vy = 0; }
   // ---- movement: move = world [x, z] in m/s from the stick; head = the head's world position (room-scale included)
@@ -50,7 +50,7 @@ export class ZPlayer {
   // ---- the gun: frame = { o, X, Y, Z } (barrel along -Z), now = world time
   trigger(frame, horde, pads) {
     const W = this.W, c = this.cfg, t = W.now;
-    if (!this.alive || !frame) return null;
+    if (!this.alive || !frame || !this.armed) return null;
     if (t < this.reloadUntil || t - this.lastShot < c.rate) return null;
     const mz = this.muzzle(frame);
     if (this.mag <= 0) { W.sound({ kind: 'dry', x: mz[0], y: mz[1], z: mz[2], db: 48, src: 'player', who: 'you (dry fire)' }, { name: 'dry', cat: 'weapon', prio: 10 }); this.lastShot = t; this.buzz(pads, 0.2, 20); return null; }
@@ -67,12 +67,13 @@ export class ZPlayer {
       W.sound({ kind: 'impact', x: p[0], y: p[1], z: p[2], db: 66, src: 'player', who: 'you (hit a zombie)' }, { name: 'hit_flesh', cat: 'weapon', prio: 20 });
       this.lastHit = { what: hz.part, killed, d: best, t }; return this.lastHit;
     }
-    if (horde.gore) horde.gore.hole(p, d, tt === best); // every shot leaves a mark
+    const wall = tt === best && W.rayHit && W.rayHit.n; // a cottage, crate or cart: the hole lies on the struck face
+    if (horde.gore) horde.gore.hole(p, d, tt === best, wall || null); // every shot leaves a mark
     W.sound({ kind: 'impact', x: p[0], y: p[1], z: p[2], db: tt === best ? 74 : 62, src: 'player', who: 'you (bullet impact)' }, { name: tt === best ? 'hit_wood' : 'step_dirt', cat: 'weapon', prio: 15, rate: tt === best ? 1 : 0.7 });
     this.lastHit = { what: tt === best ? 'tree' : 'ground', d: best, t }; return this.lastHit;
   }
   reload(frame) {
-    const W = this.W, c = this.cfg, t = W.now; if (!this.alive || t < this.reloadUntil || this.mag >= c.mag || (!c.unlimited && this.reserve <= 0)) return false;
+    const W = this.W, c = this.cfg, t = W.now; if (!this.alive || !this.armed || t < this.reloadUntil || this.mag >= c.mag || (!c.unlimited && this.reserve <= 0)) return false;
     const take = c.unlimited ? c.mag - this.mag : Math.min(c.mag - this.mag, this.reserve);
     this.reloadUntil = t + c.reloadTime; this.pendingAmmo = take; if (!c.unlimited) this.reserve -= take;
     const mz = frame ? this.muzzle(frame) : this.head;
@@ -107,7 +108,8 @@ export class ZPlayer {
   // ---- shapes: the gun, the hands, the muzzle flash; capsules as [A, ra, B, rb, tones, emissive]
   shapes(out) {
     const f = this.gun, t = this.W.now;
-    if (f) {
+    if (f && !this.armed) out.push([this.local(f, [0, -0.01, 0.02]), 0.045, this.local(f, [0, -0.04, 0.045]), 0.04, SKIN, 0]); // an empty hand
+    else if (f) {
       const k = this.recoil, ca = Math.cos(k * 0.32), sa = Math.sin(k * 0.32), piv = [0, -0.05, 0.03];
       const L = (p) => { const y = p[1] - piv[1], z = p[2] - piv[2]; return this.local(f, [p[0], piv[1] + y * ca - z * sa, piv[2] + y * sa + z * ca + k * 0.025]); };
       const reloading = t < this.reloadUntil, drop = reloading ? 0.05 * Math.sin(Math.PI * clamp((this.reloadUntil - t) / this.cfg.reloadTime, 0, 1)) : 0;

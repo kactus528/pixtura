@@ -10,6 +10,7 @@ export const G_DEFAULTS = { blood: true, bloodAmount: 1, marks: 300, headshotKil
 export const BLOOD = [[0.2, 0.012, 0.012], [0.4, 0.025, 0.02], [0.58, 0.06, 0.045]];
 const POOL = [[0.11, 0.008, 0.008], [0.24, 0.015, 0.012], [0.34, 0.03, 0.022]];
 const HOLE_WOOD = [[0.04, 0.03, 0.02], [0.07, 0.05, 0.035], [0.1, 0.075, 0.05]], HOLE_DIRT = [[0.05, 0.04, 0.03], [0.09, 0.07, 0.05], [0.13, 0.1, 0.07]];
+const PISTOL = [[0.05, 0.05, 0.06], [0.13, 0.13, 0.15], [0.3, 0.3, 0.33]];
 const MAG = [[0.2, 0.2, 0.23], [0.42, 0.42, 0.47], [0.75, 0.75, 0.8]], BOX = [[0.12, 0.14, 0.06], [0.24, 0.28, 0.12], [0.36, 0.4, 0.2]], BRASS = [[0.45, 0.33, 0.1], [0.75, 0.58, 0.2], [0.95, 0.82, 0.4]], GLINT = [[1, 0.9, 0.5], [1, 0.9, 0.5], [1, 0.95, 0.7]];
 
 export class Gore {
@@ -24,7 +25,8 @@ export class Gore {
     if (this.marks.length > max) this.marks.length = max;
   }
   groundMark(x, z, r, tones, grow) { const n = this.gN(x, z), y = this.W.H(x, z) + 0.035; this.mark([x, y, z], n, r, tones, grow); }
-  hole(p, d, tree) { // a bullet hole where a shot struck bark or earth
+  hole(p, d, tree, n0 = null) { // a bullet hole where a shot struck bark or earth (n0: the struck face's normal: walls, crates)
+    if (n0) { this.mark([p[0] + n0[0] * 0.02, p[1], p[2] + n0[2] * 0.02], n0, 0.025, HOLE_WOOD); return; }
     if (tree) { const l = Math.hypot(d[0], d[2]) || 1, n = [-d[0] / l, 0, -d[2] / l]; this.mark([p[0] + n[0] * 0.03, p[1], p[2] + n[2] * 0.03], n, 0.022, HOLE_WOOD); }
     else this.groundMark(p[0], p[2], 0.03, HOLE_DIRT);
   }
@@ -67,6 +69,11 @@ export class Gore {
     for (const m of this.marks) { if (!near(m.p, maxD)) continue; const r = m.grow ? m.r * (0.2 + 0.8 * clamp((t - m.t0) / m.grow, 0, 1) ** 0.5) : m.r;
       out.push([m.p, r, [m.p[0] + m.n[0], m.p[1] + m.n[1], m.p[2] + m.n[2]], r, m.tones, 2]); }
     for (const b of this.loot) { if (!near([b.x, 0, b.z], maxD + 20)) continue;
+      if (b.kind === 'gun') { // the campaign's pistol, lying on its crate, and the same pistol floating still above it with a glint
+        const fx = Math.cos(b.yaw) * 0.1, fz = Math.sin(b.yaw) * 0.1, my = b.y + 0.75;
+        for (const y of [b.y + 0.03, my]) { out.push([[b.x - fx, y + 0.06, b.z - fz], 0.022, [b.x + fx * 1.2, y + 0.06, b.z + fz * 1.2], 0.02, PISTOL, 0]); out.push([[b.x - fx * 0.7, y + 0.05, b.z - fz * 0.7], 0.02, [b.x - fx * 1.0, y - 0.06, b.z - fz * 1.0], 0.018, PISTOL, 0]); }
+        if ((t - b.t0) % 1.1 < 0.3) out.push([[b.x, my + 0.22, b.z], 0.035, [b.x, my + 0.22, b.z], 0.035, GLINT, 1]);
+        continue; }
       const fx = Math.cos(b.yaw) * 0.11, fz = Math.sin(b.yaw) * 0.11, rx = -fz * 0.4, rz = fx * 0.4;
       out.push([[b.x - fx, b.y, b.z - fz], 0.06, [b.x + fx, b.y, b.z + fz], 0.06, BOX, 0]); // the box
       for (const s of [-1, 0, 1]) out.push([[b.x + rx * s - fx * 0.3, b.y + 0.06, b.z + rz * s - fz * 0.3], 0.014, [b.x + rx * s - fx * 0.3, b.y + 0.1, b.z + rz * s - fz * 0.3], 0.012, BRASS, 0]); // cartridges

@@ -46,7 +46,7 @@ export class Atmosphere {
   // ---- lifecycle
   enable(scene, R, S, ctxIn) { // call from a user gesture (creates and resumes the AudioContext synchronously)
     if (this.on) return this.ready;
-    if (!scene || !scene.bf || scene.bf.layout !== 'forest') { this.status = 'Atmospheric sound runs in the Forest Walk.'; return Promise.resolve(false); }
+    if (!scene || !scene.bf || (scene.bf.layout !== 'forest' && scene.bf.layout !== 'village')) { this.status = 'Atmospheric sound runs in the Forest Walk.'; return Promise.resolve(false); }
     const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!ctxIn && !AC) { this.status = 'Web Audio is not available in this browser.'; return Promise.resolve(false); }
     this.ctx = ctxIn || new AC({ latencyHint: 'interactive' }); this.offline = !!ctxIn && typeof ctxIn.startRendering === 'function';

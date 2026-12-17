@@ -34,8 +34,8 @@ export class Horde {
     for (let k = 0; k < 300; k++) { x = (r() * 2 - 1) * (A.half - 6); z = (r() * 2 - 1) * (A.half - 6); const c = W.cost[Math.floor((z + A.half) / A.cs) * A.n + Math.floor((x + A.half) / A.cs)]; if (isFinite(c) && Math.hypot(x - near[0], z - near[2]) > minD && (k > 200 || W.sight(x, W.H(x, z) + 1.6, z, near[0], near[1], near[2], 60) < 0.05)) break; }
     [x, z] = W.collide(x, z, 0.35); return [x, z];
   }
-  spawn(near, minD = 25) {
-    const W = this.W, r = this.r, [x, z] = this.place(near, minD);
+  spawn(near, minD = 25, at = null) {
+    const W = this.W, r = this.r, [x, z] = at || this.place(near, minD);
     const Z = { id: (this.nid = (this.nid || 0) + 1), x, z, y: W.H(x, z), yaw: r() * 6.283, state: 'idle', until: W.now + 2 + 6 * r(), tx: x, tz: z, hp: this.cfg.hp,
       speed: 0, phase: r() * 6.283, h: 1.62 + 0.18 * r(), aware: 0, lastSeen: null, seenT: -99, nextGroan: W.now + 4 + 10 * r(), stepAcc: 0, attackT: 0, cool: 0, hitT: -9, deadT: 0, fallDir: 1,
       aiNext: W.now + r() / this.cfg.aiHz, shirt: CLOTH[Math.floor(r() * CLOTH.length)], gait: 0.85 + 0.3 * r(), lean: 0.15 + 0.2 * r(), shapes: null, poseF: -1, interest: -99, heardT: -99 };
@@ -43,6 +43,14 @@ export class Horde {
       threshold: 0, react: () => 0.25 + 0.5 * this.r(), onHear: (ev, L, d, t) => this.hear(Z, ev, L, d, t) };
     this.syncEar(Z); W.eco.addEar(Z.ear); this.list.push(Z); return Z;
   }
+  // the campaign's zombies: one at a given spot (o: state, yaw, called: it comes for the player, groan: seconds to its first groan)
+  spawnAt(x, z, o = {}) {
+    [x, z] = this.W.collide(x, z, 0.3); const Z = this.spawn(null, 0, [x, z]); Object.assign(Z, { x, z, y: this.W.H(x, z), tx: x, tz: z, yaw: o.yaw ?? Z.yaw, state: o.state || 'idle', until: this.W.now + (o.until ?? 30), shapes: null, tag: o.tag || null });
+    if (o.called) { Z.called = true; Z.calledT = Z.calledAt = this.W.now; Z.calledBest = 1e9; }
+    if (o.groan != null) Z.nextGroan = this.W.now + o.groan;
+    this.syncEar(Z); return Z;
+  }
+  clear() { for (const z of this.list.slice()) this.remove(z); }
   syncEar(Z) { const e = Z.ear; e.x = Z.x; e.y = Z.y; e.z = Z.z; e.alive = Z.state !== 'dead'; e.threshold = 34 - 8 * (this.cfg.detection - 1); }
   relink() { for (const Z of this.list) this.W.eco.addEar(Z.ear); } // after the world rebakes (new ecosystem)
   // ---- hearing (event-driven, from the ecosystem's time wheel)

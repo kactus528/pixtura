@@ -13,6 +13,7 @@ import { generateUnderstory } from './understory.js';
 import { runSync, within, keeping } from './loading.js';
 import { coniferParams, CONIFER_KEYS, CONIFER_SPECIES, LOG_PROTOS } from './conifer.js';
 import { OVERLAY_ROWS } from './materials.js';
+import { VILLAGE, floorDist, padK, treeK, buildVillage } from './village.js';
 
 export const BF = {
   half: 48, hmStep: 0.5, // heightmap: 0.5 m grid over the whole +-48 m map
@@ -95,15 +96,22 @@ export const LAYOUTS = {
   battlefield: { paths: PATHS, clearings: CLEARINGS, minD: 2.8, pathClear: 2.6, populations: [1, 10, 25, 50, 100, 250, 500], first: [-9, -9], pathW: [0.8, 3.5] },
   forest: { paths: [loop, [[-30, 2], [-18, 7], [-7, -2], [4, 5], [15, -3], [30, 1]]], clearings: [{ c: [10, -14], r: 4.5 }], minD: 2.1, pathClear: 1.4,
     populations: [100, 250, 500, 750, 1000], first: null, pathW: [0.5, 2.0], walk: loop },
+  // the Arcade Campaign's first stage (src/village.js): a road through an abandoned village into the forest
+  village: { paths: [VILLAGE.road, VILLAGE.depart], clearings: [{ c: VILLAGE.court.c, r: VILLAGE.court.r }, { c: [3, 38], r: 5 }], minD: 2.4, pathClear: 2.2,
+    populations: [150, 250, 350], first: null, pathW: [1.0, 2.8], floor: floorDist, pads: padK, treeK, village: true },
 };
 let LY = LAYOUTS.battlefield;
-export function pathDist(x, z) { let d = 1e9; for (const P of LY.paths) for (let i = 0; i < P.length - 1; i++) d = Math.min(d, segDist(x, z, P[i], P[i + 1])); return d; }
+export function pathDist(x, z) { let d = 1e9; for (const P of LY.paths) for (let i = 0; i < P.length - 1; i++) d = Math.min(d, segDist(x, z, P[i], P[i + 1])); return LY.floor ? Math.min(d, LY.floor(x, z)) : d; }
 function clearingK(x, z) { let k = 0; for (const c of LY.clearings) k = Math.max(k, 1 - smooth(c.r * 0.7, c.r + 3, Math.hypot(x - c.c[0], z - c.c[1]))); return k; }
 let TERRAIN = 'forest';
 function rawHeight(x, z) {
   let h = 1.3 + 3.4 * vnoise(x / 23 + 5.3, z / 23 + 1.7) + 1.3 * vnoise(x / 9.5 + 2.1, z / 9.5 + 8.4) + 0.25 * vnoise(x / 3.3, z / 3.3);
   h += 3.2 * Math.exp(-((x + 30) ** 2 + (z - 26) ** 2) / 260) + 2.4 * Math.exp(-((x - 34) ** 2 + (z + 6) ** 2) / 180); // two hills
   if (TERRAIN === 'slopes') h = h * 1.6 + 0.24 * (40 - z) + 2.6 * vnoise(x / 13 + 7.7, z / 31 + 1.1) + 1.4 * Math.sin(x / 7.5 + 2 * vnoise(x / 20, z / 20)) * smooth(-30, 20, -z); // a mountainside rising to the north (-z) with spurs and gullies
+  if (TERRAIN === 'village') { // a shallow valley: the start on a rise in the south, low hills east and west, rising gently north into the forest
+    h = 1.0 + 1.2 * vnoise(x / 23 + 5.3, z / 23 + 1.7) + 0.5 * vnoise(x / 9.5 + 2.1, z / 9.5 + 8.4) + 0.2 * vnoise(x / 3.3, z / 3.3);
+    h += 4.2 * smooth(24, 44, z) + 3 * smooth(20, 46, Math.abs(x)) * (0.7 + 0.6 * vnoise(x / 11, z / 13)) + 1.4 * smooth(30, 50, -z);
+  }
   if (TERRAIN === 'meadow') h = h * 0.75 + 0.012 * (x * x + z * z) * 0.12; // a shallow basin: the meadow sits in the middle of the loop
   return h;
 }
@@ -115,6 +123,7 @@ function buildHeightmap() {
     // clearings flatten toward a gentle local level; paths are eased into the slope
     const ck = clearingK(x, z); if (ck > 0) h = h * (1 - 0.55 * ck) + rawHeight(x * 0.2, z * 0.2) * 0.55 * ck;
     const pk = 1 - smooth(LY.pathW[0], LY.pathW[1], pathDist(x, z)); h -= 0.12 * pk;
+    if (LY.pads) { const [k, at] = LY.pads(x, z); if (k > 0) { const c = VILLAGE.houses[at].c; h = h * (1 - k) + rawHeight(c[0], c[1]) * k; } } // level pads under the cottages
     hm[j * n + i] = h;
   }
   return { n, hm };
@@ -246,7 +255,7 @@ function placeTrees(H, n = 500) {
   const r = rng(2024), out = [], minD = LY.minD;
   const ok = (x, z) => Math.abs(x) < BF.half - 3 && Math.abs(z) < BF.half - 3 && pathDist(x, z) > LY.pathClear && clearingK(x, z) < 0.05
     && Math.abs(H(x + 1, z) - H(x - 1, z)) < 0.55 && Math.abs(H(x, z + 1) - H(x, z - 1)) < 0.55
-    && out.every((t) => Math.hypot(t.pos[0] - x, t.pos[2] - z) > minD);
+    && out.every((t) => Math.hypot(t.pos[0] - x, t.pos[2] - z) > minD) && (!LY.treeK || r() < LY.treeK(x, z));
   const add = (x, z) => {
     const variant = Math.floor(r() * BF_PROTOS.length);
     out.push({ pos: [x, H(x, z) - 0.04, z], variant, scale: 0.82 + r() * 0.4, turn: (r() * 2 - 1) * BF.turn, mirror: r() < 0.5 ? 1 : 0, tint: r() * 2 - 1 });
@@ -335,6 +344,14 @@ export const FOREST_PRESETS = {
   canopy: { x: -20.5, z: 6, up: 1.7, yaw: -0.4, pitch: -0.55 },
   glade: { x: 10, z: -14, up: 1.7, yaw: 2.6, pitch: 0.02 },
 };
+export const VILLAGE_PRESETS = {
+  start: { x: 3.4, z: 41.5, up: 1.7, yaw: 0.12, pitch: 0.1 },
+  street: { x: 0.3, z: 17, up: 1.7, yaw: 0, pitch: 0.02 },
+  court: { x: -1, z: -8.5, up: 1.7, yaw: 0.05, pitch: 0.03 },
+  over: { x: 16, z: 34, up: 14, yaw: 0.45, pitch: 0.42 },
+};
+// the village's materials: stone cottages with timber frames and old wooden shingles, rubble footings, plank doors
+export const VILLAGE_SLOTS = { BARK: 'oakBark', FOLIAGE: 'oakLeaves', GRASS: 'lawn', WALL: 'cottageStone', PLINTH: 'cyclopean', TIMBER: 'timber', GATE: 'oldPlanks', ROOF: 'woodShingles', ROCK: 'naturalRock', IRON: 'iron' };
 const presetsOn = (H, PR = BF_PRESETS) => Object.fromEntries(Object.entries(PR).map(([k, p]) => [k, { pos: [p.x, H(p.x, p.z) + p.up, p.z], yaw: p.yaw, pitch: p.pitch }]));
 // impostor cells: one square per (prototype, direction), side 2 * rho (the bounding sphere around the crown centre),
 // a multiple of 4 texels at the base level so the two coarser levels stay aligned; one row of 16 azimuths per elevation
@@ -374,6 +391,7 @@ function* battlefieldGen(opt, biome) {
   const hmd = buildHeightmap(), H = sampler(hmd);
   const b = new Builder();
   buildGroundMesh(b, H);
+  const vil = LY.village ? buildVillage(b, H) : null; // cottages and props into the static mesh
   yield { stage: 'Growing trees', p: 0.12 };
   const P = yield* within(biome ? prototypeSteps(protoSet(biome.mix, true, biome.sprayK || 1)) : prototypeSteps(), 0.12, 0.85, 'Growing trees');
   yield { stage: 'Planting the forest', p: 0.85 };
@@ -390,14 +408,17 @@ function* battlefieldGen(opt, biome) {
   const env = buildSiteEnv(site);
   // bake origin for the prototypes: a quiet grass spot, so the environment maps give neutral wear and moisture
   const bakeO = [-36, H(-36, -36), -36];
-  const population = biome ? trees.length : LY.populations.includes(opt.population) ? opt.population : opt.layout === 'forest' ? 500 : 50;
+  const population = biome ? trees.length : LY.populations.includes(opt.population) ? opt.population : opt.layout === 'forest' ? 500 : vil ? 350 : 50;
+  const V = VILLAGE.start;
   return {
     name: 'battlefield', data: new Float32Array(b.d), count: b.count, env, height: H, hazeBase: -20, hour: 15.0,
     emph: bakeEmphasis([{ a: [-48, 2, 3], b: [48, 2, 3], r: 60, w: 0.6 }]),
-    firePos: [0, -100, 0], presets: presetsOn(H, opt.layout === 'forest' ? FOREST_PRESETS : BF_PRESETS), slots: { BARK: 'oakBark', FOLIAGE: 'oakLeaves', GRASS: 'lawn' },
-    player: opt.layout === 'forest' ? { pos: [FOREST_PRESETS.trail.x, H(FOREST_PRESETS.trail.x, 0), 0], yaw: Math.PI } : { pos: [6, H(6, 15), 15], yaw: 0.35 },
+    firePos: [0, -100, 0], presets: presetsOn(H, vil ? VILLAGE_PRESETS : opt.layout === 'forest' ? FOREST_PRESETS : BF_PRESETS),
+    slots: vil ? VILLAGE_SLOTS : { BARK: 'oakBark', FOLIAGE: 'oakLeaves', GRASS: 'lawn' },
+    player: vil ? { pos: [V.x, H(V.x, V.z), V.z], yaw: V.yaw } : opt.layout === 'forest' ? { pos: [FOREST_PRESETS.trail.x, H(FOREST_PRESETS.trail.x, 0), 0], yaw: Math.PI } : { pos: [6, H(6, 15), 15], yaw: 0.35 },
     shadow: { c: [0, 4, 0], ext: 52 },
-    bf: { ...P, trees, population, populations: pops, layout: opt.layout || 'battlefield', H, understoryOn: opt.layout === 'forest', walk: LY.walk ? LY.walk.map(([x, z]) => [x, H(x, z), z]) : null, hm: hmd, bakeO, imp: impostorLayout(P.protos), vimp: vimpLayout(P.protos),
+    ...(vil ? { hour: 16.4, hazeBase: -14 } : {}), // warm late-afternoon sun over the village
+    bf: { ...P, trees, population, populations: pops, layout: opt.layout || 'battlefield', H, understoryOn: opt.layout === 'forest' || !!vil, village: vil, walk: LY.walk ? LY.walk.map(([x, z]) => [x, H(x, z), z]) : null, hm: hmd, bakeO, imp: impostorLayout(P.protos), vimp: vimpLayout(P.protos),
       biome, stand, ly: LY, terrain: TERRAIN },
   };
 }

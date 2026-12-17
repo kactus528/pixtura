@@ -56,11 +56,12 @@ const SCENES = {
   // Zombie Lab: the Forest Walk map (its own density, 350 trees by default), played on foot
   zombie: { build: () => buildBattlefieldScene({ layout: 'forest', population: 500 }), steps: () => battlefieldSteps({ layout: 'forest', population: 500 }), title: 'Zombie Lab', labels: { trail: 'On the trail', dense: 'Dense woods', canopy: 'Under the canopy', glade: 'Small glade' } },
   // Terrain Lab: the volumetric terrain prototype (caves, arch, tunnels as real geometry), see TERRAIN.md
+  village: { build: () => buildBattlefieldScene({ layout: 'village', population: 350 }), steps: () => battlefieldSteps({ layout: 'village', population: 350 }), title: 'Arcade: the Abandoned Village', labels: { start: 'Road above the village', street: 'Village street', court: 'Courtyard', over: 'Above the village' } },
   terrain: { build: () => buildTerrainScene(), steps: () => terrainSteps(), title: 'Terrain Lab', labels: { start: 'Clearing', arch: 'Natural arch', mouth: 'Cave mouth', chamber: 'Cave chamber', tunnel: 'Tunnel', over: 'Overview' } },
 };
 S.biome = S.biome || { preset: new URLSearchParams(location.search).get('biome') || 'dense' };
 const PRESETS = { ...CASTLE_PRESETS };
-const initialScene = ({ spire: 'spire', tree: 'tree', battlefield: 'battlefield', forest: 'forest', biome: 'biome', zombie: 'zombie', terrain: 'terrain' })[new URLSearchParams(location.search).get('scene')] || 'castle';
+const initialScene = ({ spire: 'spire', tree: 'tree', battlefield: 'battlefield', forest: 'forest', biome: 'biome', zombie: 'zombie', terrain: 'terrain', village: 'village' })[new URLSearchParams(location.search).get('scene')] || 'castle';
 const cam = { pos: [...PRESETS.gate.pos], yaw: PRESETS.gate.yaw, pitch: PRESETS.gate.pitch };
 // atmospheric sound (experiment, off by default): created now, but it holds no audio context until switched on
 const atmo = new Atmosphere(); let soundLab = null, atmoTestPaused = false, atmoCheckWasOff = false;
@@ -173,10 +174,10 @@ function applyScene(name, built) {
   if (scene.bf) { setArch('direct'); S.population = scene.bf.population; bfLab && bfLab.setPopulations(scene.bf.populations, S.population); }
   if (name === 'battlefield') setArch('direct'); // the experiment's subject; every other mode still works here
   if (name === 'terrain') setArch('deferred'); // a mesh scene: the geometry-driven deferred path (no surface atlas)
-  if (name === 'forest' || name === 'biome' || name === 'zombie') setAlign(1); // Forest Walk opens on its subject: gravity cells, world-space texels, anchored cell rays
+  if (name === 'forest' || name === 'biome' || name === 'zombie' || name === 'village') setAlign(1); // Forest Walk opens on its subject: gravity cells, world-space texels, anchored cell rays
   refreshMaterials();
   standInfo();
-  if (name === 'zombie' && zl) zl.enter();
+  if ((name === 'zombie' || name === 'village') && zl) zl.enter();
   if (name === 'terrain' && tl) tl.enter();
 }
 function setArch(a) { S.arch = a; const r = document.querySelector(`[name=arch][value=${a}]`); if (r) r.checked = true; }
@@ -186,7 +187,7 @@ const loader = new Loader(document.querySelector('main'));
 let loading = null, settle = null, frameWait = [];
 function nextFrame() { return new Promise((res) => { frameWait.push(res); setTimeout(res, 150); }); } // a frame, or 150 ms if none is drawn (paused, hidden tab)
 function frameDone() {
-  R.hudForce = loader.active && !!xrSession; // the headset panel shows the progress (the page has its own)
+  R.hudForce = (loader.active || !!(zl && zl.active && zl.gameHud())) && !!xrSession; // the headset panel shows the progress (the page has its own), and the campaign's health, ammunition and messages
   if (frameWait.length) { const w = frameWait; frameWait = []; w.forEach((f) => f()); }
   if (!settle) return;
   settle.frames++; const b = lastInfo && lastInfo.bake;
@@ -305,7 +306,8 @@ let vrSummary = null; // the last VR session's figures, shown on the panel after
 let hud = null; // in-headset text panel (meter on + S.hud)
 function perfFrame(intervalMs, cpu, now, vr) {
   (vr ? perfVR : perf).frame(intervalMs, cpu, R.gpuLast ? R.gpuLast.total : NaN);
-  if (vr && ((S.meter && S.hud) || loader.active)) { hud = hud || new HudText(gl); R.hudTex = hud.tex; if (loader.active && now - hud.at >= 250) hud.at = now - 500; hud.update(loader.active ? loader.lines() : vrHud(), now); } // loading: 4 updates a second
+  const game = vr && !loader.active && !(S.meter && S.hud) && zl && zl.active ? zl.gameHud() : null;
+  if (vr && ((S.meter && S.hud) || loader.active || game)) { hud = hud || new HudText(gl); R.hudTex = hud.tex; if ((loader.active || game) && now - hud.at >= 250) hud.at = now - 500; hud.update(loader.active ? loader.lines() : game || vrHud(), now); } // loading: 4 updates a second
 }
 function vrHud() { // in-headset overlay lines
   if (qt && (qt.active || qt.done || qtStart)) return qt.active || qt.done ? qt.lines(performance.now()) : ['H QUEST TEST · preparing the forest…', 'H stand still, look straight ahead', qt.mode === 'long' ? 'H 8 minutes once it starts' : qt.mode === 'adaptive' ? 'H about 3 minutes once it starts' : qt.mode === 'ablate' ? 'H about 4 minutes once it starts' : qt.mode === 'fixes' ? 'H about 2.5 minutes once it starts' : qt.mode === 'vis' ? 'H about 2 minutes once it starts' : 'H about 2.5 minutes once it starts'];
@@ -859,12 +861,12 @@ function atmoStep(xr) {
 soundLab = initSoundLab({ root: $('tSound'), atmo,
   toggle: (on) => {
     if (!on) { atmo.disable(); return; }
-    if (!scene.bf || scene.bf.layout !== 'forest') { loadScene('forest'); }
+    if (!scene.bf || (scene.bf.layout !== 'forest' && scene.bf.layout !== 'village')) { loadScene('forest'); }
     atmo.enable(scene, R, S).then((ok) => { if (!ok && soundLab) soundLab.setOn(false); });
   },
   snap: () => atmo.snap(), reset: () => atmo.reset() });
 zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, AR, scene: () => scene,
-  setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), load: () => loadScene('zombie'), quit: () => switchScene('forest'), inVR: () => !!xrSession,
+  setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), load: () => loadScene('zombie'), loadCampaign: () => loadScene('village'), quit: () => switchScene('forest'), inVR: () => !!xrSession,
   syncCheck: (id, v) => { const e = $(id); if (e && e.checked !== !!v) { e.checked = !!v; e.dispatchEvent(new Event('change')); } },
   getCheck: (id) => !!($(id) && $(id).checked),
   syncSelect: (id, v) => { const e = $(id); if (e && e.value !== v) { e.value = v; e.dispatchEvent(new Event('change')); } },
