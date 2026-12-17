@@ -76,6 +76,11 @@ card shows the best run, and a run adds up to 10 points to the score.
 
 ### No zombie left to search for
 
+The first stage log from the headset showed that all ten zombies were down; the stage waited for the player to reach the
+forest's edge (z < -40), 13 m beyond where the road out still looked like open grass. The stage now ends once the village is clear
+and the player steps out of the courtyard onto the north road (z < -24), or 40 s after the village is clear, wherever the
+player is.
+
 The stage ends at the forest's edge only once every zombie of the village is dead. If one was walked past, for
 example the one standing at the far end of the street with its back turned, nothing would bring it out. Now,
 once the courtyard falls quiet, every zombie still standing knows where you are. It comes after you, groaning, so it can be

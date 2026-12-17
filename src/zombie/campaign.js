@@ -11,7 +11,7 @@
 //   4 behind you     once you are past the sixth cottage, one comes out of its door behind you (out of view: heard first)
 //   5 the courtyard  five from the buildings round it in three waves: out of two doorways, then the barn and a third
 //                    house, then one from behind; ammunition on a crate by the well, in plain view
-//   6 departure      a quiet passage north into the forest; the stage ends at its edge
+//   6 departure      a quiet passage north into the forest; the stage ends as you take it (or 40 s after the village is clear)
 // Dying restarts the stage at the last checkpoint (the road, the street, the courtyard), with a full magazine.
 //
 // Stage 2, The Deep Woods (map: src/woods.js). About four minutes. Beats cue on how far along the trail you are (s, metres):
@@ -68,7 +68,7 @@ export const STAGES = {
         // still in the street) now comes after you, groaning, so it can be found by ear
         enter: (c) => { c.say('the courtyard falls quiet', 5); c.later(6, () => c.say('the road goes on north, into the forest', 6)); },
         step: (c) => c.rally(),
-        done: (c) => c.z() < -40 && c.cleared() },
+        done: (c) => c.cleared() && (c.z() < -24 || c.t() > 40) }, // clear, and out of the courtyard onto the north road (or 40 s on: no invisible finish line to hunt for)
     ],
   },
   woods: {
