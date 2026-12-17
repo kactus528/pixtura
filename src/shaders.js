@@ -208,7 +208,7 @@ GOut gather(vec3 W, vec3 Nin, vec3 T, vec3 B, vec2 UV, vec4 face, int slot, floa
     n1 = vnoise(Wc.xz * 0.45) * 0.6 + vnoise(Wc.xz * 1.9) * 0.4;
     float slope = 1.0 - N.y;
     vec4 tq = uTopVP * vec4(Wc + N * 0.12, 1.0); vec3 tcq = tq.xyz / tq.w * 0.5 + 0.5; // sky exposure (same test as below)
-    bool roofed = uRoofBare == 1 && tcq.z > texture(uTopTex, tcq.xy).r + 0.002; // opt-in: tree canopies also roof the ground
+    bool roofed = uRoofBare == 1 && all(greaterThan(tcq.xy, vec2(0.0))) && all(lessThan(tcq.xy, vec2(1.0))) && tcq.z > texture(uTopTex, tcq.xy).r + 0.002; // opt-in: tree canopies also roof the ground
     if (slope + n1 * 0.22 > 0.44) sl = S_CLIFF;
     else if (roofed) sl = n1 > 0.62 ? S_ROCK : S_DIRT; // under rock (caves, tunnels, arches): bare floor, no grass
     else if (Wc.y < 0.45 + (n1 - 0.5) * 0.5) sl = S_SAND;
@@ -254,6 +254,7 @@ GOut gather(vec3 W, vec3 Nin, vec3 T, vec3 B, vec2 UV, vec4 face, int slot, floa
   vec4 tp = uTopVP * vec4(Wc + N * 0.12, 1.0);
   vec3 tc = tp.xyz / tp.w * 0.5 + 0.5;
   float sky = tc.z <= texture(uTopTex, tc.xy).r + 0.002 ? 1.0 : 0.0;
+  if (uRoofBare == 1 && (any(lessThan(tc.xy, vec2(0.0))) || any(greaterThan(tc.xy, vec2(1.0))))) sky = 1.0; // beyond the sky map (Terrain Lab backdrop): open sky
   // artistic AO
   float ground = max(Wc.y - terrH, 0.0);
   float ao = vao;

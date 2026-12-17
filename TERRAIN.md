@@ -203,6 +203,20 @@ Triangle counts include the trees, which have their own culling. SwiftShader fra
 644 → 622 ms in the chamber), because SwiftShader is bound by pixel work, not vertices. The Quest's GPU spends a larger
 share on vertices, so the gain there should be bigger, but it is not measured yet.
 
+### World edge (backdrop)
+The map is 96 m square; beyond it the Quest showed the empty cream sky colour. The Terrain Lab now draws a static backdrop
+mesh (`backdropMesh` in `src/terrain/lab.js`) out to 360 m: the generator's own height field on a coarse grid, rising into
+ridged hills past 90 m so the horizon has a skyline. It is not voxels, cannot be edited and is never culled; it is rebuilt
+on Regenerate and on load.
+
+- Seam: the border row copies the real surface height sampled 5 cm inside the edge every 0.5 m (median difference 0,
+  extremes −0.52 / +0.35 m); the row 1 m inside sits 1.5 m below the real ground, so it never pokes through (0 of 1508
+  checked points).
+- Cost: about 11,400 triangles in one static range (the chunked map is 300k–600k).
+- The sky map counts points outside ±48 m as open sky and the shadow map counts them as lit, so the hills are not dark.
+  This is gated on the Terrain Lab's sky settings; Forest Walk renders bit-identically (33 identity hashes).
+- `buildTerrainScene({ backdrop: false })` turns it off.
+
 ### Next steps
 1. Measure culling on the Quest (toggle in the Terrain Lab panel).
 2. LOD for far chunks (1 m voxels, with skirts or transvoxel-style seams).
