@@ -289,6 +289,7 @@ export function initZombieLab(app) {
     const moveSrc = c.hand === 'right' ? offSrc : gunSrc, turnSrc = c.hand === 'right' ? gunSrc : offSrc; // move with the left stick, turn with the right, whichever hand holds the gun
     const L = session.inputSources && [...session.inputSources].find((s) => s.handedness === 'left'), Rr = [...session.inputSources].find((s) => s.handedness === 'right');
     mx = ax(L || moveSrc, 2); my = -ax(L || moveSrc, 3); tx = ax(Rr || turnSrc, 2);
+    if (ZL.hold) { mx = 0; my = 0; tx = 0; } /* a Quest stage test holds the player still (teleports only) */
     P.sprint = btn(L, 3);
     let yawRef = Math.atan2(-hf[0], -hf[2]); ZL.viewYaw = yawRef;
     if (c.moveRel === 'controller' && L) { const lp = xf.getPose(L.targetRaySpace, xrRef); if (lp) { const M = m4.mul(pm, new Float32Array(lp.transform.matrix)); yawRef = Math.atan2(M[8], M[10]); } }
@@ -298,7 +299,7 @@ export function initZombieLab(app) {
     P.gun = null; P.off = null;
     if (gunSrc) { const rp = xf.getPose(gunSrc.targetRaySpace, xrRef); if (rp) P.gun = frameOf(m4.mul(pm2, new Float32Array(rp.transform.matrix))); }
     if (offSrc && offSrc.gripSpace) { const gp = xf.getPose(offSrc.gripSpace, xrRef); if (gp) { const M = m4.mul(pm2, new Float32Array(gp.transform.matrix)); P.off = [M[12], M[13], M[14]]; } }
-    const prev = ZL.vrPrev || {}, trig = btn(gunSrc, 0), rel = btn(gunSrc, 4), offTrig = btn(offSrc, 0);
+    const prev = ZL.vrPrev || {}, trig = btn(gunSrc, 0) && !ZL.hold, rel = btn(gunSrc, 4) && !ZL.hold, offTrig = btn(offSrc, 0);
     const quitB = btn(gunSrc, 5) || btn(offSrc, 4) || btn(offSrc, 5);
     if (clearedReady() && quitB && !prev.quitB) { quit(); return; }
     if (trig && !prev.trig && clearedReady()) nextLevel();
@@ -314,7 +315,7 @@ export function initZombieLab(app) {
     const feet = P.alive ? [P.head[0], W.H(P.head[0], P.head[2]), P.head[2]] : null;
     W.tick(dt, P.head, feet, S);
     H.update(dt, { head: P.head, alive: P.alive, crouch: P.crouch, moving: P.moving, damage: (n, Z) => P.damage(n, Z) });
-    P.update(dt); ZL.gore.update(dt, P, pick); levelStep(); dreadStep(); if (ZL.camp && P.alive && !ZL.clearedT) ZL.camp.step();
+    P.update(dt); ZL.gore.update(dt, P, pick); levelStep(); dreadStep(); if (ZL.camp && P.alive && !ZL.clearedT && !ZL.hold) ZL.camp.step();
     const shapes = H.shapes(W.now); ZL.gore.shapes(shapes, P.head, ZL.ps.drawDist * 0.7); P.shapes(shapes); vignette(shapes, fwd, up);
     pack(shapes);
     ZL.st.ms = ZL.st.ms * 0.95 + (performance.now() - t0) * 0.05; ZL.st.frames++;
@@ -529,5 +530,6 @@ export function initZombieLab(app) {
 
   // the campaign's own lines in the headset when the overlay is off (health, ammunition, the stage's messages)
   const gameHud = () => (ZL.active && ZL.camp && ZL.pc.campHud ? statusLines().map((l) => 'H ' + l) : null); // off by default: it breaks immersion
-  return { get active() { return ZL.active; }, gameHud, capture: () => { const sh = ZL.horde.shapes(ZL.world.now); ZL.gore.shapes(sh, ZL.pl.head, ZL.ps.drawDist * 0.7); ZL.pl.shapes(sh); pack(sh); return sh.length; }, enter, leave, restart, nextLevel, perfApply, deskStep, xrStep, hudLines, state: ZL, applyRender, issues, presets: PRESETS, setSoundButton: (on) => { sBtn.setAttribute('aria-pressed', String(on)); sBtn.textContent = on ? 'Sound off' : 'Sound on'; } };
+  const testReset = () => { if (!ZL.active) return; ZL.gore.clear(); ZL.clearedT = 0; if (ZL.camp) { ZL.camp.st.deaths = 0; ZL.camp.start('start'); } else start(); levelBegin(); }; // after a Quest stage test: the stage from its start
+  return { get active() { return ZL.active; }, gameHud, testReset, capture: () => { const sh = ZL.horde.shapes(ZL.world.now); ZL.gore.shapes(sh, ZL.pl.head, ZL.ps.drawDist * 0.7); ZL.pl.shapes(sh); pack(sh); return sh.length; }, enter, leave, restart, nextLevel, perfApply, deskStep, xrStep, hudLines, state: ZL, applyRender, issues, presets: PRESETS, setSoundButton: (on) => { sBtn.setAttribute('aria-pressed', String(on)); sBtn.textContent = on ? 'Sound off' : 'Sound on'; } };
 }

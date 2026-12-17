@@ -211,3 +211,18 @@ ammunition carried.
 - Not measured here: the cave's fade (no audio device under the harness), and the Quest frame rate. 44k triangles and
   21 trees are fewer than the woods (32k static triangles plus 500 trees), but the volume map's chunks and the deferred
   path are the Terrain Lab's, whose Quest numbers are not yet in.
+
+### Quest stage test (Ravine)
+
+The Forest Walk tests are tied to Forest spots, so the Ravine has its own: **Ravine stage test (3 min)** on the page
+(`src/stagetest.js`). The first press loads the Ravine; the second press enters VR. Stand still and look straight ahead. The test
+teleports the player (a jump, no motion, no turning) to the start, the descent, the slot, the basin and the cave mouth.
+The campaign is paused, the sticks and trigger are ignored, and the player cannot be hurt.
+
+1. At each spot it holds three internal resolutions (the top, middle and floor of the automatic ladder). It measures render work with a one-pixel readback, then the real frame interval without it, then takes one pass profile at the floor tier.
+2. At the slot and in the basin, eight zombies stand ahead in view. The top and floor tiers are measured again, with the zombie simulation time.
+3. The automatic resolution mode runs across the five spots, 10 s each.
+
+When the test ends, the stage starts again from its beginning, with the ammunition the player carried in. The results
+appear in the headset and on the page. They are also saved to the artifact's data (`quest/r…`, kind `stage`), where
+Claude can read them. `tools/arcade/stagetest_t.js` checks the sequence on the desktop with a simulated clock. Its timings are made up; real numbers come only from the headset.

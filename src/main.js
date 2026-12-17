@@ -9,6 +9,7 @@ import { initUnderstoryLab } from './uglab.js';
 import { Perf, perfLines, HudText, hudLines } from './perf.js';
 import { QuestTest } from './questtest.js';
 import { QuestAdapt } from './questadapt.js';
+import { StageTest } from './stagetest.js';
 import { AdaptiveRes, RES_DEFAULTS } from './adaptive.js';
 import { MaterialLibrary, timeOfDay } from './materials.js';
 import { Renderer } from './renderer.js';
@@ -318,7 +319,7 @@ function perfFrame(intervalMs, cpu, now, vr) {
   if (vr && ((S.meter && S.hud) || loader.active || game)) { hud = hud || new HudText(gl); R.hudTex = hud.tex; if ((loader.active || game) && now - hud.at >= 250) hud.at = now - 500; hud.update(loader.active ? loader.lines() : game || vrHud(), now); } // loading: 4 updates a second
 }
 function vrHud() { // in-headset overlay lines
-  if (qt && (qt.active || qt.done || qtStart)) return qt.active || qt.done ? qt.lines(performance.now()) : ['H QUEST TEST · preparing the forest…', 'H stand still, look straight ahead', qt.mode === 'long' ? 'H 8 minutes once it starts' : qt.mode === 'adaptive' ? 'H about 3 minutes once it starts' : qt.mode === 'ablate' ? 'H about 4 minutes once it starts' : qt.mode === 'fixes' ? 'H about 2.5 minutes once it starts' : qt.mode === 'vis' ? 'H about 2 minutes once it starts' : 'H about 2.5 minutes once it starts'];
+  if (qt && (qt.active || qt.done || qtStart)) return qt.active || qt.done ? qt.lines(performance.now()) : [qt.mode === 'stage' ? 'H STAGE TEST · preparing the stage…' : 'H QUEST TEST · preparing the forest…', 'H stand still, look straight ahead', qt.mode === 'long' ? 'H 8 minutes once it starts' : qt.mode === 'adaptive' || qt.mode === 'stage' ? 'H about 3 minutes once it starts' : qt.mode === 'ablate' ? 'H about 4 minutes once it starts' : qt.mode === 'fixes' ? 'H about 2.5 minutes once it starts' : qt.mode === 'vis' ? 'H about 2 minutes once it starts' : 'H about 2.5 minutes once it starts'];
   const P = R.gpuPassMs || {}, layer = xrSession && xrSession.renderState && xrSession.renderState.baseLayer, sw = SW.layer ? (S.sw ? (R.swOk ? 'SPACEWARP vectors on' : 'SPACEWARP: ' + SW.why) : 'SPACEWARP vectors off (r. trigger)') : SW.want ? 'no spacewarp: ' + SW.why : '';
   return (zl && zl.active ? zl.hudLines() : tl && tl.active ? tl.hudLines() : []).concat(atmoHud(hudLines(perfVR.stats(), { dc: R.dc, tris: Math.round(R.tris), trees: scene.bf ? R.bfStats : null, ug: scene.bf ? R.ugStats : null,
     pass: Object.entries(P).filter(([, v]) => v > 0.05).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' ').slice(0, 44),
@@ -745,6 +746,16 @@ if ($('qtBtn')) {
       if (!scene.bf || !(scene.presets && scene.presets.glade)) { loadScene('forest', () => { $('qtResBtn').textContent = 'Forest Walk loaded: press again'; }); return; }
       $('qtResBtn').textContent = 'Adaptive density test (3 min)';
       qt = new QuestAdapt(S, qtPlace, AR, () => autoBounds()); qtStart = now0(); enterVR();
+    });
+  }
+  if ($('qtStageBtn')) { // the Ravine (Arcade Stage 3): tiers and a pass profile at five spots, a standing horde, then the automatic mode across teleports
+    $('qtStageBtn').disabled = $('vrBtn').disabled;
+    if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('qtStageBtn').disabled = !ok; }).catch(() => {});
+    $('qtStageBtn').addEventListener('click', () => {
+      if (xrSession) return;
+      if (!(scene.bf && scene.bf.stage === 'ravine' && zl && zl.active && zl.state.pl)) { loadScene('ravine', () => { $('qtStageBtn').textContent = 'Ravine loaded: press again'; }); return; }
+      $('qtStageBtn').textContent = 'Ravine stage test (3 min)';
+      qt = new StageTest(S, zl, PRESETS, AR, () => autoBounds(), { name: 'Ravine (Arcade Stage 3)' }); qtStart = now0(); enterVR();
     });
   }
   $('qtCopy').addEventListener('click', async () => { // the clipboard API first; else a selected text area and the older copy command
