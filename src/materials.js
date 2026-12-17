@@ -153,6 +153,9 @@ export const DEFAULT_LIBRARY = {
   cottageStone: { name: 'Cottage stone', parent: 'castleMasonry', palette: ['#1c1714', '#2e251f', '#433629', '#5b4a37', '#756148', '#8f7a5c', '#ad9776', '#d2bd97'], params: { structA: 0.55, structB: 0.3, detail: 0.5, weather: 0.8, moss: 0.65, toneVar: 0.7, extra: 0.6 } },
   oldPlanks: { name: 'Old planks', parent: 'wood', palette: ['#15120f', '#231d18', '#342b22', '#463a2e', '#5a4b3b', '#6f5e4b', '#8a775f', '#ab977c'], params: { structA: 0.18, weather: 0.85, detail: 0.6, moss: 0.3 } },
   woodShingles: { name: 'Mossy wood shingles', parent: 'wood', palette: ['#14100e', '#221a15', '#33261c', '#463424', '#5a432c', '#6f5635', '#8b6e44', '#ad8d5a'], params: { variant: 3, structA: 0.34, structB: 0.3, moss: 0.75, weather: 0.6, toneVar: 0.6 } },
+  mortar: { name: 'Lime mortar (cottage joints)', parent: 'stone', palette: ['#110e0d', '#1b1715', '#26201c', '#312923', '#3c332b', '#483d33', '#564a3e', '#66584a'], params: { variant: 0, structure: 4, detail: 0.2, moss: 0.4 } },
+  limewash: { name: 'Limewashed plaster', parent: 'stone', palette: ['#2c251f', '#4a3f34', '#6d604f', '#8d7e68', '#a8987e', '#bcad92', '#cdbfa4', '#e0d4bb'], params: { variant: 0, structure: 4, detail: 0.35, weather: 0.9, moss: 0.35, toneVar: 0.5 } },
+  darkness: { name: 'Darkness (open doorways, windows)', parent: 'stone', palette: ['#060508', '#09080b', '#0d0b0f', '#110f13', '#151217', '#19161b', '#1e1a20', '#231f25'], params: { variant: 0, structure: 4, detail: 0, moss: 0, weather: 0 } },
 };
 
 export const OVERLAY_ROWS = { moss: 24, snow: 25, ice: 26, rust: 27, patina: 28, soot: 29, foam: 30, flowers: 31, weathered: 32, sky: 33, dryLeaf: 34, fern: 35, meadow: 36, herb: 37, litter: 38,

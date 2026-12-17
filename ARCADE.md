@@ -14,28 +14,74 @@ results card still appears when a stage ends.
 
 Map: `src/village.js` (laid out on the Battlefield grammar as layout `village`). A dirt road comes down from a rise in
 the south past a pistol on a crate, runs north through a street of six cottages, opens into a courtyard of five buildings
-round a well, and leaves north through a quiet passage into the forest. Warm late-afternoon light (hour 16.4);
-materials: cottage stone, timber frames, old planks, mossy wood shingles, rubble footings.
+round a well, and leaves north through a quiet passage into the forest. Warm late-afternoon light (hour 16.4).
 
 | Beat | Cue | What happens |
 |---|---|---|
 | 1 Arrival | start | Pistol and 24 rounds on crates by the road. No zombies. A hint if the pistol is left behind. |
 | 2 First contact | armed, near the first cottage | One comes round the far side of the first cottage. |
-| 3 The street | entering the street (checkpoint) | Two come out between cottages, 3.5 s apart; a third stands at the far end facing away and turns at the shots. 12 rounds on a street crate. |
-| 4 Something behind you | past the sixth cottage | 2 s later one comes up the street behind, groaning every ~2 s. |
-| 5 The courtyard | entering the courtyard (checkpoint) | Five from west, east, north, north-west and behind, in three waves. 36 rounds on a crate by the well. |
+| 3 The street | entering the street (checkpoint) | One steps out of a cottage's open door ahead; 3.5 s later another comes from between the cottages; a third stands at the far end facing away and turns at the shots. 18 rounds on a street crate. |
+| 4 Something behind you | past the sixth cottage | One comes out of that cottage's door behind you, once the doorway is out of your view; it groans every ~2 s. |
+| 5 The courtyard | entering the courtyard (checkpoint) | Five in three waves, out of the buildings round it: two doorways (1.4 s apart), then the barn and a third house, then one from behind. 36 rounds on a crate by the well. |
 | 6 Departure | courtyard cleared | Quiet; the road north into the forest. The stage ends at its edge with a rank card. |
 
-Ten zombies in all. Every spawn point is hidden by a building from where its beat releases it (except the one meant to
-be seen at the end of the street). Dying restarts at the last checkpoint with a full magazine. Cottages, crates, the cart,
-barrels, fences and the well block movement, sight and bullets (bullet holes stay on the struck face).
+Ten zombies in all. Seven of them come out of buildings: a zombie that leaves a house starts just inside its wall and
+walks straight out through the dark doorway for a second before it starts hunting. The rest start hidden behind
+buildings (sight 0 from their cue), except the one meant to be seen at the end of the street. Dying restarts at the last
+checkpoint with a full magazine. Cottages, crates, carts, barrels, woodpiles, hay, fences and the well block movement,
+sight and bullets.
 
-### Measured (SwiftShader, `tools/arcade/village_t.js`; not Quest timings)
+### The buildings: character from geometry
 
-- Scene: 23,694 static triangles (ground and village), 350 trees, 11 buildings, 30 props.
-- Spawns: hidden from their triggers (sight 0) except the far-street one (0.82, intended); all reachable.
-- Scripted bot run (walks the road without stopping, shoots what it sees with aim error): all six beats in order,
-  no deaths, 97 s, rank B. A player in the headset will take longer.
-- Forest Walk renders bit-identically (33 identity hashes); Zombie Lab levels and gore tests pass.
+The Battlefield's renderer paints trees and ground into a baked atlas; anything else it draws (the cottages) has no
+baked texels and takes one colour from its slot's palette per lighting band, so a stone material shows as a flat tone.
+Rather than change the renderer, the cottages are now built from many parts, each its own face with its own palette:
 
-Not yet measured: frame rate on the Quest.
+- ground storey: coursed stones (three stones' palettes: `cottageStone`, `cyclopean`, `limestone`), each a little proud
+  of a dark `mortar` wall so every joint shows; dressed quoins alternating long and short at the corners; a stone lintel
+  and step at the door, stone sills under the windows; rubble heaped along the foot of the walls;
+- upper storey: half-timbering over `limewash` plaster (studs beside the windows, braces across the free panels), corner
+  posts, a mid rail and top plate; gables with a king post, collar and braces;
+- roofs: shingle courses, each with a lifted lower edge so every course draws a line; a sagging ridge; a few shingles
+  missing (more on the broken roofs); fascia and barge boards; moss; chimneys with coursed joints, a cap and a pot;
+- doors and windows: dark openings (`darkness`); open doors thrown back on their hinges where something waits inside;
+  shutters, some hanging loose; window boxes gone wild; ivy up a corner of four buildings;
+- around them: three kitchen gardens gone to seed (fenced, raised beds of loose soil, wild cabbages, leaning canes),
+  woodpiles against the gables, two haystacks by the barn, a barrow tipped over, a bench by a door, a cart on its side
+  with a wheel off, the well's bucket and rope, more fencing (much of it fallen), worn footpaths to the doors that
+  disappear under the grass in places, and the understory now growing right up to the walls.
+
+New materials (appended to the library, so saved libraries pick them up): `mortar`, `limewash`, `darkness`. New slot
+bindings for the village only, on slots the terrain does not use: FRIEZE mortar, TOWER plaster, STAIRS dressed stone,
+BRONZE garden soil, GOLD hay, STEEL darkness.
+
+### The zombies
+
+Each zombie has its own build and gait, from its id: a limp on one side (the stiff leg swings out and drags, the body
+dips and lists onto it), a hunch, one of four arm habits (both reaching, one hanging, both hanging, one reaching high),
+a cocked head, its width and bulk; its pace surges with each step and at a run it sometimes stumbles. A hit throws the
+upper body along the bullet, twisted by the side it struck, and shoves the zombie back; a shot leg buckles, a shot arm
+is flung back, and a forearm can be shot away (a stump). Deaths are one of three falls: thrown along the bullet, a
+spinning fall, or (a headshot) a snap back, the knees folding and a crumple; the body slides a little, and twitches
+once it lies still.
+
+### Kills and runs
+
+Kills have their own sounds: a wet crunch, and a sharp pop and spray for a headshot, with a kick in the controllers.
+Kills less than 4 s apart make a run: each kill in a run rings a struck-metal note that climbs with the run, and every
+third kill drops a box of 8 rounds. All of it is heard and felt in the world; nothing is drawn over the view. The results
+card shows the best run, and a run adds up to 10 points to the score.
+
+### Measured (SwiftShader, `tools/arcade/village_t.js`, `tools/arcade/zpose_t.js`; not Quest timings)
+
+- Scene: 78,708 static triangles (was 23,694: the stones, beams, shingle courses and props), 350 trees, 11 buildings,
+  85 props and colliders. The extra triangles are cheap per pixel (flat palette tones), but the Quest frame rate with
+  them is not yet measured.
+- Spawns: the four open-air ones hidden from their cues except the far-street one (0.82, intended); the six doorways
+  open onto reachable ground (nothing pushes a zombie stepping out).
+- Scripted bot run (walks the road without stopping, shoots what it sees with aim error): all six beats in order, the
+  courtyard's waves at 0, 1.5, 5.6, 7.2 and 13.1 s, no deaths, 91 s, rank A. A player in the headset will take longer.
+- Zombie poses: 40 zombies x 80 frames through walking, stumbling, hits and all three deaths: no invalid values;
+  renders of the falls in the courtyard (`zpose_t.js`).
+- Forest Walk renders bit-identically (33 identity hashes); Zombie Lab levels and gore tests pass; the smoke test's
+  forest comparison is as flaky as on main (settings changed by the visit: none).

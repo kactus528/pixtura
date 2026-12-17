@@ -370,7 +370,25 @@ export function zombieAttack(sr, seed) { // a rasping snarl: a faster, rougher g
 }
 export function zombieFall(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.8 * sr)); thump(x, sr, r, 0, 0.12, 120, 1); thump(x, sr, r, 0.18 + 0.05 * r(), 0.1, 150, 0.7); const y = new Float32Array(x.length); crackles(y, sr, r, 60, 0.0, 0.45, 0.5, [0.4, 2]); filt(y, 'bp', 1400, 0.6, sr); for (let i = 0; i < x.length; i++) x[i] += y[i]; return normalize(fadeEdges(x, sr, 0.001, 0.1), 0.85); }
 export function hurt(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.35 * sr)); thump(x, sr, r, 0, 0.09, 200, 1); const b = breath(sr, seed + 3, true); for (let i = 0; i < x.length && i < b.length; i++) x[i] += b[i] * 0.6 * Math.exp(-i / (0.12 * sr)); return normalize(fadeEdges(x, sr, 0.001, 0.05), 0.8); }
-export const ZBANK = [['shot', 3, gunshot], ['dry', 2, dryFire], ['reload', 2, reloadClack], ['mag_out', 2, magOut], ['mag_in', 2, magIn], ['slide', 2, slideRack], ['ammo', 2, ammoPick], ['wail', 4, zombieWail], ['dread', 1, dread], ['hit_flesh', 3, hitFlesh], ['hit_wood', 3, hitWood], ['zattack', 3, zombieAttack], ['zdeath', 2, zombieFall], ['hurt', 2, hurt]];
+// the arcade's kill sounds (Arcade Campaign and Zombie Lab): a kill is a wet, heavy crunch; a headshot a sharp pop and a spray;
+// a run of quick kills a bright struck-metal ring (played faster, so higher, the longer the run)
+export function killCrunch(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.5 * sr));
+  thump(x, sr, r, 0, 0.09, 180 + 40 * r(), 1.3); thump(x, sr, r, 0.012, 0.05, 520, 0.6);
+  const c = new Float32Array(x.length); crackles(c, sr, r, 70, 0.0, 0.12, 0.9, [0.2, 1.2]); filt(c, 'bp', 1900 + 400 * r(), 0.7, sr); // bone
+  const n = white(Math.round(0.3 * sr), r); for (let i = 0; i < n.length; i++) { const t = i / sr; n[i] *= Math.exp(-t / 0.08) * (0.6 + 0.4 * Math.sin(t * 6.283 * (30 + 50 * r()))); } filt(n, 'lp', 900, 1.4, sr); // the squelch
+  for (let i = 0; i < x.length; i++) x[i] += c[i] * 0.9 + (i < n.length ? n[i] * 1.1 : 0);
+  return normalize(fadeEdges(x, sr, 0.0003, 0.12), 0.95); }
+export function headPop(sr, seed) { const r = rng(seed), x = new Float32Array(Math.round(0.6 * sr));
+  grain(x, 0, sr * 0.0012, 3, r); thump(x, sr, r, 0, 0.05, 900 + 200 * r(), 1.2); thump(x, sr, r, 0.004, 0.12, 150, 0.9);
+  const c = new Float32Array(x.length); crackles(c, sr, r, 50, 0.0, 0.08, 1, [0.15, 0.8]); filt(c, 'hp', 1500, 0.7, sr);
+  const n = white(Math.round(0.5 * sr), r); filt(n, 'bp', 2600 + 500 * r(), 0.6, sr); // the spray: a hiss that falls away in spatters
+  for (let i = 0; i < n.length; i++) { const t = i / sr; n[i] *= Math.exp(-t / 0.12) * (r() < 0.02 ? 2.5 : 0.7); }
+  for (let i = 0; i < x.length; i++) x[i] += c[i] * 0.8 + (i < n.length ? n[i] * 0.55 : 0);
+  return normalize(fadeEdges(x, sr, 0.0002, 0.15), 0.98); }
+export function comboRing(sr, seed) { const r = rng(seed), L = Math.round(1.1 * sr), x = new Float32Array(L), f0 = 880;
+  for (const [k, a, dk] of [[1, 1, 0.35], [2.76, 0.5, 0.18], [5.4, 0.3, 0.08], [1.5, 0.35, 0.25]]) { let ph = r() * 6.283; for (let i = 0; i < L; i++) { const t = i / sr; ph += 6.283 * f0 * k / sr; x[i] += a * Math.sin(ph) * Math.exp(-t / dk) * Math.min(1, t / 0.002); } }
+  grain(x, 0, sr * 0.0008, 0.6, r); return normalize(fadeEdges(x, sr, 0.0002, 0.2), 0.7); }
+export const ZBANK = [['shot', 3, gunshot], ['dry', 2, dryFire], ['reload', 2, reloadClack], ['mag_out', 2, magOut], ['mag_in', 2, magIn], ['slide', 2, slideRack], ['ammo', 2, ammoPick], ['wail', 4, zombieWail], ['dread', 1, dread], ['hit_flesh', 3, hitFlesh], ['hit_wood', 3, hitWood], ['zattack', 3, zombieAttack], ['zdeath', 2, zombieFall], ['hurt', 2, hurt], ['zkill', 3, killCrunch], ['zhead', 3, headPop], ['combo', 1, comboRing]];
 export const bankList = (extra) => (extra === 'zombie' ? [...BANK, ...ZBANK] : BANK);
 // in a worker when possible (no main-thread work at all), else on the main thread in slices of ~6 ms
 export function buildBankWorker(sr, onProgress, extra = '') {

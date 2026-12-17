@@ -351,7 +351,8 @@ export const VILLAGE_PRESETS = {
   over: { x: 16, z: 34, up: 14, yaw: 0.45, pitch: 0.42 },
 };
 // the village's materials: stone cottages with timber frames and old wooden shingles, rubble footings, plank doors
-export const VILLAGE_SLOTS = { BARK: 'oakBark', FOLIAGE: 'oakLeaves', GRASS: 'lawn', WALL: 'cottageStone', PLINTH: 'cyclopean', TIMBER: 'timber', GATE: 'oldPlanks', ROOF: 'woodShingles', ROCK: 'naturalRock', IRON: 'iron' };
+export const VILLAGE_SLOTS = { BARK: 'oakBark', FOLIAGE: 'oakLeaves', GRASS: 'lawn', WALL: 'cottageStone', PLINTH: 'cyclopean', TIMBER: 'timber', GATE: 'oldPlanks', ROOF: 'woodShingles', ROCK: 'naturalRock', IRON: 'iron',
+  FRIEZE: 'mortar', TOWER: 'limewash', STAIRS: 'limestone', BRONZE: 'looseSoil', GOLD: 'dryGrass', STEEL: 'darkness' }; // the cottages' joints, plaster, dressed stone; garden soil; hay (slots the terrain does not use)
 const presetsOn = (H, PR = BF_PRESETS) => Object.fromEntries(Object.entries(PR).map(([k, p]) => [k, { pos: [p.x, H(p.x, p.z) + p.up, p.z], yaw: p.yaw, pitch: p.pitch }]));
 // impostor cells: one square per (prototype, direction), side 2 * rho (the bounding sphere around the crown centre),
 // a multiple of 4 texels at the base level so the two coarser levels stay aligned; one row of 16 azimuths per elevation

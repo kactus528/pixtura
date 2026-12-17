@@ -135,7 +135,7 @@ export function initZombieLab(app) {
     ZL.level = 1; ZL.clearedT = 0; ZL.gore = new Gore(W, ZL.zc);
     ZL.camp = null;
     ZL.horde = new Horde(W, { ...ZL.zc, count: camp ? 0 : wantCount(), respawn: ZL.zc.respawn && !ZL.zc.levels && !camp }, 11); ZL.horde.gore = ZL.gore; ZL.horde.onKill = onKill; ZL.horde.reset(ZL.pl.head);
-    if (camp) { ZL.camp = new Campaign({ W, H: ZL.horde, P: ZL.pl, G: ZL.gore, bf: sc.bf, place: (x, z, yaw) => { ZL.pl.place(x, z, yaw); cam.yaw = yaw; cam.pitch = 0; syncHead(); }, end: stageEnd }); ZL.camp.start('start'); }
+    if (camp) { ZL.camp = new Campaign({ W, H: ZL.horde, P: ZL.pl, G: ZL.gore, bf: sc.bf, view: () => ZL.viewYaw ?? cam.yaw, place: (x, z, yaw) => { ZL.pl.place(x, z, yaw); cam.yaw = yaw; cam.pitch = 0; syncHead(); }, end: stageEnd }); ZL.camp.start('start'); }
     levelBegin();
     atmo.cfg.zombie = true; atmo.cfg.walker = false; atmo.attach(W);
     applyRender();
@@ -167,15 +167,15 @@ export function initZombieLab(app) {
   function quit() { app.quit(); }
   // ---------- per-level statistics and the ranking shown when a level is cleared
   const tally = () => { const P = ZL.pl, H = ZL.horde; return { t: ZL.world.now, shots: P.shots, hits: P.hits, heads: H.st.heads || 0, kills: H.st.kills, dmg: P.dmgTaken || 0, picked: ZL.gore.st.picked }; };
-  function levelBegin() { ZL.ls = tally(); ZL.summary = null; ZL.nextWail = ZL.world.now + 15; if (ZL.meterWas != null) { S.meter = ZL.meterWas; ZL.meterWas = null; } }
+  function levelBegin() { ZL.ls = tally(); ZL.combo = 0; ZL.bestCombo = 0; ZL.comboT = -99; ZL.summary = null; ZL.nextWail = ZL.world.now + 15; if (ZL.meterWas != null) { S.meter = ZL.meterWas; ZL.meterWas = null; } }
   function stageEnd() { ZL.clearedT = ZL.world.now; levelEnd(); }
   function levelEnd() {
     const a = ZL.ls, b = tally(), shots = b.shots - a.shots, hits = b.hits - a.hits, heads = b.heads - a.heads, kills = b.kills - a.kills, dmg = b.dmg - a.dmg, time = b.t - a.t;
     const acc = shots ? hits / shots : 0, headRate = kills ? Math.min(1, heads / kills) : 0, spk = kills ? shots / kills : 0, tpk = kills ? time / kills : 0;
-    const score = Math.round(40 * headRate + 30 * acc + 15 * clamp(1 - dmg / ZL.pl.cfg.health, 0, 1) + 15 * clamp(1 - (tpk - 8) / 40, 0, 1));
+    const combo = ZL.bestCombo || 0, score = Math.min(100, Math.round(40 * headRate + 30 * acc + 15 * clamp(1 - dmg / ZL.pl.cfg.health, 0, 1) + 15 * clamp(1 - (tpk - 8) / 40, 0, 1) + Math.min(10, 2.5 * Math.max(0, combo - 1)))); // a run of quick kills earns up to 10
     const rank = score >= 88 ? 'S' : score >= 75 ? 'A' : score >= 60 ? 'B' : score >= 45 ? 'C' : 'D';
     const key = ZL.camp ? `pixtura.arcade.best.${ZL.camp.key}` : `pixtura.zombielab.best.${ZL.level}`; let best = null; try { best = JSON.parse(localStorage.getItem(key) || 'null'); if (!best || score > best.score) localStorage.setItem(key, JSON.stringify({ score, rank })); } catch (e) { /* private mode */ }
-    ZL.summary = { level: ZL.level, shots, hits, heads, kills, dmg, time, acc, headRate, spk, score, rank, picked: b.picked - a.picked, best, newBest: !best || score > best.score };
+    ZL.summary = { combo, level: ZL.level, shots, hits, heads, kills, dmg, time, acc, headRate, spk, score, rank, picked: b.picked - a.picked, best, newBest: !best || score > best.score };
     if (app.inVR() && !S.meter) { ZL.meterWas = false; S.meter = true; } // the overlay shows the results in the headset
   }
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -183,7 +183,7 @@ export function initZombieLab(app) {
     const m = ZL.summary; if (!m) return [];
     const C = ZL.camp;
     return [C ? `${C.S.title} COMPLETE · RANK ${m.rank} (${m.score}/100)` : `LEVEL ${m.level} CLEARED · RANK ${m.rank} (${m.score}/100)`, `time ${mmss(m.time)} · kills ${m.kills}`, `headshots ${m.heads} (${Math.round(m.headRate * 100)}% of kills)`,
-      `shots ${m.shots} · hits ${m.hits} · accuracy ${Math.round(m.acc * 100)}%`, `${m.spk.toFixed(1)} shots per kill · damage taken ${Math.round(m.dmg)}`,
+      `shots ${m.shots} · hits ${m.hits} · accuracy ${Math.round(m.acc * 100)}%`, `${m.spk.toFixed(1)} shots per kill · damage taken ${Math.round(m.dmg)}`, `best run ${m.combo} kill${m.combo === 1 ? '' : 's'} in a row`,
       `ammo picked up ${m.picked}${m.newBest ? ' · NEW BEST' : m.best ? ` · best ${m.best.rank} (${m.best.score})` : ''}`,
       ...(C ? [`deaths ${C.st.deaths} · ${C.S.next}`, 'play the stage again: trigger / click / Enter'] : [`next: trigger / click / Enter · level ${ZL.level + 1} (${levelCount(ZL.level + 1)} zombies)`]), 'quit: Q (VR: B/Y)'];
   }
@@ -200,8 +200,14 @@ export function initZombieLab(app) {
     ZL.wails = (ZL.wails || 0) + 1; ZL.nextWail = t + (24 - 18 * k) * (0.7 + 0.6 * W.r());
   }
   const ammoAround = () => ZL.gore.loot.reduce((a, b) => a + b.ammo, 0);
-  function onKill(Z) { ZL.lastKillT = ZL.world.now; // a box of ammunition by chance, or surely when you are running low
-    const P = ZL.pl, c = P.cfg, G = ZL.gore, low = !c.unlimited && P.mag + P.reserve + (P.pendingAmmo || 0) + ammoAround() < c.mag;
+  // a kill within 4 s of the last one extends the run: a struck-metal ring that climbs with it, a stronger kick in the hands,
+  // and every third kill in a run a box of ammunition (all heard and felt in the world; nothing is drawn over the view)
+  function onKill(Z, part) { const t = ZL.world.now; ZL.lastKillT = t;
+    const P = ZL.pl, c = P.cfg, G = ZL.gore; ZL.combo = t - (ZL.comboT ?? -99) < 4 ? (ZL.combo || 0) + 1 : 1; ZL.comboT = t; ZL.bestCombo = Math.max(ZL.bestCombo || 0, ZL.combo);
+    P.buzz(P.allPads, part === 'head' ? 1 : 0.7, part === 'head' ? 110 : 70);
+    if (ZL.combo >= 2) { const k = Math.min(ZL.combo - 2, 6); ZL.world.playHead('combo', 50 + 2.5 * k, 1 + 0.12 * k); ZL.pickMsg = { text: `${ZL.combo} in a row${ZL.combo % 3 === 0 ? ' · ammunition' : ''}`, t }; }
+    if (ZL.combo % 3 === 0 && !c.unlimited) { G.drop([Z.x, Z.y + 1.1, Z.z], 8); return; }
+    const low = !c.unlimited && P.mag + P.reserve + (P.pendingAmmo || 0) + ammoAround() < c.mag;
     if (low || ZL.world.r() < ZL.zc.dropChance) G.drop([Z.x, Z.y + 1.1, Z.z], ZL.zc.dropAmmo);
   }
   function pick(b) { const P = ZL.pl; if (ZL.camp) ZL.camp.picked(b);

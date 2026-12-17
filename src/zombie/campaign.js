@@ -6,19 +6,21 @@
 // Stage 1, The Abandoned Village (map: src/village.js). About three minutes on a good run:
 //   1 arrival        the road above the village; a pistol on a crate, ammunition beside it; nothing else for a while
 //   2 first contact  one zombie comes round the first cottage as you reach it
-//   3 the street     three along the street at staggered distances, two of them coming out between the cottages
-//   4 behind you     past the sixth cottage, one comes up the street behind you (heard before it is seen)
-//   5 the courtyard  five from different sides in three waves; ammunition on a crate by the well, in plain view
+//   3 the street     three at staggered distances: one steps out of a cottage's open door, one comes from between the
+//                    cottages, one stands at the far end with its back to you
+//   4 behind you     once you are past the sixth cottage, one comes out of its door behind you (out of view: heard first)
+//   5 the courtyard  five from the buildings round it in three waves: out of two doorways, then the barn and a third
+//                    house, then one from behind; ammunition on a crate by the well, in plain view
 //   6 departure      a quiet passage north into the forest; the stage ends at its edge
 // Dying restarts the stage at the last checkpoint (the road, the street, the courtyard), with a full magazine.
-import { VILLAGE } from '../village.js';
+import { VILLAGE, doorOf } from '../village.js';
 
 const SPAWNS = VILLAGE.spawns;
 export const STAGES = {
   village: {
     title: 'STAGE 1 · THE ABANDONED VILLAGE', next: 'Stage 2 is not built yet', checkpoints: VILLAGE.checkpoints,
     // pickups laid out when the stage (re)starts: on the crates flagged gun / ammo in the map; beat = the beat they belong to
-    pickups: [{ on: 'gun', kind: 'gun', beat: 0 }, { on: 'ammo', near: [5.9, 38.7], ammo: 24, beat: 0 }, { on: 'ammo', near: [4.3, 2.8], ammo: 12, beat: 2 }, { on: 'ammo', near: [2.3, -14.2], ammo: 36, beat: 4 }],
+    pickups: [{ on: 'gun', kind: 'gun', beat: 0 }, { on: 'ammo', near: [5.9, 38.7], ammo: 24, beat: 0 }, { on: 'ammo', near: [4.3, 2.8], ammo: 18, beat: 2 }, { on: 'ammo', near: [2.3, -14.2], ammo: 36, beat: 4 }],
     beats: [
       { id: 'arrival', cp: 'start',
         enter: (c) => { c.say('STAGE 1 · THE ABANDONED VILLAGE', 6); c.later(7, () => { if (!c.P.armed) c.say('a pistol lies on the crate beside the road', 8); }); },
@@ -27,16 +29,16 @@ export const STAGES = {
         enter: (c) => c.spawn('first', { tag: 'contact', groan: 1.2 }),
         done: (c) => c.cleared('contact') || c.z() < 14 },
       { id: 'street', cp: 'street', ready: (c) => c.z() < 18.5,
-        enter: (c) => { c.spawn('streetW', { tag: 'street', groan: 2 }); c.later(3.5, () => c.spawn('streetE', { tag: 'street', groan: 1 }));
+        enter: (c) => { c.spawn('door:h3', { tag: 'street', groan: 0.8 }); c.later(3.5, () => c.spawn('streetE', { tag: 'street', groan: 1 }));
           c.spawn('streetFar', { tag: 'street', called: false, state: 'idle', yaw: Math.PI, until: 999, groan: 6 }); }, // at the far end, facing away: it turns at the shots
         done: (c) => c.cleared('street') || c.z() < -7 },
-      { id: 'behind', ready: (c) => c.z() < -0.8, // past the sixth cottage: one comes up the street behind, groaning, its steps on the road
-        enter: (c) => c.later(2.2, () => c.spawn('behind', { tag: 'behind', groan: 0.2, loud: true })),
+      { id: 'behind', ready: (c) => c.z() < -3.2, // past the sixth cottage: one comes out of its door behind you, groaning, its steps on the road
+        enter: (c) => c.later(1.2, () => c.spawn('door:h6', { tag: 'behind', groan: 0.2, loud: true, unseen: true })),
         done: (c) => c.cleared('behind') || c.t() > 45 || c.dCourt() < 9.8 }, // or the courtyard comes first: it plays on there
-      { id: 'court', cp: 'court', ready: (c) => c.dCourt() < 9.8 || c.z() < -20,
-        enter: (c) => { c.spawn('courtW', { tag: 'court', groan: 0.6 }); c.spawn('courtE', { tag: 'court', groan: 1.8 });
-          c.later(5.5, () => { c.spawn('courtN', { tag: 'court', groan: 0.4 }); c.spawn('courtNW', { tag: 'court', groan: 1.5 }); });
-          c.when(() => c.t() > 13 || c.alive('court') <= 1, () => c.spawn('courtS', { tag: 'court', groan: 0.3, loud: true })); },
+      { id: 'court', cp: 'court', ready: (c) => c.dCourt() < 9.4 || c.z() < -20,
+        enter: (c) => { c.spawn('door:h7', { tag: 'court', groan: 0.6 }); c.later(1.4, () => c.spawn('door:h9', { tag: 'court', groan: 1.0 }));
+          c.later(5.5, () => { c.spawn('door:h11', { tag: 'court', groan: 0.4 }); c.later(1.6, () => c.spawn('door:h8', { tag: 'court', groan: 1.2 })); });
+          c.when(() => c.spawned('court') >= 4 && (c.t() > 13 || c.alive('court') <= 1), () => c.spawn('courtS', { tag: 'court', groan: 0.3, loud: true, unseen: true })); },
         done: (c) => c.spawned('court') === 5 && c.cleared('court') },
       { id: 'depart',
         enter: (c) => { c.say('the courtyard falls quiet', 5); c.later(6, () => c.say('the road goes on north, into the forest', 6)); },
@@ -60,9 +62,15 @@ export class Campaign {
   alive(tag) { return this.mine(tag).filter((z) => z.state !== 'dead').length; }
   cleared(tag) { return this.alive(tag) === 0 && this.jobs.every((j) => !tag || j.beat !== this.i); }
   spawned(tag) { return this.count[tag] || 0; }
+  // is a point in front of you and in the open? (unseen spawns wait until it is not)
+  inView(x, z) { const W = this.L.W, P = this.P, yaw = this.L.view ? this.L.view() : 0, dx = x - P.head[0], dz = z - P.head[2], d = Math.hypot(dx, dz) || 1;
+    return (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / d > 0.45 && W.sight(x, W.H(x, z) + 1.5, z, P.head[0], P.head[1], P.head[2], 60) > 0.05; }
+  // a zombie at a named spot, or ('door:<house>') stepping out of a cottage's doorway
   spawn(where, o = {}) {
-    const [x, z] = SPAWNS[where], W = this.L.W, called = o.called !== false;
-    const Z = this.L.H.spawnAt(x, z, { tag: o.tag, state: o.state || (called ? 'investigate' : 'idle'), yaw: o.yaw ?? Math.atan2(this.P.head[0] - x, this.P.head[2] - z), until: o.until ?? 40, called, groan: o.groan });
+    const door = where.startsWith('door:') ? doorOf(where.slice(5)) : null, [x, z] = door ? [door.ix, door.iz] : SPAWNS[where], W = this.L.W, called = o.called !== false;
+    if (o.unseen && this.inView(door ? door.x : x, door ? door.z : z)) { this.when(() => !this.inView(door ? door.x : x, door ? door.z : z), () => this.spawn(where, { ...o, unseen: false })); return null; }
+    const Z = this.L.H.spawnAt(x, z, { tag: o.tag, state: o.state || (called ? 'investigate' : 'idle'), yaw: o.yaw ?? Math.atan2(this.P.head[0] - x, this.P.head[2] - z), until: o.until ?? 40, called, groan: o.groan,
+      raw: !!door, emerge: door ? { nx: door.nx, nz: door.nz, until: W.now + 1.2 } : null });
     Z.camp = true; Z.loud = !!o.loud; if (called) { Z.tx = this.P.head[0]; Z.tz = this.P.head[2]; }
     this.count[o.tag] = (this.count[o.tag] || 0) + 1; this.st.log.push({ t: +W.now.toFixed(1), beat: this.beat().id, where, d: +Math.hypot(this.P.head[0] - x, this.P.head[2] - z).toFixed(1), seen: +W.sight(Z.x, Z.y + 1.6, Z.z, this.P.head[0], this.P.head[1], this.P.head[2], 80).toFixed(2) });
     return Z;

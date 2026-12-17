@@ -22,12 +22,16 @@ const save = (name, url) => fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(u
   if (!process.env.NOSTILLS) for (const k of ['start', 'street', 'court', 'over']) { const url = await p.evaluate((k) => { const a = window.__app; a.S.time = 0; const PR = a.R.scene.presets; for (let j = 0; j < 3; j++) window.__pf.frame(PR[k]); return window.__pf.png(0.85); }, k); save('preset_' + k, url); }
   // concealment and reach: each spawn from where its beat releases it
   const vis = await p.evaluate(async () => { const a = window.__app, Z = a.zl().state, W = Z.world, { VILLAGE } = await import('./src/village.js');
-    const from = { first: [0.2, 30], streetW: [0.3, 18.4], streetE: [0.3, 18.4], streetFar: [0.3, 18.4], behind: [0.4, -1.2], courtW: [0, -7], courtE: [0, -7], courtN: [-1, -12], courtNW: [-1, -12], courtS: [0, -12] }, out = {};
+    const from = { first: [0.2, 30], streetE: [0.3, 18.4], streetFar: [0.3, 18.4], courtS: [0, -12] }, out = {};
     for (const [k, [x, z]] of Object.entries(VILLAGE.spawns)) { const f = from[k], hx = f[0], hz = f[1], hy = W.H(hx, hz) + 1.65, zy = W.H(x, z);
       const v = Math.max(W.sight(x, zy + 1.6, z, hx, hy, hz, 80), W.sight(x, zy + 1.0, z, hx, hy, hz, 80)), F = W.flow(hx, hz, 99), c = Math.floor((z + W.A.half) / W.A.cs) * W.A.n + Math.floor((x + W.A.half) / W.A.cs);
       out[k] = { d: +Math.hypot(x - hx, z - hz).toFixed(1), seen: +v.toFixed(2), path: isFinite(F.d[c]) ? +F.d[c].toFixed(0) : 'NONE' }; }
+    // doorways: a zombie steps out of these in plain view (that is the point); check that the ground outside each is open and reachable
+    const { doorOf } = await import('./src/village.js'), dfrom = { h3: [0.3, 18.4], h6: [0.4, -5], h7: [0, -7], h9: [0, -7], h11: [-1, -12], h8: [-1, -12] };
+    for (const [id, f] of Object.entries(dfrom)) { const q = doorOf(id), x = q.x + q.nx * 1.2, z = q.z + q.nz * 1.2, F = W.flow(f[0], f[1], 99), c = Math.floor((z + W.A.half) / W.A.cs) * W.A.n + Math.floor((x + W.A.half) / W.A.cs), [cx, cz] = W.collide(x, z, 0.3);
+      out['door:' + id] = { d: +Math.hypot(q.x - f[0], q.z - f[1]).toFixed(1), path: isFinite(F.d[c]) ? +F.d[c].toFixed(0) : 'NONE', pushed: +Math.hypot(cx - x, cz - z).toFixed(2) }; }
     return out; });
-  console.log('spawns (seen 0 = hidden from the trigger point; path = flow cost to the player)', JSON.stringify(vis));
+  console.log('spawns (seen 0 = hidden from the trigger point; path = flow cost to the player; doors: pushed = how far the step outside is moved by collision)', JSON.stringify(vis));
   // the scripted run
   const run = await p.evaluate(async () => {
     const a = window.__app, zl = a.zl(), Z = zl.state, keys = a.keys, cam = a.cam, out = { beats: [], shots: 0, deaths: 0, stills: {}, minAmmo: 99, picked: [] };
