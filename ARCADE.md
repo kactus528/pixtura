@@ -6,7 +6,9 @@ sight, navigation, collision), horde, player, gore and pickups. Each stage is a 
 
 Play: Zombie Lab panel → **Arcade Campaign**, or the scene list → *Arcade Campaign: the Abandoned Village*
 (`index.html?scene=village`). Controls are the Zombie Lab's (VR: left stick walks, right stick turns, trigger fires,
-A/X reloads). Health, ammunition and the stage's messages show in the headset without the overlay.
+A/X reloads). No panel in the headset during play: health, ammunition and the stage's messages show only with the
+overlay (off-hand grip), or always if the panel's *Arcade Campaign: always show…* option is ticked (off by default). The
+results card still appears when a stage ends.
 
 ## Stage 1 — The Abandoned Village
 

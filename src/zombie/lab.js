@@ -462,6 +462,7 @@ export function initZombieLab(app) {
   root.append(slider(pcO, 'damage', 'Bullet damage (×2.5 to the head)', 5, 100, 1, (v) => `${v}`, pApply));
   root.append(chk(pcO, 'unlimited', 'Unlimited ammunition', pApply));
   root.append(chk(pcO, 'invulnerable', 'Invulnerable', pApply));
+  root.append(chk(pcO, 'campHud', 'Arcade Campaign: always show health, ammunition and messages in the headset (off: only with the overlay, off-hand grip)', pApply));
 
   root.append(el(`<h3>Zombies</h3>`));
   root.append(slider(zcO, 'speed', 'Speed', 0.3, 2.5, 0.05, x2, pApply));
@@ -509,6 +510,6 @@ export function initZombieLab(app) {
   setInterval(() => { if (ZL.active) info(); hudDesk(); }, 250);
 
   // the campaign's own lines in the headset when the overlay is off (health, ammunition, the stage's messages)
-  const gameHud = () => (ZL.active && ZL.camp ? statusLines().map((l) => 'H ' + l) : null);
+  const gameHud = () => (ZL.active && ZL.camp && ZL.pc.campHud ? statusLines().map((l) => 'H ' + l) : null); // off by default: it breaks immersion
   return { get active() { return ZL.active; }, gameHud, capture: () => { const sh = ZL.horde.shapes(ZL.world.now); ZL.gore.shapes(sh, ZL.pl.head, ZL.ps.drawDist * 0.7); ZL.pl.shapes(sh); pack(sh); return sh.length; }, enter, leave, restart, nextLevel, deskStep, xrStep, hudLines, state: ZL, applyRender, issues, presets: PRESETS, setSoundButton: (on) => { sBtn.setAttribute('aria-pressed', String(on)); sBtn.textContent = on ? 'Sound off' : 'Sound on'; } };
 }

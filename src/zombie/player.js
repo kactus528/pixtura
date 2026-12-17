@@ -10,7 +10,7 @@
 // Every sound the player makes goes through world.sound (heard by birds, insects and zombies whether or not it is played).
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const P_DEFAULTS = { speed: 2.2, sprint: 1.6, turn: 'smooth', turnSpeed: 120, snapAngle: 30, moveRel: 'head', vignette: 0.5, hand: 'right',
-  health: 100, mag: 12, ammo: 60, damage: 34, unlimited: false, invulnerable: false, rate: 0.16, reloadTime: 1.4 };
+  health: 100, mag: 12, ammo: 60, damage: 34, unlimited: false, invulnerable: false, rate: 0.16, reloadTime: 1.4, campHud: false };
 const GUN = [[0.05, 0.05, 0.06], [0.13, 0.13, 0.15], [0.3, 0.3, 0.33]], SKIN = [[0.32, 0.22, 0.17], [0.58, 0.43, 0.33], [0.8, 0.64, 0.5]];
 const FLASH = [[1, 0.85, 0.45], [1, 0.85, 0.45], [1, 0.93, 0.7]];
 
