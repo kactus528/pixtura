@@ -886,7 +886,8 @@ function atmoStep(xr) {
 soundLab = initSoundLab({ root: $('tSound'), atmo,
   toggle: (on) => {
     if (!on) { atmo.disable(); return; }
-    if (!scene.bf || (scene.bf.layout !== 'forest' && scene.bf.layout !== 'village' && scene.bf.layout !== 'woods')) { loadScene('forest'); }
+    if (!scene.bf || (scene.bf.layout !== 'forest' && scene.bf.layout !== 'village' && scene.bf.layout !== 'woods' && scene.bf.stage !== 'ravine')) { // a scene without sound: say so, stay here
+      atmo.status = 'Atmospheric sound runs in the Forest Walk, the Zombie Lab and the Arcade stages: open one of them, then turn it on.'; if (soundLab) soundLab.setOn(false); return; }
     atmo.enable(scene, R, S).then((ok) => { if (!ok && soundLab) soundLab.setOn(false); });
   },
   snap: () => atmo.snap(), reset: () => atmo.reset() });
