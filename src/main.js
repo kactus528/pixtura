@@ -218,7 +218,7 @@ function loadScene(name, after) {
       loader.set('Compiling shaders and baking light (the picture may pause here)', 0.7);
       await new Promise((res) => { settle = { frames: 0, res }; });
       if (after) after();
-    } catch (e) { loader.done(); settle = null; alertBox('Loading failed: ' + e.message); console.error(e); }
+    } catch (e) { loader.done(); settle = null; alertBox('Loading failed: ' + e.message); console.error(e); if (zl && zl.state && zl.state.camp) saveForClaude(`Arcade: loading ${name} failed${xrSession ? ' (in VR)' : ''}: ${e && e.stack || e}`.slice(0, 4000), 'arcade'); }
     finally { loading = null; }
   })();
   return loading;
@@ -489,7 +489,7 @@ async function enterVR() {
     S.sw = SW.on; // motion vectors on by default when Space Warp is available (right trigger toggles)
     applyXrRate(); AR.calmSince = performance.now(); AR.loadE = null; AR.missE = 0; // the headset's own rate and a fresh controller state
     xrRef = await xrSession.requestReferenceSpace('local-floor').catch(() => xrSession.requestReferenceSpace('local'));
-    xrSession.addEventListener('end', () => { S.swSub = null; S.sw = false; SW.layer = null; SW.binding = null; SW.fbs.clear(); R.swPrev = null; vrSummary = perfSummary(perfVR); if (qt) qtEnd(); else if (zl && zl.active && !(zl.state.clearedT)) zl.campLog('left VR'); xrSession = null; $('vrBtn').textContent = 'Enter VR'; last = performance.now(); requestAnimationFrame(frame); });
+    xrSession.addEventListener('end', () => { S.swSub = null; S.sw = false; SW.layer = null; SW.binding = null; SW.fbs.clear(); R.swPrev = null; vrSummary = perfSummary(perfVR); if (qt) qtEnd(); else if (zl && zl.active) zl.campLog(zl.state.clearedT ? 'left VR on the results card (continue not pressed)' : 'left VR'); xrSession = null; $('vrBtn').textContent = 'Enter VR'; last = performance.now(); requestAnimationFrame(frame); });
     $('vrBtn').textContent = 'Exit VR';
     xrLast = performance.now(); perfVR.reset(); S.meter = true; $('meterOn').checked = true; // overlay on when entering VR (left grip hides it)
     xrSession.requestAnimationFrame(xrFrame);
