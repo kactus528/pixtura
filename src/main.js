@@ -489,7 +489,7 @@ async function enterVR() {
     S.sw = SW.on; // motion vectors on by default when Space Warp is available (right trigger toggles)
     applyXrRate(); AR.calmSince = performance.now(); AR.loadE = null; AR.missE = 0; // the headset's own rate and a fresh controller state
     xrRef = await xrSession.requestReferenceSpace('local-floor').catch(() => xrSession.requestReferenceSpace('local'));
-    xrSession.addEventListener('end', () => { S.swSub = null; S.sw = false; SW.layer = null; SW.binding = null; SW.fbs.clear(); R.swPrev = null; vrSummary = perfSummary(perfVR); if (qt) qtEnd(); xrSession = null; $('vrBtn').textContent = 'Enter VR'; last = performance.now(); requestAnimationFrame(frame); });
+    xrSession.addEventListener('end', () => { S.swSub = null; S.sw = false; SW.layer = null; SW.binding = null; SW.fbs.clear(); R.swPrev = null; vrSummary = perfSummary(perfVR); if (qt) qtEnd(); else if (zl && zl.active && !(zl.state.clearedT)) zl.campLog('left VR'); xrSession = null; $('vrBtn').textContent = 'Enter VR'; last = performance.now(); requestAnimationFrame(frame); });
     $('vrBtn').textContent = 'Exit VR';
     xrLast = performance.now(); perfVR.reset(); S.meter = true; $('meterOn').checked = true; // overlay on when entering VR (left grip hides it)
     xrSession.requestAnimationFrame(xrFrame);
@@ -633,6 +633,11 @@ function qtPlace(k, off) { const p = PRESETS[k]; if (!p) return; player.pos = [p
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), x = p.pos[0] + fx * off[0] - fz * off[1], z = p.pos[2] + fz * off[0] + fx * off[1];
     player.pos = [x, scene.height ? scene.height(x, z) : p.pos[1] - 1.7, z]; } }
 // results go to the artifact's own data store too, where Claude can read them (Quest Browser may block the clipboard)
+async function saveForClaude(text, kind) { // quietly (no page message): the artifact's data store; elsewhere (the GitHub page) nothing happens
+  try { const db = window.claude && window.claude.use ? await window.claude.use('db') : null; if (!db) return false;
+    await db.doc(`quest/r${Date.now()}`).set({ text: String(text).slice(0, 200000), kind, at: new Date().toISOString(), ua: navigator.userAgent.slice(0, 160) }); return true;
+  } catch (e) { console.warn('save for Claude', e); return false; }
+}
 async function qtSend(text, kind) {
   const st = $('qtSendSt'), say = (m) => { if (st) st.textContent = m; };
   try {
@@ -886,6 +891,7 @@ soundLab = initSoundLab({ root: $('tSound'), atmo,
   },
   snap: () => atmo.snap(), reset: () => atmo.reset() });
 zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, AR, scene: () => scene,
+  saveLog: (text) => saveForClaude(text, 'arcade'), // the stage log (Arcade Campaign): where a stage stands, saved when you leave VR, finish, or make no progress for 2 minutes
   setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), load: () => loadScene('zombie'), loadCampaign: (stage = 'village') => loadScene(stage), quit: () => switchScene('forest'), inVR: () => !!xrSession,
   syncCheck: (id, v) => { const e = $(id); if (e && e.checked !== !!v) { e.checked = !!v; e.dispatchEvent(new Event('change')); } },
   getCheck: (id) => !!($(id) && $(id).checked),

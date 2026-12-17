@@ -153,8 +153,10 @@ export function initZombieLab(app) {
     hudEl.hidden = false; info();
   }
   function start() { const sc = app.scene(), p = sc.player; ZL.pl.reset(); ZL.pl.place(p.pos[0], p.pos[2], p.yaw); cam.yaw = p.yaw; cam.pitch = 0; ZL.pitch = 0; syncHead(); }
+  function campLog(why) { try { if (ZL.camp && app.saveLog) app.saveLog(ZL.camp.report(why)); } catch (e) { console.error(e); } } // the stage log, for Claude (artifact only)
   function leave() {
     if (!ZL.active) return;
+    if (!ZL.clearedT) campLog('left the stage');
     ZL.active = false; R.actors = null; if (ZL.dread) { ZL.dread.stop(); ZL.dread = null; ZL.dreadCtx = null; } if (ZL.meterWas != null) { S.meter = ZL.meterWas; ZL.meterWas = null; } atmo.detach();
     if (ZL.prev) {
       for (const k of touched) { if (!(k in ZL.prev)) continue; const v = ZL.prev[k], cur = S[k]; // objects in place (other panels hold them)
@@ -180,7 +182,7 @@ export function initZombieLab(app) {
   // ---------- per-level statistics and the ranking shown when a level is cleared
   const tally = () => { const P = ZL.pl, H = ZL.horde; return { t: ZL.world.now, shots: P.shots, hits: P.hits, heads: H.st.heads || 0, kills: H.st.kills, dmg: P.dmgTaken || 0, picked: ZL.gore.st.picked }; };
   function levelBegin() { ZL.ls = tally(); ZL.combo = 0; ZL.bestCombo = 0; ZL.comboT = -99; ZL.summary = null; ZL.nextWail = ZL.world.now + 15; if (ZL.meterWas != null) { S.meter = ZL.meterWas; ZL.meterWas = null; } }
-  function stageEnd() { ZL.clearedT = ZL.world.now; levelEnd(); }
+  function stageEnd() { ZL.clearedT = ZL.world.now; levelEnd(); campLog('stage finished'); }
   function levelEnd() {
     const a = ZL.ls, b = tally(), shots = b.shots - a.shots, hits = b.hits - a.hits, heads = b.heads - a.heads, kills = b.kills - a.kills, dmg = b.dmg - a.dmg, time = b.t - a.t;
     const acc = shots ? hits / shots : 0, headRate = kills ? Math.min(1, heads / kills) : 0, spk = kills ? shots / kills : 0, tpk = kills ? time / kills : 0;
@@ -316,6 +318,7 @@ export function initZombieLab(app) {
     W.tick(dt, P.head, feet, S);
     H.update(dt, { head: P.head, alive: P.alive, crouch: P.crouch, moving: P.moving, damage: (n, Z) => P.damage(n, Z) });
     P.update(dt); ZL.gore.update(dt, P, pick); levelStep(); dreadStep(); if (ZL.camp && P.alive && !ZL.clearedT && !ZL.hold) ZL.camp.step();
+    if (ZL.camp && !ZL.hold && !ZL.clearedT && ZL.camp.progT != null && W.now - ZL.camp.progT > 120 && ZL.logAt !== ZL.camp.progT) { ZL.logAt = ZL.camp.progT; campLog('no progress for 2 minutes'); } // stuck: the stage log is saved
     const shapes = H.shapes(W.now); ZL.gore.shapes(shapes, P.head, ZL.ps.drawDist * 0.7); P.shapes(shapes); vignette(shapes, fwd, up);
     pack(shapes);
     ZL.st.ms = ZL.st.ms * 0.95 + (performance.now() - t0) * 0.05; ZL.st.frames++;
@@ -531,5 +534,5 @@ export function initZombieLab(app) {
   // the campaign's own lines in the headset when the overlay is off (health, ammunition, the stage's messages)
   const gameHud = () => (ZL.active && ZL.camp && ZL.pc.campHud ? statusLines().map((l) => 'H ' + l) : null); // off by default: it breaks immersion
   const testReset = () => { if (!ZL.active) return; ZL.gore.clear(); ZL.clearedT = 0; if (ZL.camp) { ZL.camp.st.deaths = 0; ZL.camp.start('start'); } else start(); levelBegin(); }; // after a Quest stage test: the stage from its start
-  return { get active() { return ZL.active; }, gameHud, testReset, capture: () => { const sh = ZL.horde.shapes(ZL.world.now); ZL.gore.shapes(sh, ZL.pl.head, ZL.ps.drawDist * 0.7); ZL.pl.shapes(sh); pack(sh); return sh.length; }, enter, leave, restart, nextLevel, perfApply, deskStep, xrStep, hudLines, state: ZL, applyRender, issues, presets: PRESETS, setSoundButton: (on) => { sBtn.setAttribute('aria-pressed', String(on)); sBtn.textContent = on ? 'Sound off' : 'Sound on'; } };
+  return { get active() { return ZL.active; }, gameHud, testReset, campLog, capture: () => { const sh = ZL.horde.shapes(ZL.world.now); ZL.gore.shapes(sh, ZL.pl.head, ZL.ps.drawDist * 0.7); ZL.pl.shapes(sh); pack(sh); return sh.length; }, enter, leave, restart, nextLevel, perfApply, deskStep, xrStep, hudLines, state: ZL, applyRender, issues, presets: PRESETS, setSoundButton: (on) => { sBtn.setAttribute('aria-pressed', String(on)); sBtn.textContent = on ? 'Sound off' : 'Sound on'; } };
 }

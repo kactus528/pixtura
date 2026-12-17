@@ -234,3 +234,12 @@ The campaign is paused, the sticks and trigger are ignored, and the player canno
 When the test ends, the stage starts again from its beginning, with the ammunition the player carried in. The results
 appear in the headset and on the page. They are also saved to the artifact's data (`quest/r…`, kind `stage`), where
 Claude can read them. `tools/arcade/stagetest_t.js` checks the sequence on the desktop with a simulated clock. Its timings are made up; real numbers come only from the headset.
+
+### The stage log (for Claude)
+
+When the game runs from the artifact, each Arcade stage saves a short log to the artifact's data (`quest/r…`, kind
+`arcade`). It is saved when you leave VR or leave the stage, when you finish a stage, and when the stage has made no progress
+for two minutes (no part of the stage starting and no zombie going down). The log records the part of the stage you are in and how long it has
+waited, your position, health and ammunition, pending spawns, every zombie of the stage still about (where it is,
+its state, whether it is coming for you), and the history of the stage. Nothing is shown in the headset. The GitHub
+page has no data store, so nothing is saved there. `tools/arcade/stagelog_t.js` checks the log.

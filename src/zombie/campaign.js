@@ -176,6 +176,7 @@ export class Campaign {
   // ---- (re)start at a checkpoint: the stage's zombies go, the pickups not yet taken (or belonging to later beats) come back
   start(cp = 'start') {
     const L = this.L, S = this.S, k = Math.max(0, S.beats.findIndex((b) => b.cp === cp)), P = this.P;
+    this.progT = L.W.now; this.lastAlive = 0; (this.st.beats = this.st.beats || []).push({ restart: cp, t: +L.W.now.toFixed(1) });
     this.cp = cp; this.i = k; this.entered = false; this.jobs = []; this.count = {}; this.msg = null; this.done = false;
     L.H.clear(); L.G.loot.length = 0; L.G.drops.length = 0;
     this.taken = this.taken || {};
@@ -199,6 +200,7 @@ export class Campaign {
     const b = this.beat(); if (!b || this.entered) return;
     if (b.ready && !b.ready(this)) return;
     this.entered = true; this.beatT = this.L.W.now; this.shots0 = this.P.shots;
+    (this.st.beats = this.st.beats || []).push({ id: b.id, t: +this.L.W.now.toFixed(1), at: [+this.P.head[0].toFixed(1), +this.P.head[2].toFixed(1)] }); this.progT = this.L.W.now;
     if (b.cp) { this.cp = b.cp; this.snap = { reserve: this.P.reserve + this.P.mag }; }
     b.enter(this);
   }
@@ -210,6 +212,7 @@ export class Campaign {
     for (const j of this.jobs.slice()) if (j.at != null ? W.now >= j.at : j.cond()) { this.jobs.splice(this.jobs.indexOf(j), 1); j.fn(); }
     for (const z of this.mine()) if (z.loud && z.state !== 'dead' && W.now > z.nextGroan - 0.01) z.nextGroan = Math.min(z.nextGroan, W.now + 2.2); // heard coming
     this.unstick();
+    { const n = this.alive(); if (n !== this.lastAlive) { this.lastAlive = n; this.progT = W.now; } } // progress: a beat entered or a zombie down (for the stage log)
     if (!this.entered) { this.go(); return; }
     const b = this.beat(); if (b.step) b.step(this);
     if (b.done(this)) {
@@ -231,6 +234,20 @@ export class Campaign {
       const d = Math.hypot(z.x - P.head[0], z.z - P.head[2]);
       if (z.best == null || d < z.best - 2) { z.best = d; z.bestT = W.now; }
       else if (W.now - z.bestT > 22 && d > 12) { this.L.H.relocate(z, P); z.best = null; } }
+  }
+  // the stage log (saved for Claude from the artifact): where the stage stands, and every zombie of it still about
+  report(why) {
+    const W = this.L.W, P = this.P, b = this.beat(), f = (v) => +v.toFixed(1), h = P.head;
+    const zs = this.L.H.list.filter((z) => z.camp && z.state !== 'dead').map((z) => ({ tag: z.tag, state: z.state, called: !!z.called, rallied: !!z.rallied,
+      at: [f(z.x), f(z.y), f(z.z)], d: f(Math.hypot(z.x - h[0], z.z - h[2])), hp: Math.round(z.hp), sinceBest: z.bestT != null ? f(W.now - z.bestT) : null }));
+    const L = [`Arcade stage log · ${this.S.title} · ${why}`, `game time ${f(W.now)} s · stage started ${f(W.now - this.st.started)} s ago · deaths ${this.st.deaths} · checkpoint ${this.cp}`,
+      `beat ${this.i + 1}/${this.S.beats.length} ${b ? b.id : '(done)'} · ${this.entered ? `entered ${f(this.t())} s ago` : 'waiting for its cue'} · no progress for ${f(W.now - (this.progT ?? W.now))} s · stage done ${this.done}`,
+      `player at ${h.map(f).join(', ')} · health ${Math.round(P.hp)} · ${P.alive ? 'alive' : 'dead'} · ${P.armed ? `ammo ${P.mag}/${P.reserve}` : 'no weapon'}${this.key === 'village' ? ` · ${f(this.dCourt())} m from the courtyard` : ''}`,
+      `pending jobs ${this.jobs.length} (${this.jobs.map((j) => (j.at != null ? `at +${f(j.at - W.now)} s` : 'waiting on a condition')).join(', ') || 'none'}) · spawned ${JSON.stringify(this.count)}`,
+      `zombies of the stage still about: ${zs.length}`, ...zs.map((z) => '  ' + JSON.stringify(z)),
+      'beats: ' + (this.st.beats || []).map((x) => (x.restart ? `[restart at ${x.restart} ${x.t}]` : `${x.id}@${x.t}`)).join(' '),
+      'spawn log (last 14): ' + this.st.log.slice(-14).map((x) => JSON.stringify(x)).join(' ')];
+    return L.join('\n');
   }
   lines() { // HUD: the stage and the current message
     const out = [], W = this.L.W;
