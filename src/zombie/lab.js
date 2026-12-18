@@ -65,13 +65,14 @@ export function initZombieLab(app) {
     return { name: o.name || b.name || k, note: b.note || 'Saved from the panel.', r: { ...R_DEFAULTS, artRows: ZL.base.artRows, alignSS: ZL.base.alignSS, resMode: ZL.base.resMode, ...b.r, ...(o.r || {}) }, p: { ...PERF_DEFAULTS, ...b.p, ...(o.p || {}) } }; };
 
   // ---------- render settings onto the renderer (S.bfOpt, S.bfDiag, S.bfLod, the shared controls)
-  const touched = ['arch', 'mode', 'align', 'artRows', 'alignSS', 'cache', 'atmos', 'bfOpt', 'bfDiag', 'bfLod', 'ug'];
+  const touched = ['arch', 'mode', 'align', 'artRows', 'alignSS', 'cache', 'atmos', 'bfOpt', 'bfDiag', 'bfLod', 'ug', 'deroll'];
   function applyRender() {
     const rs = ZL.rs, O = S.bfOpt, D = S.bfDiag = S.bfDiag || {};
     if (S.mode !== 4) app.setMode(4);
     if (rs.shading === 'deferred' || rs.shading === 'cache') app.setArch('deferred'); else app.setArch('direct');
     O.cellShade = rs.shading === 'cell'; S.cache = rs.shading === 'cache'; app.syncCheck('cacheOn', S.cache);
     app.setAlign(rs.align); app.setCtl('artR', rs.artRows); app.setCtl('alSS', rs.alignSS);
+    if (ZL.camp) { S.deroll = true; app.syncCheck('derollOn', true); } // the Arcade stages: art pixels level with the ground when the head rolls
     const resMode = ZL.camp && rs.resMode === 'manual' ? 'auto' : rs.resMode; // the Arcade stages hold the frame rate: fewer internal rows when a view is heavy (art rows unchanged)
     app.AR.cfg.mode = resMode; app.syncSelect('resModeSel', resMode);
     if (ZL.camp) app.AR.cfg.hz = ARCADE_HZ; else if (ZL.prev && ZL.prev.hz != null) app.AR.cfg.hz = ZL.prev.hz; // the stages aim for 36 fps (every other frame of 72 Hz) at the highest resolution that holds it
@@ -160,7 +161,7 @@ export function initZombieLab(app) {
     try { const f = app.perfInfo ? app.perfInfo() : {}, A = app.AR, st = A && A.status ? A.status() : null, H = ZL.horde;
       return `frames: ${f.fps != null ? f.fps.toFixed(0) : '–'} fps · interval ${f.frame || '–'} · render cpu ${f.cpu != null ? (+f.cpu).toFixed(1) : '–'} ms · gpu ${f.gpu || '–'} · internal ${f.internal || '–'}`
         + (st ? ` · resolution ${st.mode} ${st.rows} rows (tier ${st.tier + 1}/${st.tiers}, ${st.max}..${st.min}) load ${st.load != null ? st.load.toFixed(1) : '–'} ms [${st.src}${st.probe != null ? ' ' + st.probe.toFixed(1) : ''}${st.iv != null ? ', interval ' + st.iv.toFixed(1) : ''}] missed ${Math.round((st.miss || 0) * 100)} %${st.last ? ` · last change ${st.last.from}->${st.last.to}: ${st.last.why}` : ''}` : '')
-        + ` · art rows ${S.artRows} · align ${S.align} · arch ${S.arch} · game logic ${ZL.st.ms.toFixed(2)} ms (ai ${H.st.aiMs.toFixed(2)})`;
+        + ` · art rows ${S.artRows} · align ${S.align} · roll correction ${S.deroll ? 'on' : 'off'}${R.rollInfo ? ` (${R.rollInfo.deg.toFixed(0)}°)` : ''} · arch ${S.arch} · game logic ${ZL.st.ms.toFixed(2)} ms (ai ${H.st.aiMs.toFixed(2)})`;
     } catch (e) { return 'frames: (unavailable: ' + e.message + ')'; } }
   function campLog(why) { try { if (ZL.camp && app.saveLog) app.saveLog(ZL.camp.report(why) + '\n' + perfLine()); } catch (e) { console.error(e); } } // the stage log, for Claude (artifact only)
   function leave() {
@@ -171,7 +172,7 @@ export function initZombieLab(app) {
       for (const k of touched) { if (!(k in ZL.prev)) continue; const v = ZL.prev[k], cur = S[k]; // objects in place (other panels hold them)
         if (v && typeof v === 'object' && cur && typeof cur === 'object') { for (const q of Object.keys(cur)) delete cur[q]; Object.assign(cur, v); } else S[k] = v; }
       if (S.mode !== ZL.prev.mode) app.setMode(ZL.prev.mode);
-      app.setArch(S.arch); app.setAlign(S.align); app.setCtl('artR', S.artRows); app.setCtl('alSS', S.alignSS); app.setCtl('atm', S.atmos); app.syncCheck('cacheOn', S.cache);
+      app.setArch(S.arch); app.setAlign(S.align); app.setCtl('artR', S.artRows); app.setCtl('alSS', S.alignSS); app.setCtl('atm', S.atmos); app.syncCheck('cacheOn', S.cache); app.syncCheck('derollOn', S.deroll);
       app.AR.cfg.mode = ZL.prev.res; app.syncSelect('resModeSel', ZL.prev.res); if (ZL.prev.hz != null) app.AR.cfg.hz = ZL.prev.hz; app.syncCheck('swOn', ZL.prev.swOn);
       if (!!R.shadowsOff !== ZL.prev.shadowsOff) { R.shadowsOff = ZL.prev.shadowsOff; if (R.tod) R.renderShadow(R.tod); }
       Object.assign(atmo.cfg, ZL.prev.atmo);

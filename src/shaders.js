@@ -2846,11 +2846,29 @@ void main(){
 }`;
 
 // ---------------------------------------------------------------- PRESENT (nearest upscale)
+// roll correction: the corners of the level image that the rolled display never shows get depth 0 (nearest), so no geometry
+// is shaded there (the depth test rejects it before the fragment shader); the sky-last pass skips them too
+export const ROLLMASK_FS = HEAD + `
+uniform vec4 uVPx; uniform vec2 uRoll; uniform vec4 uRollSrc; uniform vec4 uRollDst; out vec4 frag;
+void main(){
+  vec2 n = (gl_FragCoord.xy - uVPx.xy) / uVPx.zw * 2.0 - 1.0;
+  vec2 q = (n + uRollSrc.zw) / uRollSrc.xy;
+  vec2 p = vec2(uRoll.x * q.x + uRoll.y * q.y, -uRoll.y * q.x + uRoll.x * q.y); // back through the roll
+  vec2 d = p * uRollDst.xy - uRollDst.zw;
+  if (all(lessThanEqual(abs(d), vec2(1.0 + 2.0 * max(1.0 / uVPx.z, 1.0 / uVPx.w))))) discard; // on the display (a pixel of margin)
+  gl_FragDepth = 0.0; frag = vec4(0.0);
+}`;
 export const PRESENT_FS = HEAD + `
 uniform sampler2D uSrc; uniform vec4 uSrcRect; uniform vec4 uDstRect; uniform float uPosterize; uniform vec4 uBadge; uniform vec4 uMeter; uniform sampler2D uHud; uniform float uHudOn; uniform vec2 uHudAt; out vec4 frag;
+uniform int uRollOn; uniform vec2 uRoll; uniform vec4 uRollSrc; uniform vec4 uRollDst; // roll correction: (cos, sin); P0 P5 P8 P9 of the level and display projections
 void main(){
-  vec2 uv = (gl_FragCoord.xy - uDstRect.xy) / uDstRect.zw;
-  ivec2 t = ivec2(uSrcRect.xy + floor(clamp(uv, 0.0, 0.9999) * uSrcRect.zw));
+  vec2 uv = (gl_FragCoord.xy - uDstRect.xy) / uDstRect.zw, su = uv;
+  if (uRollOn == 1) { // display pixel -> view direction (z = -1) -> turned level -> the level image
+    vec2 p = (uv * 2.0 - 1.0 + uRollDst.zw) / uRollDst.xy;
+    vec2 q = vec2(uRoll.x * p.x - uRoll.y * p.y, uRoll.y * p.x + uRoll.x * p.y);
+    su = (q * uRollSrc.xy - uRollSrc.zw) * 0.5 + 0.5;
+  }
+  ivec2 t = ivec2(uSrcRect.xy + floor(clamp(su, 0.0, 0.9999) * uSrcRect.zw));
   vec3 c = texelFetch(uSrc, t, 0).rgb;
   if (uPosterize > 1.5) c = floor(c * uPosterize + 0.5) / uPosterize;
   if (uBadge.x > 0.5) { // brief mode indicator after switching pixel alignment (also visible in VR): 5 squares + art-rows bar

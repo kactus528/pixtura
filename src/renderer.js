@@ -79,7 +79,7 @@ export class Renderer {
     this.prog = {
       depth: P(SH.DEPTH_FS, 'depth'), gpass: P(SH.GPASS_FS, 'gpass'), forward: P(SH.FORWARD_FS, 'forward'),
       conv: P(SH.CONV_FS, 'conventional'), resolve: P(SH.RESOLVE_FS, 'resolve', SH.FULL_VS),
-      sky: P(SH.SKY_FS, 'sky', SH.FULL_VS), present: P(SH.PRESENT_FS, 'present', SH.FULL_VS),
+      sky: P(SH.SKY_FS, 'sky', SH.FULL_VS), present: P(SH.PRESENT_FS, 'present', SH.FULL_VS), rollMask: P(SH.ROLLMASK_FS, 'rollMask', SH.FULL_VS),
     };
     // the hybrid (C) compose program is compiled on first use, so loading the page compiles nothing extra
     Object.defineProperty(this.prog, 'compose', { configurable: true, get: () => { const c = P(SH.COMPOSE_FS, 'compose', SH.FULL_VS); Object.defineProperty(this.prog, 'compose', { value: c }); return c; } });
@@ -523,8 +523,47 @@ export class Renderer {
     return this.cellO;
   }
 
+  // roll correction (S.deroll): the art pixels stay level with the ground when the head rolls. Each eye is rendered through
+  // a copy of its camera turned about its own axis so that its rows are horizontal (and a frustum wide enough to hold the
+  // rolled display), at the same angular pixel size; the present pass then maps every display pixel through the roll into
+  // that image (nearest texel), so each art pixel reaches the display as a square tilted with the world. Same roll for both
+  // eyes (from the cyclopean head). Off: nothing changes.
+  derollViews(views) {
+    let F = [0, 0, 0], X = [0, 0, 0];
+    for (const v of views) { F[0] -= v.view[2]; F[1] -= v.view[6]; F[2] -= v.view[10]; X[0] += v.view[0]; X[1] += v.view[4]; X[2] += v.view[8]; }
+    F = norm3(F); X = norm3(X);
+    if (Math.hypot(F[0], F[2]) < 0.05) return null; // looking straight up or down: no horizon to keep level
+    const Rl = norm3([-F[2], 0, F[0]]), Ul = [Rl[1] * F[2] - Rl[2] * F[1], Rl[2] * F[0] - Rl[0] * F[2], Rl[0] * F[1] - Rl[1] * F[0]];
+    const phi = Math.atan2(X[0] * Ul[0] + X[1] * Ul[1] + X[2] * Ul[2], X[0] * Rl[0] + X[1] * Rl[1] + X[2] * Rl[2]);
+    if (Math.abs(phi) < 2e-4) return null; // level already (within about 0.01°): the plain path, pixel-identical
+    const c = Math.cos(phi), s = Math.sin(phi), Rz = new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    let k = 1;
+    const out = views.map((v) => {
+      const P = v.proj; let xl = 1e9, xr = -1e9, yb = 1e9, yt = -1e9;
+      for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { // the display's corners on the z = -1 plane, turned level
+        const x = (nx + P[8]) / P[0], y = (ny + P[9]) / P[5], x2 = c * x - s * y, y2 = s * x + c * y;
+        xl = Math.min(xl, x2); xr = Math.max(xr, x2); yb = Math.min(yb, y2); yt = Math.max(yt, y2);
+      }
+      const Q = new Float32Array(P); Q[0] = 2 / (xr - xl); Q[8] = (xr + xl) / (xr - xl); Q[5] = 2 / (yt - yb); Q[9] = (yt + yb) / (yt - yb);
+      const kv = (yt - yb) * P[5] / 2; k = Math.max(k, kv);
+      const vp = [v.vp[0], v.vp[1], Math.round(v.vp[3] * kv * (xr - xl) / (yt - yb)), Math.round(v.vp[3] * kv)];
+      const view = m4.mul(Rz, v.view), world = m4.invert(view);
+      return { ...v, proj: Q, view, world, vp, rollSrc: [Q[0], Q[5], Q[8], Q[9]], rollDst: [P[0], P[5], P[8], P[9]] };
+    });
+    return { views: out, orig: views, k, cs: [c, s] };
+  }
+  // after a depth clear: the unseen corners of the level images get depth 0 (see ROLLMASK_FS); leaves depth test on, LESS
+  rollMask(eyes, lh) {
+    const gl = this.gl, mp = this.prog.rollMask.use(), cs = this.rollCs;
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.colorMask(false, false, false, false); gl.bindVertexArray(this.emptyVao);
+    for (const e of eyes) { gl.viewport(e.x, 0, e.w, lh); mp.set('uVPx', [e.x, 0, e.w, lh]).set('uRoll', cs).set('uRollSrc', e.v.rollSrc).set('uRollDst', e.v.rollDst); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    gl.colorMask(true, true, true, true); gl.depthFunc(gl.LESS);
+  }
   render(views, fb, S) {
     const gl = this.gl;
+    const dr = S.deroll && S.mode !== 1 && views.length && views[0].proj ? this.derollViews(views) : null;
+    if (dr) views = dr.views;
+    const rk = dr ? dr.k : 1; this.rollCs = dr ? dr.cs : null; this.rollInfo = dr ? { deg: Math.atan2(dr.cs[1], dr.cs[0]) * 180 / Math.PI, k: rk } : null;
     this.beginTimer(S);
     let cx = 0, cy = 0, cz = 0; views.forEach((v) => { cx += v.cam[0]; cy += v.cam[1]; cz += v.cam[2]; });
     const n = views.length, snap = 2;
@@ -557,16 +596,16 @@ export class Renderer {
     // pixel alignment experiment (deferred modes 3/4): any mode but 'head' shades per framebuffer pixel at
     // supersampled rows (alignSS x art rows) and takes each pixel's colour from its aligned cell's sample
     const align = S.mode >= 3 && S.arch !== 'forward' ? (S.align | 0) : 0;
-    const userArt = Math.max(16, Math.round(S.artRows || 270));
-    let lh = align > 0 ? Math.max(16, Math.min(Math.round(views[0].vp[3]), 1440, Math.max(Math.round(S.pixelHeight), Math.round((S.alignSS || 3) * userArt))))
-      : Math.max(16, Math.round(S.pixelHeight));
+    const userArt = Math.max(16, Math.round((S.artRows || 270) * rk)); // rolled: the level image is taller, same angular art pixel
+    let lh = align > 0 ? Math.max(16, Math.min(Math.round(views[0].vp[3]), 1440, Math.max(Math.round(S.pixelHeight * rk), Math.round((S.alignSS || 3) * userArt))))
+      : Math.max(16, Math.round(S.pixelHeight * rk));
     // adaptive pixel density (S.rtRows > 0): the internal rows come from the controller's tier; the art rows stay as set.
     // Never below the art rows when cells are aligned, so the art grid keeps its size.
-    if (S.rtRows > 0) lh = Math.max(align > 0 ? Math.min(userArt, Math.round(views[0].vp[3])) : 16, Math.min(Math.round(views[0].vp[3]), 1440, Math.round(S.rtRows)));
+    if (S.rtRows > 0) lh = Math.max(align > 0 ? Math.min(userArt, Math.round(views[0].vp[3])) : 16, Math.min(Math.round(views[0].vp[3]), 1440, Math.round(S.rtRows * rk)));
     const ap = align > 0 ? 'B' : S.mode >= 3 && S.mode !== 2 ? (S.resMode || 'A') : 'A';
     const hybrid = ap === 'C' && S.arch !== 'forward' && S.arch !== 'baked' && S.arch !== 'direct' && S.mode >= 3 && (!S.debug || S.debug === 10) // other debug views use the per-pixel path
       && Math.min(Math.round(S.artRows || 270), lh) < lh; // at or below the art rows C is identical to B / A: skip the extra passes
-    const artRows = ap === 'A' ? lh : Math.max(16, Math.round(S.artRows || 270));
+    const artRows = ap === 'A' ? lh : userArt;
     const gridRows = Math.min(artRows, lh); // the art-cell grid can never be finer than the framebuffer
     const geomRows = hybrid && S.geomRows > 0 ? Math.max(gridRows, Math.min(lh, Math.round(S.geomRows))) : lh;
     const eyes = views.map((v) => ({ v, w: Math.max(16, Math.round(lh * v.vp[2] / v.vp[3])) }));
@@ -625,6 +664,7 @@ export class Renderer {
       invDS = bf && (S.bfOpt || {}).fullClear === true && (S.bfOpt || {}).reference !== true;
       if (invDS) { gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); }
       else gl.clear(gl.DEPTH_BUFFER_BIT);
+      if (dr) this.rollMask(eyes, lh);
       const cellO = this.cellOrigin(S, head.pos);
       const alignU = (p) => p.set('uAlign', al).set('uAlignSil', S.alignSil ? 1 : 0).set('uGravWorld', S.gravWorld === false ? 0 : 1)
         .set('uHead', cellO).set('uHeadR', head.R).set('uHeadU', head.U).set('uHeadF', head.F).set('uDebug', S.debug | 0).set('uProbe', S.bakedProbe | 0);
@@ -699,6 +739,7 @@ export class Renderer {
       const z = new Float32Array(4);
       for (let i = 0; i < 4; i++) gl.clearBufferfv(gl.COLOR, i, z);
       gl.clear(gl.DEPTH_BUFFER_BIT);
+      if (dr) { this.rollMask(eyes, lh); gl.bindFramebuffer(gl.FRAMEBUFFER, T.gfb); }
       const gp = (S.gpassProbe ? this.prog.gprobe : this.prog.gpass).use();
       for (const e of eyes) {
         gl.viewport(e.x, 0, e.w, lh);
@@ -825,10 +866,12 @@ export class Renderer {
       return [vp[0] + (nx * 0.5 + 0.5) * vp[2], vp[1] + (ny * 0.5 + 0.5) * vp[3]]; };
     for (const [i, e] of eyes.entries()) {
       if (Array.isArray(fb)) gl.bindFramebuffer(gl.FRAMEBUFFER, fb[i]);
-      gl.viewport(...e.v.vp);
-      pp.set('uSrcRect', [e.x, 0, e.w, lh]).set('uDstRect', e.v.vp).set('uPosterize', S.mode === 2 && S.posterize ? S.palSize * 1.5 : 0)
+      const ov = dr ? dr.orig[i] : e.v; // the display eye (rolled) when the image was rendered level
+      gl.viewport(...ov.vp);
+      pp.set('uRollOn', dr ? 1 : 0); if (dr) pp.set('uRoll', dr.cs).set('uRollSrc', e.v.rollSrc).set('uRollDst', e.v.rollDst);
+      pp.set('uSrcRect', [e.x, 0, e.w, lh]).set('uDstRect', ov.vp).set('uPosterize', S.mode === 2 && S.posterize ? S.palSize * 1.5 : 0)
         .set('uBadge', [performance.now() < (S.badgeUntil || 0) ? 1 : 0, S.align | 0, (S.artRows || 270) / 540, S.alignSil ? 1 : 0])
-        .set('uMeter', [S.meter || this.hudForce ? 1 : 0, S.fps || 0, cached ? 1 : 0, direct ? 2 : baked ? 1 : 0]).set('uHudOn', ((S.meter && S.hud) || this.hudForce) && this.hudTex ? 1 : 0).set('uHudAt', hudAt(e.v));
+        .set('uMeter', [S.meter || this.hudForce ? 1 : 0, S.fps || 0, cached ? 1 : 0, direct ? 2 : baked ? 1 : 0]).set('uHudOn', ((S.meter && S.hud) || this.hudForce) && this.hudTex ? 1 : 0).set('uHudAt', hudAt(ov));
       if (this.hudTex) pp.tex('uHud', this.hudTex);
       gl.bindVertexArray(this.emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }

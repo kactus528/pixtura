@@ -34,7 +34,7 @@ const S = {
   dither: 1, hour: 15.5, overcast: 0, hazeBase: 0.4, snow: 0, wind: 0.6, atmos: 1, fixedL: -99, debug: 0, strokes: true, posterize: true,
   time: 0, fireBoost: 0.4, stages: 127, harmony: 0.5,
   resMode: 'A', artRows: 270, geomRows: 0, strokeScale: 1, hybridExact: false,
-  align: 0, alignSS: 3, gravWorld: true, cellAnchor: 0.5, alignSil: false, badgeUntil: 0,
+  align: 0, alignSS: 3, deroll: false, gravWorld: true, cellAnchor: 0.5, alignSil: false, badgeUntil: 0,
   cache: false, cacheDim: 1024, cacheScene: 0, meter: false, fps: 0,
   speed: 5, locomotion: true, snapTurn: true, snapAngle: 30, fly: true,
   population: 50, bfOpt: { ...BF_OPTS }, hud: true, // Battlefield Lab
@@ -121,7 +121,7 @@ for (const [key, id, fmt] of sliders) {
   };
   el.addEventListener('input', upd); upd();
 }
-const checks = [['cache', 'cacheOn'], ['meter', 'meterOn'], ['gravWorld', 'gravW'], ['alignSil', 'alSil'], ['hybridExact', 'hybX'], ['strokes', 'strokes'], ['posterize', 'post'], ['locomotion', 'loco'], ['snapTurn', 'snapT'], ['fly', 'flyV']];
+const checks = [['cache', 'cacheOn'], ['meter', 'meterOn'], ['gravWorld', 'gravW'], ['alignSil', 'alSil'], ['deroll', 'derollOn'], ['hybridExact', 'hybX'], ['strokes', 'strokes'], ['posterize', 'post'], ['locomotion', 'loco'], ['snapTurn', 'snapT'], ['fly', 'flyV']];
 for (const [key, id] of checks) { const el = $(id); el.checked = S[key]; el.addEventListener('change', () => { S[key] = el.checked; }); }
 $('lodSel').addEventListener('change', (e) => { S.fixedL = parseInt(e.target.value, 10); });
 for (const [bit, id] of [[1, 'stStruct'], [2, 'stHier'], [4, 'stComp'], [8, 'stSculpt'], [16, 'stBrush'], [32, 'stLight'], [64, 'stAbs']]) {

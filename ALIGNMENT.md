@@ -91,3 +91,19 @@ Mean over castle, Spire and tree (% changed, lower is better):
 
 - Not run in a headset; Quest performance at 810 rows per eye is unknown.
 - De-rolled gravity's stereo score equals the head grid's; not yet explained.
+
+## Roll correction (`S.deroll`, on in the Arcade stages)
+
+Gravity cells need about 3 internal pixels per art pixel to be drawn tilted; at the 1–2× the Arcade runs at, they collapse
+onto the display grid and tilt with the head (the "binoculars" effect). Roll correction removes the need:
+
+1. `derollViews`: each eye gets a copy of its camera turned about its own axis by the head roll (cyclopean, the same for
+   both eyes), so its rows are level with the horizon, and a frustum that is the bounding box of the rolled display. The
+   rows scale with the box so an art pixel keeps its angular size.
+2. `rollMask`: after each depth clear, the box corners the display never shows get depth 0, so no geometry is shaded there.
+3. Present: each display pixel goes through the roll into the level image (nearest texel), so every art pixel reaches the
+   display as a square tilted with the world.
+
+Under 0.01° of roll the plain path runs (pixel-identical). Cost in SwiftShader at 440 rows: village +9 % at 15° roll (1.49× the
+box), Ravine +14 % at 20° (the deferred resolve is not masked). Yaw and pitch still slide the grid a little: this fixes roll only.
+Panel: "Pixels stay level when the head rolls". The stage log notes it and the current roll.
