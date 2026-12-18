@@ -303,3 +303,38 @@ CPU time (it showed a stale desktop value before) and the share of 72 Hz frames 
 
 The last stage replays on the trigger, which is also the gun: the log had two replays 2.5–3.4 s after the end card. The
 replay now waits 5 s (the card counts down), and a replay is logged.
+
+## Settings finder (`src/finder.js`)
+
+**Find my settings (3 min)** on the page (VR only) loads the Ravine — the heaviest stage, so what holds there holds in
+the others — and in the headset finds the settings this headset can hold *and* the player likes best. The player is held
+still and cannot be hurt; the only moves are teleport jumps at a fixed heading (no motion, no turning by the program).
+
+1. **Speed test** (about 30 s). At three spots (start, slot, basin) three internal resolutions (about 25 %, 55 % and
+   100 % of the view's rows) are held; the render work is measured with a one-pixel readback after every frame (the GPU
+   waited for). Per spot a fit `work = a + b·rows²` (the cost follows the pixel count). From the worst spot: the most
+   internal rows that keep the work under 85 % of the frame budget for a 36 fps target and for a 72 fps target, with a
+   1.1× rows margin for roll correction (its rolled bounding box at a 5–6° roll). Only settings under that line are ever
+   shown: art rows 180–420 × internal multiplier 1×/2×/3× (clamped to the limit) × frame-rate target.
+2. **"1 or 2?"** (about 2 min, 7–14 choices). Two versions of the same view; **A or X** shows 1, **B or Y** shows 2, the
+   **trigger** keeps the one on screen (after both were seen, at least 1.2 s in all), a **stick click** says they look the
+   same (the lighter one is kept). Blind: the headset shows only "1" and "2". The questions walk one setting at a time:
+   - pixel size: a staircase from the art row count nearest 270, up or down while the neighbour wins;
+   - pixel smoothness at that size: smoothest against roughest, then the winner against the middle;
+   - frame rate: the chosen look at the other target (the nearest look it can hold); if the other target wins, pixel size
+     and smoothness are walked again there;
+   - two questions asked again with the sides swapped (the first pixel-size choice and the frame-rate choice):
+     "answers held 2/2" when both agree.
+   Each question moves to the next spot, so the choices see different views.
+
+The winner (art rows, internal multiplier, frame-rate target) is saved for this headset (`localStorage`
+`pixtura.finder.v1`, keyed by the browser's user agent). The Arcade stages then use it in place of their own art rows,
+multiplier and 36 fps target, with the automatic resolution still on (rows drop in a heavy view, never under the art
+rows). The stage log's frame line says `finder: …` when a profile is in use. **Forget my settings** on the page clears it.
+The whole session (speed table, fits, limits, every choice with the frame rate measured while each version was on screen,
+the consistency checks, the winner) is saved for Claude when you leave VR (kind `finder`).
+
+Desktop check: `tools/arcade/finder_t.js` (a made-up cost model and a simulated player with known tastes, `TASTE` env):
+the fit and limits, no unaffordable setting offered, the walk, the saved profile, the reset after, and that the stage
+uses the profile and goes back to its own settings once it is forgotten. SwiftShader timings say nothing about a headset;
+the headset's own numbers come from the speed test itself.
