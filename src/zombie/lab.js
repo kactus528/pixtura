@@ -71,12 +71,12 @@ export function initZombieLab(app) {
     if (S.mode !== 4) app.setMode(4);
     if (rs.shading === 'deferred' || rs.shading === 'cache') app.setArch('deferred'); else app.setArch('direct');
     O.cellShade = rs.shading === 'cell'; S.cache = rs.shading === 'cache'; app.syncCheck('cacheOn', S.cache);
-    const fp = ZL.camp && app.finderProfile ? app.finderProfile() : null; ZL.fp = fp; // the settings finder's result for this headset: pixel size, smoothness, frame-rate target
+    const fp = app.finderProfile ? app.finderProfile() : null; ZL.fp = fp; // the settings finder's result for this headset: pixel size, smoothness, frame-rate target
     app.setAlign(rs.align); app.setCtl('artR', fp ? fp.art : rs.artRows); app.setCtl('alSS', fp ? fp.ss : rs.alignSS);
     if (ZL.camp) { S.deroll = true; app.syncCheck('derollOn', true); } // the Arcade stages: art pixels level with the ground when the head rolls
-    const resMode = ZL.camp && rs.resMode === 'manual' ? 'auto' : rs.resMode; // the Arcade stages hold the frame rate: fewer internal rows when a view is heavy (art rows unchanged)
+    const resMode = (ZL.camp || fp) && rs.resMode === 'manual' ? 'auto' : rs.resMode; // the Arcade stages hold the frame rate: fewer internal rows when a view is heavy (art rows unchanged)
     app.AR.cfg.mode = resMode; app.syncSelect('resModeSel', resMode);
-    if (ZL.camp) app.AR.cfg.hz = fp ? fp.hz : ARCADE_HZ; else if (ZL.prev && ZL.prev.hz != null) app.AR.cfg.hz = ZL.prev.hz; // the stages aim for 36 fps (every other frame of 72 Hz) at the highest resolution that holds it
+    if (fp) app.AR.cfg.hz = fp.hz; else if (ZL.camp) app.AR.cfg.hz = ARCADE_HZ; else if (ZL.prev && ZL.prev.hz != null) app.AR.cfg.hz = ZL.prev.hz; // the stages aim for 36 fps (every other frame of 72 Hz) at the highest resolution that holds it
     const geo = rs.fullGeo;
     D.forceLevel = geo ? 0 : null; D.forceBark = geo ? 0 : null;
     S.bfLod = { ...BF.lod, fol: BF.lod.fol.map((x) => x / rs.lodMul), bark: BF.lod.bark.map((x) => x / rs.lodMul), imp: BF.lod.imp / rs.impMul };

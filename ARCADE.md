@@ -328,13 +328,18 @@ still and cannot be hurt; the only moves are teleport jumps at a fixed heading (
    Each question moves to the next spot, so the choices see different views.
 
 The winner (art rows, internal multiplier, frame-rate target) is saved for this headset (`localStorage`
-`pixtura.finder.v1`, keyed by the browser's user agent). The Arcade stages then use it in place of their own art rows,
-multiplier and 36 fps target, with the automatic resolution still on (rows drop in a heavy view, never under the art
-rows). The stage log's frame line says `finder: …` when a profile is in use. **Forget my settings** on the page clears it.
+`pixtura.finder.v1`, keyed by the browser's user agent) and applies to **every scene**: the Forest Walk, the Zombie Lab
+sandbox, the Arcade stages and the rest. Its art rows, internal multiplier and frame-rate target replace the scene's own,
+with the automatic resolution on (rows drop in a heavy view, never under the art rows). It is set at start and on every
+scene load; a slider moved by hand afterwards holds until the next scene load. The stage log's frame line says
+`finder: …` when a profile is in use. **Forget my settings** on the page clears it and puts the page's own settings back.
+Because the speed test ran in the Ravine, the heaviest scene, the other scenes have room to spare (the automatic mode
+climbs up to art rows × multiplier there).
 The whole session (speed table, fits, limits, every choice with the frame rate measured while each version was on screen,
 the consistency checks, the winner) is saved for Claude when you leave VR (kind `finder`).
 
 Desktop check: `tools/arcade/finder_t.js` (a made-up cost model and a simulated player with known tastes, `TASTE` env):
 the fit and limits, no unaffordable setting offered, the walk, the saved profile, the reset after, and that the stage
-uses the profile and goes back to its own settings once it is forgotten. SwiftShader timings say nothing about a headset;
+uses the profile and goes back to its own settings once it is forgotten; `tools/arcade/finder_all_t.js`: the profile in
+the Forest Walk, the Zombie Lab sandbox and an Arcade stage, and the page's own settings back once it is forgotten. SwiftShader timings say nothing about a headset;
 the headset's own numbers come from the speed test itself.

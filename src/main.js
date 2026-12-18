@@ -186,6 +186,8 @@ function applyScene(name, built) {
   if (name === 'forest' || name === 'biome' || name === 'zombie' || name === 'village' || name === 'woods' || name === 'ravine') setAlign(1); // Forest Walk opens on its subject: gravity cells, world-space texels, anchored cell rays
   refreshMaterials();
   standInfo();
+  if (loadProfile()) applyFinderProfile(); // the settings finder's result, in every scene
+  else if (finderForgot) { finderForgot = false; applyFinderProfile(null); } // forgotten in a Zombie Lab scene: its leave put the profile's values back
   if ((name === 'zombie' || name === 'village' || name === 'woods' || name === 'ravine') && zl) zl.enter();
   if (ctx) atmo.enable(scene, R, S, ctx).then((ok) => { if (ok) { if (soundLab) soundLab.setOn(true); if (zl) { zl.perfApply(); zl.setSoundButton(true); } } });
   if (name === 'terrain' && tl) tl.enter();
@@ -410,12 +412,23 @@ function adaptLines() { // overlay lines (HUD and page)
   bind('resDown', 'down', (v) => `${Math.round(v * 100)} %`); bind('resUp', 'up', (v) => `${Math.round(v * 100)} %`);
   const sel = $('resModeSel'); if (sel) sel.addEventListener('change', () => { AR.cfg.mode = sel.value; AR.calmSince = performance.now(); });
 }
+// the settings finder's result applies to every scene: art rows, internal multiplier, frame-rate target, automatic resolution
+let finderForgot = false;
+const pageDef = { art: S.artRows, ss: S.alignSS, hz: AR.cfg.hz, mode: AR.cfg.mode }; // the page's own settings (back after "Forget my settings")
+function applyFinderProfile(p = loadProfile()) {
+  const v = p ? { art: p.art, ss: p.ss, hz: p.hz, mode: 'auto' } : pageDef;
+  setSlider('artR', v.art); setSlider('alSS', v.ss); AR.cfg.hz = v.hz; AR.cfg.mode = v.mode; AR.calmSince = performance.now();
+  const hs = $('resHz'); if (hs && [...hs.options].some((o) => +o.value === v.hz)) hs.value = String(v.hz);
+  const ms = $('resModeSel'); if (ms) ms.value = v.mode;
+  applyXrRate();
+}
 // ask the headset for the target refresh rate where the browser allows it (Quest: 72 / 80 / 90 / 120)
 function applyXrRate() {
   try { if (xrSession && xrSession.supportedFrameRates && xrSession.updateTargetFrameRate && [...xrSession.supportedFrameRates].includes(AR.cfg.hz)) xrSession.updateTargetFrameRate(AR.cfg.hz).catch(() => {}); } catch (e) { /* not supported */ }
 }
 // ---------------- main loop (desktop)
 let xrSession = null, bench = null;
+if (loadProfile()) applyFinderProfile(); // at start: the settings finder's result for this headset
 function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -769,13 +782,13 @@ if ($('qtBtn')) {
     const fb = $('qtFinderBtn'), fc = $('finderClear'), showSaved = () => { const p = loadProfile(); if (fc) { fc.hidden = !p; fc.textContent = p ? `Forget my settings (${p.art} art rows, ${p.rows} internal, ${p.hz} fps)` : ''; } };
     fb.disabled = $('vrBtn').disabled; showSaved();
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { fb.disabled = !ok; }).catch(() => {});
-    if (fc) fc.addEventListener('click', () => { saveProfile(null); showSaved(); if (zl && zl.active) zl.applyRender(); });
+    if (fc) fc.addEventListener('click', () => { saveProfile(null); showSaved(); applyFinderProfile(null); finderForgot = true; if (zl && zl.active) zl.applyRender(); }); // back to the page's own settings
     fb.addEventListener('click', () => {
       if (xrSession) return;
       if (!(scene.bf && scene.bf.stage === 'ravine' && zl && zl.active && zl.state.pl)) { loadScene('ravine', () => { fb.textContent = 'Ravine loaded: press again'; }); return; }
       fb.textContent = 'Find my settings (3 min)';
       qt = new SettingsFinder(S, zl, PRESETS, AR, () => autoBounds(), { name: 'Ravine (Arcade Stage 3)', setArt: setArtRows,
-        onDone: (p) => { saveProfile(p); showSaved(); if (zl && zl.active) zl.applyRender(); } });
+        onDone: (p) => { saveProfile(p); showSaved(); applyFinderProfile(p); if (zl && zl.active) zl.applyRender(); } });
       qtStart = now0(); enterVR();
     });
   }

@@ -11,7 +11,7 @@
 //    click says "same". The questions walk one setting at a time: pixel size (art rows), then pixel smoothness
 //    (internal rows per art row), then frame rate (36 or 72 fps target); two questions are asked again, sides
 //    swapped, to check the answers hold. Blind: the headset shows only "1" and "2".
-// The winner is saved for this headset (localStorage, keyed by the browser's user agent) and the Arcade stages use it.
+// The winner is saved for this headset (localStorage, keyed by the browser's user agent) and every scene uses it.
 
 const SETTLE = 900, SYNC = 1500;
 const ARTS = [180, 220, 270, 320, 360, 420];
@@ -227,7 +227,7 @@ export class SettingsFinder {
     }
     if (this.error) return ['E FINDER STOPPED: ' + this.error, 'H results so far also on the page'];
     if (!this.winner) return ['H SETTINGS FINDER'];
-    return ['H YOUR SETTINGS', `M ${this.winner.art} art rows · ${this.winner.rows} internal`, `M ${this.winner.hz} fps target · answers held ${this.profile.consistent}`, 'H saved for this headset: the stages use them', 'M left grip hides this'];
+    return ['H YOUR SETTINGS', `M ${this.winner.art} art rows · ${this.winner.rows} internal`, `M ${this.winner.hz} fps target · answers held ${this.profile.consistent}`, 'H saved for this headset: every scene uses them', 'M left grip hides this'];
   }
   text() {
     const L = [`Settings finder: ${this.name}`, `${new Date().toISOString()} · ${navigator.userAgent.slice(0, 120)}`,
