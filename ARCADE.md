@@ -279,3 +279,13 @@ out of reach in every view, so the controller stayed at the floor. The player pr
 aim for **36 fps** (budget 27.8 ms, every other frame of 72 Hz; 30 fps would judder against 72 Hz). The controller holds the highest
 internal resolution that meets that target. In the Ravine's heaviest views that is still near 270 rows; more resolution there needs
 the terrain to cost less (the depth pre-pass above).
+
+### Terrain depth pre-pass
+
+Volume terrain (the Ravine; any scene with indexed terrain chunks) draws its depth first with the cheap depth program, then
+draws its G-buffer pass with `LEQUAL` and depth writes off. Canyon walls stand in front of one another (about 2× overdraw), so
+the expensive pass now writes each rock pixel once. Same depth values, so the image is pixel-identical (checked at the five
+Ravine spots). The pass binds the bf samplers first (`bfSamplers`): without them the depth draw failed with
+INVALID_OPERATION. Switch it off with `S.bfOpt.zPre = false`. On SwiftShader it is about even (ground 70 ms → pre-pass 32 + ground
+45 ms; a CPU rasteriser pays for depth-only pixels too). The gain is meant for the Quest's GPU, where the G-buffer writes dominate,
+and has not been measured there yet.

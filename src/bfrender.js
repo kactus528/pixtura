@@ -389,6 +389,12 @@ export function installBattlefield(Renderer, Prog, PROGS) {
     this.treeIdHist = h; this.treeIdPx = x * lh;
   };
 
+  // the samplers of a bf program, each on its own unit with its texture bound (a draw with a stale or mismatched texture
+  // on a sampler's unit fails); the terrain depth pre-pass binds them before its draw
+  P.bfSamplers = function (p) {
+    const R = this.bfR; if (!R) return p; this.ugBind(p);
+    return p.tex('uCards', R.cards).tex('uCardIdx', R.idx).tex('uHulls', R.hulls).tex('uCluRec', R.cluRec).tex('uTerrHM', R.hm);
+  };
   P.bfDraw = function () {
     const gl = this.gl, b = this.scene.bf, R = this.bfR, opt = this.bfOpts || {};
     let prog = PROGS.get(gl.getParameter(gl.CURRENT_PROGRAM)); if (!prog || !R) return;
@@ -424,7 +430,7 @@ export function installBattlefield(Renderer, Prog, PROGS) {
     const timed = !this.bfOnly && !this.bfAll && this.segName != null, D = this.bfDiag || {}; // per-pass GPU segments in the frame pass only
     if (timed) this.seg('ground');
     if (!this.bfOnly && opt.ground !== false) { prog.set('uBfPass', 0); gl.bindVertexArray(this.vao);
-      if (this.ebo) { this.tris += this.drawIdx() / 3; } // indexed ground (Terrain Lab volume), culled by chunk
+      if (this.ebo) { if (this.zPreOn) { gl.depthMask(false); gl.depthFunc(gl.LEQUAL); } this.tris += this.drawIdx() / 3; if (this.zPreOn) { gl.depthMask(true); gl.depthFunc(gl.LESS); } } // indexed ground (Terrain Lab volume), culled by chunk; after the depth pre-pass: test only
       else { gl.drawArrays(gl.TRIANGLES, 0, this.count); this.tris += this.count / 3; } }
     if (this.bfGroundOnly) return; // sky-exposure map of a scene whose floors go bare under rock: trees are not a roof
     const ptr = (i, div) => { gl.vertexAttribPointer(12, 4, gl.FLOAT, false, 32, i * 32); gl.vertexAttribPointer(13, 4, gl.FLOAT, false, 32, i * 32 + 16); if (div) { gl.vertexAttribDivisor(12, div); gl.vertexAttribDivisor(13, div); } };

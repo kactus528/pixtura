@@ -261,6 +261,17 @@ export class Renderer {
     const loc = this.instLoc.get(p); if (!loc) return;
     gl.uniform1i(loc, 1); gl.bindVertexArray(this.leafVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, this.leafCount); gl.uniform1i(loc, 0);
   }
+  // volume terrain (Ravine, Terrain Lab): its depth first with the cheap depth program, so the expensive pass shades the
+  // rock once per pixel (canyon walls stand in front of one another); pushed back a hair so the shading pass, which then
+  // tests without writing, passes where the rock is in front. Returns whether it ran; leaves `back` bound again.
+  terrainZPre(S, vpm, back) {
+    if (!this.ebo || (S.bfOpt || {}).zPre === false || S.debug) return false;
+    const gl = this.gl; this.seg('zpre'); const zp = this.prog.depth.use().set('uVP', vpm).set('uBfPass', 0).set('uBakeTo', 0); if (this.scene.bf) this.bfSamplers(zp);
+    gl.colorMask(false, false, false, false);
+    gl.bindVertexArray(this.vao); this.drawIdx();
+    gl.colorMask(true, true, true, true); back.use();
+    return true;
+  }
   renderDepth(fb, size, vp) {
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, size, size);
@@ -641,7 +652,9 @@ export class Renderer {
         alignU(this.common(dp, S, e.v).set('uVP', e.v.vpm).set('uViewport', [e.x, 0, e.w, lh]).set('uLeafCols', bf ? 256 : this.scene.surf.leafCols).set('uBakeTo', 0));
         dp.set('uEarlyCut', bf && (S.bfOpt || {}).earlyCut === true && (S.bfOpt || {}).reference !== true ? 1 : 0);
         if (count) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); if (S.debug === 30 || S.debug === 32) gl.disable(gl.DEPTH_TEST); }
+        this.zPreOn = bf && !count && this.terrainZPre(S, e.v.vpm, dp);
         this.seg('scene'); this.drawScene();
+        this.zPreOn = false;
         if (count) { gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
         if (skyOn && skyLast && !count && S.debug !== 9 && S.debug !== 11 && S.debug !== 12) {
           this.seg('sky'); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
@@ -690,7 +703,8 @@ export class Renderer {
       for (const e of eyes) {
         gl.viewport(e.x, 0, e.w, lh);
         this.common(gp, S, e.v).set('uVP', e.v.vpm).set('uViewport', [e.x, 0, e.w, lh]);
-        this.drawScene();
+        this.zPreOn = !!this.scene.bf && this.terrainZPre(S, e.v.vpm, gp);
+        this.drawScene(); this.zPreOn = false;
       }
       mark('gpass');
       gl.disable(gl.DEPTH_TEST);
