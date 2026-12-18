@@ -289,3 +289,17 @@ Ravine spots). The pass binds the bf samplers first (`bfSamplers`): without them
 INVALID_OPERATION. Switch it off with `S.bfOpt.zPre = false`. On SwiftShader it is about even (ground 70 ms → pre-pass 32 + ground
 45 ms; a CPU rasteriser pays for depth-only pixels too). The gain is meant for the Quest's GPU, where the G-buffer writes dominate,
 and has not been measured there yet.
+
+### First headset run after the pre-pass (Ravine)
+
+The log showed the Ravine at the floor (220 rows, the art rows then) while frames came every 15.5 ms (≈65 fps), far
+inside the 36 fps budget. The controller held back because its probe (frame start to GPU finished: CPU plus GPU) read
+21.6 ms. Two changes for targets slower than the display:
+- the smoothed frame interval caps the load while it is under the budget (a frame cannot cost more than the time between frames);
+- the probe counts the larger of CPU and GPU (GPU ≈ the wait after submission plus half the submission), since at 36 fps the CPU of
+  one frame overlaps the GPU of the one before.
+72 Hz targets are unchanged (`tools/adaptive/sim.mjs`). The log line now shows the probe, the interval, the last tier change, the VR
+CPU time (it showed a stale desktop value before) and the share of 72 Hz frames missed.
+
+The last stage replays on the trigger, which is also the gun: the log had two replays 2.5–3.4 s after the end card. The
+replay now waits 5 s (the card counts down), and a replay is logged.

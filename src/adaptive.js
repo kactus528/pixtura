@@ -35,7 +35,7 @@ export class AdaptiveRes {
   reset() {
     this.k = 0; this.tiers = []; this.sig = ''; this.loadE = null; this.missE = 0; this.calmSince = 0; this.lastChange = 0;
     this.backoff = {}; this.retryAt = {}; this.log = []; this.frame = 0; this.src = 'interval'; this.lastUp = null;
-    this.el = 1; this.elN = 0; this.probe = null; // learned elasticity: frame cost ~ pixels^el (1 = proportional, the cautious start)
+    this.el = 1; this.elN = 0; this.probe = null; this.ivE = null; // learned elasticity: frame cost ~ pixels^el (1 = proportional, the cautious start)
   }
   // the ladder: maxRows, maxRows*step, ... down to minRows (both included); rebuilt only when its inputs change
   ladder(maxRows, minRows) {
@@ -63,9 +63,13 @@ export class AdaptiveRes {
     // inputs: load (ms of GPU work per frame) and missed frames
     let sample = null;
     if (s.gpu != null && isFinite(s.gpu) && c.signal !== 'probe' && c.signal !== 'interval') { sample = s.gpu; this.src = 'gpu'; }
-    else if (s.work != null && isFinite(s.work) && c.signal !== 'interval') { sample = s.work; if (this.src !== 'gpu') this.src = 'probe'; }
+    else if (s.work != null && isFinite(s.work) && c.signal !== 'interval') {
+      // a target slower than the display (36 fps): the CPU of one frame runs while the GPU draws the one before, so the
+      // frame costs about the larger of the two, not their sum. The GPU part is the wait after submission, plus half the
+      // submission (the GPU starts on what is flushed while the CPU is still submitting): cautious.
+      sample = s.sub != null && isFinite(s.sub) && this.pipelined() ? Math.max(s.sub, s.work - 0.5 * s.sub) : s.work; if (this.src !== 'gpu') this.src = 'probe'; }
     if (sample != null) this.loadE = this.loadE == null ? sample : this.loadE + (sample - this.loadE) * (this.src === 'gpu' ? 0.12 : 0.35);
-    if (s.iv > 0 && s.iv < 500) this.missE += ((s.iv > B * 1.5 ? 1 : 0) - this.missE) * 0.12;
+    if (s.iv > 0 && s.iv < 500) { this.missE += ((s.iv > B * (this.pipelined() ? 1.4 : 1.5) ? 1 : 0) - this.missE) * 0.12; this.ivE = this.ivE == null ? s.iv : this.ivE + (s.iv - this.ivE) * 0.1; }
     // learn how the frame cost actually scales with the pixel count: compare the load just before a change with the
     // load settled after it (same place, a second apart), as an exponent on the pixel ratio
     const P = this.probe;
@@ -75,7 +79,7 @@ export class AdaptiveRes {
       this.probe = null;
     }
     if (s.now - this.lastChange < c.settle) return T[this.k];
-    const load = this.loadE, over = load != null ? load / B : null;
+    const load = this.effLoad(), over = load != null ? load / B : null;
     // down: fast
     const hard = (over != null && over > c.downHard) || this.missE > 0.45;
     if ((over != null && over > c.down) || this.missE > c.missDown) {
@@ -118,6 +122,17 @@ export class AdaptiveRes {
     }
     return T[this.k];
   }
+  // the load the decisions use. The probe times a whole frame from its start (game, culling and submission on the CPU, then
+  // the GPU, end to end), which over-states the cost when CPU and GPU overlap. When the target is slower than the display
+  // (36 fps on a 72 Hz headset) and frames keep coming faster than the budget, the frame interval bounds the real cost:
+  // the frame cannot cost more than the time between frames. At a target equal to the display rate the interval never
+  // goes under the budget, so this changes nothing there.
+  pipelined() { return this.cfg.hz < 50; } // a budget of more than one display frame (72 Hz and up headsets)
+  effLoad() {
+    const B = this.budget(); let l = this.loadE;
+    if (l != null && this.src !== 'gpu' && this.ivE != null && this.ivE < B * 0.95) l = Math.min(l, this.ivE);
+    return l;
+  }
   move(k, now, why) {
     const from = this.tiers[this.k]; this.k = k; this.lastChange = now;
     const to = this.tiers[k]; if (from === to) return;
@@ -130,6 +145,6 @@ export class AdaptiveRes {
   setRows(rows) { if (!this.tiers.length) return; let b = 0; for (let i = 0; i < this.tiers.length; i++) if (Math.abs(this.tiers[i] - rows) < Math.abs(this.tiers[b] - rows)) b = i; this.k = b; }
   status() {
     const B = this.budget(), T = this.tiers, last = this.log[this.log.length - 1];
-    return { mode: this.cfg.mode, rows: T[this.k], tier: this.k, tiers: T.length, max: T[0], min: T[T.length - 1], load: this.loadE, budget: B, src: this.src, miss: this.missE, last, el: this.el, elN: this.elN };
+    return { mode: this.cfg.mode, rows: T[this.k], tier: this.k, tiers: T.length, max: T[0], min: T[T.length - 1], load: this.effLoad(), probe: this.loadE, iv: this.ivE, budget: B, src: this.src, miss: this.missE, last, el: this.el, elN: this.elN };
   }
 }

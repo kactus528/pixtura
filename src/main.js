@@ -386,11 +386,11 @@ function adaptBefore(now, iv, viewH) {
   if (c.mode === 'manual') { S.rtRows = 0; AR.ladder(c.maxRows > 0 ? c.maxRows : manualRows(viewH), 16); return; }
   const [maxR, minR] = autoBounds(viewH);
   AR.ladder(maxR, minR);
-  S.rtRows = AR.update({ now, iv, gpu: R.gpuLast ? R.gpuLast.total : null, work: arWork }); arWork = null;
+  S.rtRows = AR.update({ now, iv, gpu: R.gpuLast ? R.gpuLast.total : null, work: arWork ? arWork.total : null, sub: arWork ? arWork.sub : null }); arWork = null;
 }
 function adaptAfter(t0) { // a synchronous probe now and then when there is no GPU timer: the work time of this frame
   if (AR.cfg.mode !== 'auto' || !AR.wantProbe()) return;
-  R.gpuSync(); arWork = performance.now() - t0;
+  const sub = performance.now() - t0; R.gpuSync(); arWork = { total: performance.now() - t0, sub }; // sub: the CPU part (game, culling, submission)
 }
 function adaptLines() { // overlay lines (HUD and page)
   const st = AR.status(), c = AR.cfg; if (!st.rows && c.mode === 'manual') return [];
@@ -899,7 +899,7 @@ zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, 
   syncSelect: (id, v) => { const e = $(id); if (e && e.value !== v) { e.value = v; e.dispatchEvent(new Event('change')); } },
   soundOn: () => soundLab && soundLab.setOn(true), soundOff: () => soundLab && soundLab.setOn(false),
   perfInfo: () => { const st = (xrSession ? perfVR : perf).stats(), f = (v) => (v == null ? '–' : v.toFixed(1));
-    return { fps: xrSession ? S.fps : fps, frame: `${f(st.interval.avg)} ms avg, ${f(st.interval.p95)} p95`, cpu: cpuMs, gpu: R.timerExt ? `${R.gpuMs.toFixed(2)} ms` : 'no timer here', internal: `${lastInfo.w}×${lastInfo.h}` }; } });
+    return { fps: xrSession ? S.fps : fps, frame: `${f(st.interval.avg)} ms avg, ${f(st.interval.p95)} p95, ${Math.round(st.missed72 * 100)} % of 72 Hz frames missed`, cpu: st.cpu.avg != null ? st.cpu.avg : cpuMs, gpu: R.timerExt ? `${R.gpuMs.toFixed(2)} ms` : 'no timer here', internal: `${lastInfo.w}×${lastInfo.h}` }; } });
 tl = initTerrainLab({ root: $('tTerrain'), R, S, cam, player, keys, scene: () => scene, open: () => switchScene('terrain'), load: () => loadScene('terrain'), inVR: () => !!xrSession, setPopulation });
 builder = makeBuilder({ tl, R, player, m4 });
 setInterval(() => { if (simPaused) return; const tab = $('tSound'); if (soundLab) soundLab.update(tab && !tab.hidden); }, 250);

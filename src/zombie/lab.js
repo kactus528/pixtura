@@ -159,7 +159,7 @@ export function initZombieLab(app) {
   function perfLine() { // frame rate and resolution at the moment of the log (the headset's own numbers)
     try { const f = app.perfInfo ? app.perfInfo() : {}, A = app.AR, st = A && A.status ? A.status() : null, H = ZL.horde;
       return `frames: ${f.fps != null ? f.fps.toFixed(0) : '–'} fps · interval ${f.frame || '–'} · render cpu ${f.cpu != null ? (+f.cpu).toFixed(1) : '–'} ms · gpu ${f.gpu || '–'} · internal ${f.internal || '–'}`
-        + (st ? ` · resolution ${st.mode} ${st.rows} rows (tier ${st.tier + 1}/${st.tiers}, ${st.max}..${st.min}) load ${st.load != null ? st.load.toFixed(1) : '–'} ms [${st.src}] missed ${Math.round((st.miss || 0) * 100)} %` : '')
+        + (st ? ` · resolution ${st.mode} ${st.rows} rows (tier ${st.tier + 1}/${st.tiers}, ${st.max}..${st.min}) load ${st.load != null ? st.load.toFixed(1) : '–'} ms [${st.src}${st.probe != null ? ' ' + st.probe.toFixed(1) : ''}${st.iv != null ? ', interval ' + st.iv.toFixed(1) : ''}] missed ${Math.round((st.miss || 0) * 100)} %${st.last ? ` · last change ${st.last.from}->${st.last.to}: ${st.last.why}` : ''}` : '')
         + ` · art rows ${S.artRows} · align ${S.align} · arch ${S.arch} · game logic ${ZL.st.ms.toFixed(2)} ms (ai ${H.st.aiMs.toFixed(2)})`;
     } catch (e) { return 'frames: (unavailable: ' + e.message + ')'; } }
   function campLog(why) { try { if (ZL.camp && app.saveLog) app.saveLog(ZL.camp.report(why) + '\n' + perfLine()); } catch (e) { console.error(e); } } // the stage log, for Claude (artifact only)
@@ -184,7 +184,7 @@ export function initZombieLab(app) {
   function nextLevel() { // health back to full, ammunition kept, more zombies (new places: the level is part of the seed)
     if (ZL.camp && ZL.camp.S.nextScene) campLog(`${ZL.autoNext ? 'went on by itself' : 'continue pressed'}: loading ${ZL.camp.S.nextScene}${app.inVR() ? ' (in VR)' : ''}`);
     if (ZL.camp && ZL.camp.S.nextScene) { const P = ZL.pl; ZL.autoNext = true; ZL.carry = { reserve: P.reserve + P.mag }; app.loadCampaign(ZL.camp.S.nextScene); return; } // the campaign: on to the next stage, the pistol and its ammunition kept
-    if (ZL.camp) { ZL.camp.taken = {}; ZL.clearedT = 0; ZL.gore.clear(); ZL.camp.start('start'); levelBegin(); return; } // the last stage built: the stage again
+    if (ZL.camp) { campLog('replay pressed: the stage again'); ZL.camp.taken = {}; ZL.clearedT = 0; ZL.gore.clear(); ZL.camp.start('start'); levelBegin(); return; } // the last stage built: the stage again
     const P = ZL.pl, H = ZL.horde; ZL.level++; ZL.clearedT = 0; P.hp = P.cfg.health; H.seed = 11 + 31 * (ZL.level - 1); H.cfg.count = wantCount(); H.reset(P.head); levelBegin();
     ZL.gore.loot.length = 0; ZL.lastKillT = ZL.world.now; ZL.pickMsg = { text: `level ${ZL.level}: ${H.cfg.count} zombies`, t: ZL.world.now };
   }
@@ -210,7 +210,7 @@ export function initZombieLab(app) {
     return [C ? `${C.S.title} COMPLETE · RANK ${m.rank} (${m.score}/100)` : `LEVEL ${m.level} CLEARED · RANK ${m.rank} (${m.score}/100)`, `time ${mmss(m.time)} · kills ${m.kills}`, `headshots ${m.heads} (${Math.round(m.headRate * 100)}% of kills)`,
       `shots ${m.shots} · hits ${m.hits} · accuracy ${Math.round(m.acc * 100)}%`, `${m.spk.toFixed(1)} shots per kill · damage taken ${Math.round(m.dmg)}`, `best run ${m.combo} kill${m.combo === 1 ? '' : 's'} in a row`,
       `ammo picked up ${m.picked}${m.newBest ? ' · NEW BEST' : m.best ? ` · best ${m.best.rank} (${m.best.score})` : ''}`,
-      ...(C ? [`deaths ${C.st.deaths} · ${C.S.next}`, C.S.nextScene ? `${C.S.next.replace('next: ', '')} in ${Math.max(0, Math.ceil(AUTO_NEXT - (ZL.world.now - ZL.clearedT)))} s · trigger: now` : 'play the stage again: trigger / click / Enter'] : [`next: trigger / click / Enter · level ${ZL.level + 1} (${levelCount(ZL.level + 1)} zombies)`]), 'quit: Q (VR: B/Y)'];
+      ...(C ? [`deaths ${C.st.deaths} · ${C.S.next}`, C.S.nextScene ? `${C.S.next.replace('next: ', '')} in ${Math.max(0, Math.ceil(AUTO_NEXT - (ZL.world.now - ZL.clearedT)))} s · trigger: now` : (clearedReady() ? 'play the stage again: trigger / click / Enter' : `play again in ${Math.max(1, Math.ceil(REPLAY_WAIT - (ZL.world.now - ZL.clearedT)))} s`)] : [`next: trigger / click / Enter · level ${ZL.level + 1} (${levelCount(ZL.level + 1)} zombies)`]), 'quit: Q (VR: B/Y)'];
   }
   // ---------- dread: a howl only the zombies make, more often and louder the longer a level lasts, over a looped drone that rises with it
   function dreadStep() {
@@ -256,7 +256,11 @@ export function initZombieLab(app) {
       else if ((t - z.calledT > 20 && z.dP > 15 || z.dP > 45 && t - z.calledAt > 8) && P.alive) { H.relocate(z, P); z.calledBest = Math.hypot(z.x - P.head[0], z.z - P.head[2]); z.calledT = t; }
     }
   }
-  const clearedReady = () => ZL.clearedT && ZL.world.now - ZL.clearedT > 1.5;
+  // the last stage of a campaign replays on the trigger, which is also the gun: wait longer there, so a shot at a straggler
+  // just after the end does not start the stage again (two such replays in the headset log)
+  const REPLAY_WAIT = 5;
+  const lastStage = () => !!(ZL.camp && !ZL.camp.S.nextScene);
+  const clearedReady = () => ZL.clearedT && ZL.world.now - ZL.clearedT > (lastStage() ? REPLAY_WAIT : 1.5);
 
   // ---------- the frame: desktop
   const eyeH = () => (ZL.pl.crouch ? 1.05 : 1.65);
