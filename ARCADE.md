@@ -360,6 +360,12 @@ map of its type, the lighter maps have room to spare (the automatic mode climbs 
 The whole session (speed table, fits, limits, every choice with the frame rate measured while each version was on screen,
 the consistency checks, the winner) is saved for Claude when you leave VR (kind `finder`).
 
+**Quitting.** Hold **B and Y together** for 1.5 s at any point: the finder stops (nothing saved), the stage goes back to
+its start and you leave VR. The panel shows the hint while the finder runs, and a countdown while you hold. When the
+finder ends, its card says **trigger: play on** (the card closes and the stage plays with the new settings) or **hold B
+and Y: leave VR**. The finder's report is saved for Claude the moment it ends or is quit, not only when VR is left (a
+headset taken off without leaving VR lost it before).
+
 Desktop check: `tools/arcade/finder_t.js` (a made-up cost model and a simulated player with known tastes, `TASTE` env):
 the fit and limits, no unaffordable setting offered, the walk, the saved profile, the reset after, and that the stage
 uses the profile and goes back to its own settings once it is forgotten; `STAGE=woods` runs it as the forest-map finder;

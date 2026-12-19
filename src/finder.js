@@ -207,21 +207,31 @@ export class SettingsFinder {
       consistent: checks.length ? `${checks.filter((q) => q.agree).length}/${checks.length}` : '–' };
     this.cur = null; this.restore(); this.active = false; this.done = true; this.doneAt = now;
     if (this.o.onDone) this.o.onDone(this.profile);
+    this.sendLog();
+  }
+  sendLog() { if (this.o.onLog && !this.sent) { this.sent = true; this.o.onLog(this.text()); } } // saved for Claude at once (not only when VR is left)
+  quit(now) { // hold B and Y: stop the finder (nothing saved) and leave VR; after the end, just leave VR
+    if (this.active) { this.quitted = true; this.cur = null; this.restore(); this.active = false; this.done = true; this.doneAt = now; this.sendLog(); }
+    this.closed = true; if (this.savedHud) { Object.assign(this.S, this.savedHud); this.savedHud = null; }
+    if (this.o.onLeave) this.o.onLeave();
   }
   // ---- input: either hand; A/X show 1, B/Y show 2, trigger picks the one on screen, a stick click says "same"
   input(sources, now, pulse) {
-    if (!this.active) return;
+    if (!this.active && !(this.done && !this.closed)) return;
     for (const src of sources) {
       const gp = src.gamepad; if (!gp) continue;
       const key = src.handedness, prev = this.btn[key] || [], on = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), edge = (i) => on(i) && !prev[i];
       for (let i = 0; i < gp.buttons.length; i++) if (edge(i)) { const k = `${key} ${i}`; this.presses[k] = (this.presses[k] || 0) + 1; } // for the log: what the headset reports
-      if (this.phase === 'intro1' || this.phase === 'intro2') { if (edge(0) && this.press('go', now) && pulse) pulse(gp, 1); }
+      if (!this.active) { if (edge(0)) { this.closed = true; if (this.savedHud) { Object.assign(this.S, this.savedHud); this.savedHud = null; } } } // the result card: the trigger plays on
+      else if (this.phase === 'intro1' || this.phase === 'intro2') { if (edge(0) && this.press('go', now) && pulse) pulse(gp, 1); }
       else if (this.phase !== 'pref') { /* the speed test: nothing to press */ }
       else if (edge(4)) { if (this.press('1', now) && pulse) pulse(gp, 1); } else if (edge(5)) { if (this.press('2', now) && pulse) pulse(gp, 2); }
       else if (edge(0)) { if (this.press('pick', now) && pulse) pulse(gp, 2); }
       else if (edge(1) || edge(3)) { if (this.press('same', now) && pulse) pulse(gp, 1); } // grip or stick click: the two look the same
       this.btn[key] = gp.buttons.map((b) => b.pressed);
     }
+    const by = !!(this.btn.left && this.btn.left[5] && this.btn.right && this.btn.right[5]); // B and Y held together
+    if (!by) this.quitT = null; else if (this.quitT == null) this.quitT = now; else if (now - this.quitT > 1500) { this.quitT = null; this.quit(now); }
   }
   press(b, now) { // also the desktop test's way in
     if (b === 'go') { // the intro cards: the trigger starts the next part (not in the first second: no accidental start)
@@ -249,6 +259,10 @@ export class SettingsFinder {
     const c = this.cur; if (c && c.shown != null && now - c.switchT > 300 && iv > 0 && iv < 200) c.iv[c.shown].push(iv);
   }
   lines() {
+    const qh = this.quitT != null ? [`E leaving… keep holding (${Math.max(0, 1.5 - (performance.now() - this.quitT) / 1000).toFixed(1)} s)`] : ['M hold B and Y together: quit the finder'];
+    const L = this.lines0(); return this.active ? [...L, ...qh] : this.done && !this.closed && this.winner ? [...L, 'H trigger: play on · hold B and Y: leave VR'] : L;
+  }
+  lines0() {
     if (this.active && this.phase === 'intro1') return ['H SETTINGS FINDER', 'M Finds the best look this headset can run.', 'M Step 1 (30 s): stand still, look ahead,', 'M   while it measures the headset.', 'M Step 2 (2 min): pick the better of two looks,', 'M   about 10 times.', 'H Pull the trigger to start step 1'];
     if (this.active && this.phase === 'intro2') return ['H STEP 2: WHICH LOOKS BETTER?', 'M You get two versions of this view.', 'M A or X button: show version 1', 'M B or Y button: show version 2', 'M Walk, turn and look around as you like.', 'M Trigger: keep the version you see now', 'M Grip or stick click: the two look the same', 'H Pull the trigger to start step 2'];
     if (this.active && this.phase === 'speed') return [`H SETTINGS FINDER 1/2 · speed ${this.i + 1}/${this.steps.length}`, `M ${this.steps[this.i].s} · ${this.steps[this.i].r} rows`, 'H stand still, look straight ahead', 'M about 30 seconds'];
@@ -260,14 +274,16 @@ export class SettingsFinder {
       return [...fl, `H CHOICE ${c.n} · YOU SEE VERSION ${c.shown === 0 ? '1' : '2'}`, next, 'M A or X: version 1 · B or Y: version 2', 'M walk and look around as you like', 'M grip or stick click: they look the same'];
     }
     if (this.error) return ['E FINDER STOPPED: ' + this.error, 'H results so far also on the page'];
+    if (this.quitted) return ['H SETTINGS FINDER STOPPED', 'M nothing saved · leaving VR'];
     if (!this.winner) return ['H SETTINGS FINDER'];
     const none = !this.qs.length ? ['M only one look holds here: nothing to choose'] : [];
-    return ['H YOUR SETTINGS', ...none, `M ${this.winner.art} art rows · ${this.winner.rows} internal`, `M ${this.winner.hz} fps target · answers held ${this.profile.consistent}`, `H saved for ${KINDS[this.o.kind || 'terrain']} on this headset`, 'M left grip hides this'];
+    return ['H YOUR SETTINGS', ...none, `M ${this.winner.art} art rows · ${this.winner.rows} internal`, `M ${this.winner.hz} fps target · answers held ${this.profile.consistent}`, `H saved for ${KINDS[this.o.kind || 'terrain']} on this headset`, 'M (the panel goes by itself)'];
   }
   text() {
     const L = [`Settings finder: ${this.name} · for ${KINDS[this.o.kind || 'terrain']}`, `${new Date().toISOString()} · ${navigator.userAgent.slice(0, 120)}`,
       `roll correction ${this.deroll ? 'on (rows margin ' + ROLL_M + 'x)' : 'off'} · headroom ${HEADROOM * 100} % of the frame budget · view max ${this.maxR || '–'} rows`, ''];
     if (this.error) L.push('STOPPED: ' + this.error, '');
+    if (this.quitted) L.push('QUIT by the player (B and Y held) before the end: nothing saved', '');
     L.push('1. Speed test (render work with the GPU waited for, median ms)');
     for (const s of this.spots) { const m = this.meas[s]; if (!m) continue; const f = this.fits[s];
       L.push(`${s.padEnd(8)} ` + m.map((p) => `${p.r} rows ${f1(p.w)}`).join(' · ') + (f ? `  fit ${f.a.toFixed(2)} + ${(f.b * 1e6).toFixed(2)}e-6*r^2` : '')); }

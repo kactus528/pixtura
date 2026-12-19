@@ -321,7 +321,7 @@ function perfFrame(intervalMs, cpu, now, vr) {
   if (vr && ((S.meter && S.hud) || loader.active || game)) { hud = hud || new HudText(gl); R.hudTex = hud.tex; if ((loader.active || game) && now - hud.at >= 250) hud.at = now - 500; hud.update(loader.active ? loader.lines() : game || vrHud(), now); } // loading: 4 updates a second
 }
 function vrHud() { // in-headset overlay lines
-  if (qt && (qt.active || qt.done || qtStart)) return qt.active || qt.done ? qt.lines(performance.now()) : [qt.mode === 'finder' ? 'H SETTINGS FINDER · preparing the stage…' : qt.mode === 'stage' ? 'H STAGE TEST · preparing the stage…' : 'H QUEST TEST · preparing the forest…', 'H stand still, look straight ahead', qt.mode === 'long' ? 'H 8 minutes once it starts' : qt.mode === 'adaptive' || qt.mode === 'stage' ? 'H about 3 minutes once it starts' : qt.mode === 'ablate' ? 'H about 4 minutes once it starts' : qt.mode === 'fixes' ? 'H about 2.5 minutes once it starts' : qt.mode === 'vis' ? 'H about 2 minutes once it starts' : 'H about 2.5 minutes once it starts'];
+  if (qt && !qt.closed && (qt.active || qt.done || qtStart)) return qt.active || qt.done ? qt.lines(performance.now()) : [qt.mode === 'finder' ? 'H SETTINGS FINDER · preparing the stage…' : qt.mode === 'stage' ? 'H STAGE TEST · preparing the stage…' : 'H QUEST TEST · preparing the forest…', 'H stand still, look straight ahead', qt.mode === 'long' ? 'H 8 minutes once it starts' : qt.mode === 'adaptive' || qt.mode === 'stage' ? 'H about 3 minutes once it starts' : qt.mode === 'ablate' ? 'H about 4 minutes once it starts' : qt.mode === 'fixes' ? 'H about 2.5 minutes once it starts' : qt.mode === 'vis' ? 'H about 2 minutes once it starts' : 'H about 2.5 minutes once it starts'];
   const P = R.gpuPassMs || {}, layer = xrSession && xrSession.renderState && xrSession.renderState.baseLayer, sw = SW.layer ? (S.sw ? (R.swOk ? 'SPACEWARP vectors on' : 'SPACEWARP: ' + SW.why) : 'SPACEWARP vectors off (r. trigger)') : SW.want ? 'no spacewarp: ' + SW.why : '';
   return (zl && zl.active ? zl.hudLines() : tl && tl.active ? tl.hudLines() : []).concat(atmoHud(hudLines(perfVR.stats(), { dc: R.dc, tris: Math.round(R.tris), trees: scene.bf ? R.bfStats : null, ug: scene.bf ? R.ugStats : null,
     pass: Object.entries(P).filter(([, v]) => v > 0.05).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' ').slice(0, 44),
@@ -536,7 +536,7 @@ function xrFrame(now, xf) {
   const hf = quatRotate([o.x, o.y, o.z, o.w], [0, 0, -1]);
   const hy = Math.atan2(-hf[0], -hf[2]) + player.yaw;
   const bUsed = !(zl && zl.active) && tl && tl.active && builder ? builder.xr(xf, xrRef, session, dt, now) : { left: false, right: false }; // the Terrain Lab's builder (build mode: left X)
-  if (qt && qt.mode === 'finder' && qt.active) qt.input(session.inputSources, now, pulse); // the settings finder: 1 or 2 (face buttons), trigger picks
+  if (qt && qt.mode === 'finder' && (qt.active || qt.done)) qt.input(session.inputSources, now, pulse); // the settings finder: 1 or 2 (face buttons), trigger picks
   if (zl && zl.active) zl.xrStep(xf, pose, xrRef, dt); // the Zombie Lab's grounded locomotion and weapon replace the inspection controls
   else for (const src of session.inputSources) {
     const gp = src.gamepad; if (!gp || gp.axes.length < 4) continue;
@@ -674,7 +674,7 @@ function qtEnd() {
   const t = qt.text() + (qt.done ? '' : '\n\n(stopped before the end: only the finished steps are shown)');
   out.hidden = false; out.querySelector('pre').textContent = t;
   try { localStorage.setItem('pixtura.questTest', t); } catch (e) { /* private mode */ }
-  qtSend(t, qt.mode || 'sweep');
+  if (!qt.sent) qtSend(t, qt.mode || 'sweep'); // the settings finder saves its report as soon as it ends
   if (qt.mode === 'atmo' && atmoCheckWasOff) { atmo.disable(); if (soundLab) soundLab.setOn(false); }
   qt = null; qtStart = 0;
 }
@@ -795,7 +795,7 @@ if ($('qtBtn')) {
       const here = scene.bf && (stage === 'ravine' ? scene.bf.stage === 'ravine' : scene.bf.layout === stage) && zl && zl.active && zl.state.pl;
       if (!here) { fb.textContent = `Loading the ${title}…`; loadScene(stage, () => { fb.textContent = 'Ready: press to start the finder in VR'; fb.style.outline = '2px solid #f2c94c'; }); return; } // WebXR needs a fresh press to enter VR
       fb.style.outline = ''; fb.textContent = label;
-      qt = new SettingsFinder(S, zl, PRESETS, AR, () => autoBounds(), { ...o, kind, setArt: setArtRows, onHz: () => applyXrRate(),
+      qt = new SettingsFinder(S, zl, PRESETS, AR, () => autoBounds(), { ...o, kind, setArt: setArtRows, onHz: () => applyXrRate(), onLog: (t) => qtSend(t, 'finder'), onLeave: () => { if (xrSession) xrSession.end(); },
         onDone: (p) => { saveProfile(p, kind); showSaved(); if (kindOf() === kind) { applyFinderProfile(p); finderOn = true; } if (zl && zl.active) zl.applyRender(); } });
       qtStart = now0(); enterVR();
     });
