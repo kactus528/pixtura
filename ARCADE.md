@@ -332,8 +332,12 @@ still and cannot be hurt; the only moves are teleport jumps at a fixed heading (
    1.1× rows margin for roll correction (its rolled bounding box at a 5–6° roll). Only settings under that line are ever
    shown: art rows 180–420 × internal multiplier 1×/2×/3× (clamped to the limit) × frame-rate target.
 2. **"1 or 2?"** (about 2 min, 7–14 choices). Two versions of the same view; **A or X** shows 1, **B or Y** shows 2, the
-   **trigger** keeps the one on screen (after both were seen, at least 1.2 s in all), a **stick click** says they look the
-   same (the lighter one is kept). Blind: the headset shows only "1" and "2". The questions walk one setting at a time:
+   **trigger** keeps the one on screen (after both were seen, at least 1.2 s in all), the **grip** or a **stick click**
+   says they look the same (the lighter one is kept). Every answer is confirmed on the panel ("got it: …"), and a press
+   that is not taken says why ("see both versions first", "look a moment longer"). Versions too close to tell apart
+   (the same art rows and frame rate, internal rows within 25 %) are never asked about; when only one look holds, there is
+   nothing to ask and the finder says so. The log lists every button the headset reported (hand and index), to check the
+   controller mapping on a new headset. While the finder holds the player, the left grip does not hide the panel. Blind: the headset shows only "1" and "2". The questions walk one setting at a time:
    - pixel size: a staircase from the art row count nearest 270, up or down while the neighbour wins;
    - pixel smoothness at that size: smoothest against roughest, then the winner against the middle;
    - frame rate: the chosen look at the other target (the nearest look it can hold); if the other target wins, pixel size

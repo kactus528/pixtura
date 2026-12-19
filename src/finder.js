@@ -45,7 +45,7 @@ export class SettingsFinder {
     this.S = S; this.zl = zl; this.presets = presets; this.ar = ar; this.bounds = bounds; this.o = o; this.mode = 'finder';
     this.name = o.name || 'stage'; this.spots = (o.spots || ['start', 'slot', 'basin']).filter((k) => presets[k]);
     this.active = false; this.done = false; this.adaptiveStep = false; this.noSync = false;
-    this.meas = {}; this.fits = {}; this.qs = []; this.btn = {}; this.phase = 'idle';
+    this.meas = {}; this.fits = {}; this.qs = []; this.btn = {}; this.presses = {}; this.phase = 'idle';
   }
   place(k) { const p = this.presets[k], Z = this.zl.state; if (!p || !Z.pl) return; Z.pl.place(p.pos[0], p.pos[2], p.yaw); this.at = k; }
   setArt(v) { if (this.o.setArt) this.o.setArt(v); else this.S.artRows = v; }
@@ -107,7 +107,11 @@ export class SettingsFinder {
     if (!this.cands.length) this.cands.push({ hz: 36, art: ARTS[0], rows: ARTS[0], mult: 1, over: true }); // nothing holds: the lightest
   }
   arts(hz) { return [...new Set(this.cands.filter((c) => c.hz === hz).map((c) => c.art))].sort((a, b) => a - b); }
-  smooth(hz, art) { return this.cands.filter((c) => c.hz === hz && c.art === art).sort((a, b) => b.rows - a.rows); } // smoothest first
+  smooth(hz, art) { // smoothest first; versions too close to tell apart (internal rows within 25 %) are not asked about
+    const L = this.cands.filter((c) => c.hz === hz && c.art === art).sort((a, b) => b.rows - a.rows), out = [];
+    for (const c of L) if (!out.length || out[out.length - 1].rows >= c.rows * 1.25) out.push(c);
+    return out;
+  }
   best(hz, art, ratio) { // the version at this art row count: the smoothest, or the one nearest the given smoothness
     const L = this.smooth(hz, art); if (!L.length) return null;
     return ratio == null ? L[0] : L.reduce((p, c) => (Math.abs(c.rows / c.art - ratio) < Math.abs(p.rows / p.art - ratio) ? c : p));
@@ -125,7 +129,7 @@ export class SettingsFinder {
     for (let guard = 0; guard < 12; guard++) {
       if (P.stage === 'art') { // pixel size: a staircase from the art row count nearest 270
         const A = this.arts(P.hz); if (!A.length) { P.stage = 'fps'; continue; }
-        if (P.art == null) { P.art = A.reduce((p, c) => (Math.abs(c - 270) < Math.abs(p - 270) ? c : p)); P.dir = null; }
+        if (P.art == null) { P.art = A.reduce((p, c) => (Math.abs(c - 270) < Math.abs(p - 270) ? c : p)); P.dir = null; P.choice = this.best(P.hz, P.art); } // the default answer: the smoothest at that size
         const i = A.indexOf(P.art), up = A[i + 1], dn = A[i - 1];
         const other = P.dir === 'down' ? dn : P.dir === 'up' ? up : (up != null ? up : dn);
         if (other == null || P.stop) { P.stage = 'smooth'; P.stop = false; continue; }
@@ -163,9 +167,10 @@ export class SettingsFinder {
   }
   answer(pick, now) { // pick: 0, 1 or 'same'
     const c = this.cur, P = this.plan; if (!c) return false;
-    if (pick !== 'same' && !(c.seen[0] && c.seen[1])) return false; // both first
-    if (c.shown != null) c.viewMs[c.shown] += now - c.lastT;
-    if (c.viewMs[0] + c.viewMs[1] < MIN_VIEW) return false;
+    if (pick !== 'same' && !(c.seen[0] && c.seen[1])) { this.flash = { t: performance.now(), text: 'E see both versions first (A and B)' }; return false; } // both first
+    if (c.shown != null) { c.viewMs[c.shown] += now - c.lastT; c.lastT = now; }
+    if (c.viewMs[0] + c.viewMs[1] < MIN_VIEW) { this.flash = { t: performance.now(), text: 'E look a moment longer, then press again' }; return false; }
+    this.flash = { t: performance.now(), text: pick === 'same' ? 'H got it: the two look the same' : `H got it: you kept version ${pick + 1}` }; // a confirmation on the panel
     const rec = { n: c.n, why: c.why, v: c.v, pick, ms: now - c.t0, viewMs: c.viewMs.map(Math.round), fps: c.iv.map((a) => (a.length ? 1000 / med(a) : NaN)), check: c.why.startsWith('check') };
     this.qs.push(rec); this.q++;
     const win = pick === 'same' ? (this.predict(c.v[0].rows) <= this.predict(c.v[1].rows) ? c.v[0] : c.v[1]) : c.v[pick]; // "same": the lighter one
@@ -198,11 +203,12 @@ export class SettingsFinder {
     for (const src of sources) {
       const gp = src.gamepad; if (!gp) continue;
       const key = src.handedness, prev = this.btn[key] || [], on = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), edge = (i) => on(i) && !prev[i];
+      for (let i = 0; i < gp.buttons.length; i++) if (edge(i)) { const k = `${key} ${i}`; this.presses[k] = (this.presses[k] || 0) + 1; } // for the log: what the headset reports
       if (this.phase === 'intro1' || this.phase === 'intro2') { if (edge(0) && this.press('go', now) && pulse) pulse(gp, 1); }
       else if (this.phase !== 'pref') { /* the speed test: nothing to press */ }
       else if (edge(4)) { if (this.press('1', now) && pulse) pulse(gp, 1); } else if (edge(5)) { if (this.press('2', now) && pulse) pulse(gp, 2); }
       else if (edge(0)) { if (this.press('pick', now) && pulse) pulse(gp, 2); }
-      else if (edge(3)) { if (this.press('same', now) && pulse) pulse(gp, 1); }
+      else if (edge(1) || edge(3)) { if (this.press('same', now) && pulse) pulse(gp, 1); } // grip or stick click: the two look the same
       this.btn[key] = gp.buttons.map((b) => b.pressed);
     }
   }
@@ -233,17 +239,19 @@ export class SettingsFinder {
   }
   lines() {
     if (this.active && this.phase === 'intro1') return ['H SETTINGS FINDER', 'M Finds the best look this headset can run.', 'M Step 1 (30 s): stand still, look ahead,', 'M   while it measures the headset.', 'M Step 2 (2 min): pick the better of two looks,', 'M   about 10 times.', 'H Pull the trigger to start step 1'];
-    if (this.active && this.phase === 'intro2') return ['H STEP 2: WHICH LOOKS BETTER?', 'M You get two versions of this view.', 'M A or X button: show version 1', 'M B or Y button: show version 2', 'M Switch back and forth, look around.', 'M Trigger: keep the version you see now', 'M Stick click: the two look the same', 'H Pull the trigger to start step 2'];
+    if (this.active && this.phase === 'intro2') return ['H STEP 2: WHICH LOOKS BETTER?', 'M You get two versions of this view.', 'M A or X button: show version 1', 'M B or Y button: show version 2', 'M Switch back and forth, look around.', 'M Trigger: keep the version you see now', 'M Grip or stick click: the two look the same', 'H Pull the trigger to start step 2'];
     if (this.active && this.phase === 'speed') return [`H SETTINGS FINDER 1/2 · speed ${this.i + 1}/${this.steps.length}`, `M ${this.steps[this.i].s} · ${this.steps[this.i].r} rows`, 'H stand still, look straight ahead', 'M about 30 seconds'];
     if (this.active) {
       const c = this.cur; if (!c) return ['H SETTINGS FINDER'];
       const left = Math.max(0, MIN_VIEW - c.viewMs[0] - c.viewMs[1] - (c.shown != null ? performance.now() - c.lastT : 0));
+      const fl = this.flash && performance.now() - this.flash.t < 1600 ? [this.flash.text] : [];
       const next = !c.seen[1] ? 'H press B or Y to see version 2' : !c.seen[0] ? 'H press A or X to see version 1' : left > 0 ? 'M keep comparing…' : 'H trigger: keep the version you see now';
-      return [`H CHOICE ${c.n} · YOU SEE VERSION ${c.shown === 0 ? '1' : '2'}`, next, 'M A or X: version 1 · B or Y: version 2', 'M switch back and forth, look around', 'M stick click: the two look the same'];
+      return [...fl, `H CHOICE ${c.n} · YOU SEE VERSION ${c.shown === 0 ? '1' : '2'}`, next, 'M A or X: version 1 · B or Y: version 2', 'M switch back and forth, look around', 'M grip or stick click: they look the same'];
     }
     if (this.error) return ['E FINDER STOPPED: ' + this.error, 'H results so far also on the page'];
     if (!this.winner) return ['H SETTINGS FINDER'];
-    return ['H YOUR SETTINGS', `M ${this.winner.art} art rows · ${this.winner.rows} internal`, `M ${this.winner.hz} fps target · answers held ${this.profile.consistent}`, `H saved for ${KINDS[this.o.kind || 'terrain']} on this headset`, 'M left grip hides this'];
+    const none = !this.qs.length ? ['M only one look holds here: nothing to choose'] : [];
+    return ['H YOUR SETTINGS', ...none, `M ${this.winner.art} art rows · ${this.winner.rows} internal`, `M ${this.winner.hz} fps target · answers held ${this.profile.consistent}`, `H saved for ${KINDS[this.o.kind || 'terrain']} on this headset`, 'M left grip hides this'];
   }
   text() {
     const L = [`Settings finder: ${this.name} · for ${KINDS[this.o.kind || 'terrain']}`, `${new Date().toISOString()} · ${navigator.userAgent.slice(0, 120)}`,
@@ -256,8 +264,10 @@ export class SettingsFinder {
     L.push('', '2. Choices (shown = the version on screen; fps = measured while it was on screen)');
     for (const q of this.qs) L.push(`${String(q.n).padStart(2)}. ${q.why.padEnd(24)} 1 = ${desc(q.v[0])} [${f1(q.fps[0])} fps]`, `    ${''.padEnd(24)} 2 = ${desc(q.v[1])} [${f1(q.fps[1])} fps]`,
       `    picked ${q.pick === 'same' ? 'same' : q.pick + 1} after ${(q.ms / 1000).toFixed(1)} s (viewed ${q.viewMs[0]} / ${q.viewMs[1]} ms)${q.check ? ` · ${q.agree == null ? 'no verdict' : q.agree ? 'agrees' : 'DISAGREES'} with choice ${q.of}` : ''}`);
+    L.push('', 'buttons the headset reported (hand index: presses): ' + (Object.entries(this.presses).map(([k, n]) => `${k}: ${n}`).join(', ') || 'none'));
     if (this.winner) L.push('', `Winner: ${desc(this.winner)} · internal multiplier ${this.winner.mult}x · predicted work ${f1(this.predict(this.winner.rows))} ms · answers held ${this.profile.consistent}`);
     else L.push('', '(not finished: nothing saved)');
+    if (this.winner && !this.qs.length) L.push('No questions: only one look this headset can hold here (others too close to tell apart).');
     return L.join('\n');
   }
 }

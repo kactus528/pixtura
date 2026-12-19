@@ -324,7 +324,7 @@ export function initZombieLab(app) {
     if (trig && !prev.trig && clearedReady()) nextLevel();
     else if (trig && !prev.trig) { if (!P.alive) { if (ZL.world.now - P.deadT > 1) restart(); } else P.trigger(P.gun, ZL.horde, gunSrc ? [gunSrc.gamepad] : []); }
     if (rel && !prev.rel) P.reload(P.gun);
-    if (btn(offSrc, 1) && !prev.grip) { S.meter = !S.meter; app.syncCheck('meterOn', S.meter); }
+    if (btn(offSrc, 1) && !prev.grip && !ZL.hold) { S.meter = !S.meter; app.syncCheck('meterOn', S.meter); }
     ZL.vrPrev = { trig, rel, grip: btn(offSrc, 1), offTrig, quitB };
     tick(dt, [-H2[8], -H2[9], -H2[10]], [H2[4], H2[5], H2[6]]);
   }
