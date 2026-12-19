@@ -566,6 +566,7 @@ export class Renderer {
     // sumi-e (optional artistic mode, Forest Walk direct path only): no pixel alignment, roll correction or nearest present
     const ink = S.style === 'sumie' && !!this.scene.bf && S.arch === 'direct' && S.mode === 4 && (!S.debug || S.debug === 12); // 12: distance (stereo test)
     this.inkOn = ink; if (ink && !this.inkNoise) this.inkNoise = inkNoiseTexture(gl);
+    this.inkBlots = ink && S.inkFoliage !== 'cards'; this.inkK = S.ink; this.inkDebug = S.debug; this.blotMarks = 0; // sumi-e foliage: blots from the branch hierarchy (inkblots.js) or the leaf cards
     const dr = !ink && S.deroll && S.mode !== 1 && views.length && views[0].proj ? this.derollViews(views) : null;
     if (dr) views = dr.views;
     const rk = dr ? dr.k : 1; this.rollCs = dr ? dr.cs : null; this.rollInfo = dr ? { deg: Math.atan2(dr.cs[1], dr.cs[0]) * 180 / Math.PI, k: rk } : null;
@@ -698,6 +699,7 @@ export class Renderer {
         alignU(this.common(dp, S, e.v).set('uVP', e.v.vpm).set('uViewport', [e.x, 0, e.w, lh]).set('uLeafCols', bf ? 256 : this.scene.surf.leafCols).set('uBakeTo', 0));
         dp.set('uEarlyCut', bf && (S.bfOpt || {}).earlyCut === true && (S.bfOpt || {}).reference !== true ? 1 : 0);
         if (count) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); if (S.debug === 30 || S.debug === 32) gl.disable(gl.DEPTH_TEST); }
+        this.inkEye = ink ? e.v : null; this.inkHead = head.pos;
         this.zPreOn = bf && !count && this.terrainZPre(S, e.v.vpm, dp);
         this.seg('scene'); this.drawScene();
         this.zPreOn = false;

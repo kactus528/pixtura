@@ -1,0 +1,359 @@
+{
+ "note": "SwiftShader (software GL) timings: relative only, not Quest numbers",
+ "rows": [
+  540
+ ],
+ "poses": {
+  "trail": {
+   "pixel_540": {
+    "ms": 498,
+    "cpu": 2.1,
+    "dc": 108,
+    "tris": 936960,
+    "seg": {
+     "setup": 1,
+     "bake": 0.3,
+     "sky": 3.7,
+     "scene": 0.9,
+     "ground": 21.1,
+     "bark": 91.4,
+     "understory": 3.9,
+     "leaves": 370.6,
+     "impostors": 0.9,
+     "present": 31.7
+    },
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 96.3,
+    "temporal": {
+     "change": 20.59,
+     "flicker": 3.33
+    }
+   },
+   "sumie_cards_540": {
+    "ms": 631.9,
+    "cpu": 0.6,
+    "dc": 108,
+    "tris": 936960,
+    "seg": {
+     "setup": 0.9,
+     "bake": 0.5,
+     "sky": 4.9,
+     "scene": 0.9,
+     "ground": 26.4,
+     "bark": 95.6,
+     "understory": 4.2,
+     "leaves": 450.3,
+     "impostors": 0.8,
+     "present": 52.9
+    },
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 97.1,
+    "temporal": {
+     "change": 23.54,
+     "flicker": 5.17
+    }
+   },
+   "sumie_blots_540": {
+    "ms": 235.1,
+    "cpu": 0.7,
+    "dc": 108,
+    "tris": 397336,
+    "seg": {
+     "setup": 1.1,
+     "bake": 0.4,
+     "sky": 3.5,
+     "scene": 1,
+     "ground": 26.2,
+     "bark": 93.8,
+     "understory": 4.2,
+     "leaves": 0.4,
+     "impostors": 0.5,
+     "blots": 58.4,
+     "present": 51.7
+    },
+    "marks": 3209,
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 98,
+    "temporal": {
+     "change": 16.47,
+     "flicker": 3.56
+    }
+   },
+   "sumie_blots_lod135_540": {
+    "ms": 183.2,
+    "cpu": 0.5,
+    "dc": 96,
+    "tris": 199968,
+    "seg": {
+     "setup": 0.6,
+     "bake": 0.3,
+     "sky": 3.2,
+     "scene": 1,
+     "ground": 26,
+     "bark": 56.2,
+     "understory": 2.1,
+     "leaves": 0.4,
+     "impostors": 0.3,
+     "blots": 47.4,
+     "present": 51.3
+    },
+    "marks": 2163,
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "vsNormalLod": {
+     "mean": 0.9,
+     "pct": 1.28
+    }
+   }
+  },
+  "dense": {
+   "pixel_540": {
+    "ms": 587.4,
+    "cpu": 0.6,
+    "dc": 100,
+    "tris": 1052420,
+    "seg": {
+     "setup": 0.8,
+     "bake": 0.5,
+     "sky": 2.2,
+     "scene": 0.8,
+     "ground": 20.3,
+     "bark": 96.4,
+     "understory": 17.9,
+     "leaves": 422.2,
+     "impostors": 0.9,
+     "present": 32.9
+    },
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 94.8,
+    "temporal": {
+     "change": 28.15,
+     "flicker": 5.1
+    }
+   },
+   "sumie_cards_540": {
+    "ms": 721,
+    "cpu": 0.8,
+    "dc": 100,
+    "tris": 1052420,
+    "seg": {
+     "setup": 1.2,
+     "bake": 0.5,
+     "sky": 2.8,
+     "scene": 0.9,
+     "ground": 28.4,
+     "bark": 107.9,
+     "understory": 19.7,
+     "leaves": 509.8,
+     "impostors": 1,
+     "present": 52.8
+    },
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 94.6,
+    "temporal": {
+     "change": 34.19,
+     "flicker": 6.97
+    }
+   },
+   "sumie_blots_540": {
+    "ms": 276.2,
+    "cpu": 0.6,
+    "dc": 100,
+    "tris": 429608,
+    "seg": {
+     "setup": 0.8,
+     "bake": 0.4,
+     "sky": 2.6,
+     "scene": 1.1,
+     "ground": 29,
+     "bark": 109,
+     "understory": 20.4,
+     "leaves": 0.6,
+     "impostors": 0.4,
+     "blots": 74.2,
+     "present": 54.9
+    },
+    "marks": 3203,
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 95.6,
+    "temporal": {
+     "change": 25.32,
+     "flicker": 4.49
+    }
+   },
+   "sumie_blots_lod135_540": {
+    "ms": 237.8,
+    "cpu": 1.3,
+    "dc": 84,
+    "tris": 234916,
+    "seg": {
+     "setup": 0.8,
+     "bake": 0.5,
+     "sky": 2.4,
+     "scene": 1.1,
+     "ground": 28.9,
+     "bark": 73.7,
+     "understory": 15.2,
+     "leaves": 0.6,
+     "impostors": 0.5,
+     "blots": 69.3,
+     "present": 52
+    },
+    "marks": 2538,
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "vsNormalLod": {
+     "mean": 3.2,
+     "pct": 4.39
+    }
+   }
+  },
+  "glade": {
+   "pixel_540": {
+    "ms": 623,
+    "cpu": 0.8,
+    "dc": 104,
+    "tris": 1122076,
+    "seg": {
+     "setup": 1.2,
+     "bake": 0.4,
+     "sky": 3.9,
+     "scene": 0.8,
+     "ground": 21.5,
+     "bark": 99.1,
+     "understory": 23.5,
+     "leaves": 429.3,
+     "impostors": 1.1,
+     "present": 32.2
+    },
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 95.8,
+    "temporal": {
+     "change": 22.32,
+     "flicker": 3.42
+    }
+   },
+   "sumie_cards_540": {
+    "ms": 752.8,
+    "cpu": 0.5,
+    "dc": 104,
+    "tris": 1122076,
+    "seg": {
+     "setup": 1,
+     "bake": 0.4,
+     "sky": 4.6,
+     "scene": 0.9,
+     "ground": 28,
+     "bark": 103.5,
+     "understory": 26,
+     "leaves": 523.9,
+     "impostors": 1,
+     "present": 51.4
+    },
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 96.5,
+    "temporal": {
+     "change": 22.94,
+     "flicker": 5.36
+    }
+   },
+   "sumie_blots_540": {
+    "ms": 263.2,
+    "cpu": 2.1,
+    "dc": 104,
+    "tris": 479680,
+    "seg": {
+     "setup": 1,
+     "bake": 0.4,
+     "sky": 4.6,
+     "scene": 1.1,
+     "ground": 28.1,
+     "bark": 104.9,
+     "understory": 26.1,
+     "leaves": 0.5,
+     "impostors": 0.3,
+     "blots": 53.5,
+     "present": 51.9
+    },
+    "marks": 4430,
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "stereo": 97.4,
+    "temporal": {
+     "change": 19.2,
+     "flicker": 4.46
+    }
+   },
+   "sumie_blots_lod135_540": {
+    "ms": 223.5,
+    "cpu": 0.6,
+    "dc": 76,
+    "tris": 225752,
+    "seg": {
+     "setup": 0.6,
+     "bake": 0.4,
+     "sky": 4.4,
+     "scene": 0.9,
+     "ground": 29.8,
+     "bark": 67.6,
+     "understory": 21,
+     "leaves": 0.7,
+     "impostors": 0.5,
+     "blots": 51,
+     "present": 53.8
+    },
+    "marks": 3535,
+    "lh": 540,
+    "w": 982,
+    "texMB": 125.1,
+    "bakedMB": 85.8,
+    "targetMB": 2,
+    "vsNormalLod": {
+     "mean": 2.53,
+     "pct": 3.41
+    }
+   }
+  }
+ }
+}

@@ -84,3 +84,53 @@ Sumi-e only saves cost if it draws **less**, not if it draws the same things dif
 - SwiftShader timings, not the Quest. The Quest's tiled GPU may weigh the bilinear present and texture reads differently.
 - Pixel-difference metrics are crude stand-ins for "noticeable"; the images are the better guide.
 - Water is not covered (the Forest Walk has none). Stone is the steep terrain only; the forest has no separate rock meshes.
+
+
+# Ink blots from the branch hierarchy vs leaf cards (benchmark)
+
+Same SwiftShader caveat as above: relative numbers, not Quest numbers. 500 trees, 540 internal rows, same poses, geometry and
+camera. `sumie_blots_lod135` chooses tree detail as if at 135 art rows. Raw data: `tools/sumie/results_blots.json`.
+
+![glade](docs/sumie/glade_blots_abc.jpg)
+![dense](docs/sumie/dense_blots_abc.jpg)
+![trail](docs/sumie/trail_blots_abc.jpg)
+
+Left to right: pixel art, sumi-e with leaf cards, sumi-e with blots from the hierarchy.
+
+| pose | config | frame ms | foliage ms | bark ms | draw calls | triangles | marks drawn | stereo % | change % | flicker % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| trail | pixel | 498 | 370.6 | 91.4 | 108 | 936,960 |  | 96.3 | 20.59 | 3.33 |
+| trail | sumie_cards | 631.9 | 450.3 | 95.6 | 108 | 936,960 |  | 97.1 | 23.54 | 5.17 |
+| trail | sumie_blots | 235.1 | 58.4 | 93.8 | 108 | 397,336 | 3209 | 98 | 16.47 | 3.56 |
+| trail | sumie_blots_lod135 | 183.2 | 47.4 | 56.2 | 96 | 199,968 | 2163 |  |  |  |
+| dense | pixel | 587.4 | 422.2 | 96.4 | 100 | 1,052,420 |  | 94.8 | 28.15 | 5.1 |
+| dense | sumie_cards | 721 | 509.8 | 107.9 | 100 | 1,052,420 |  | 94.6 | 34.19 | 6.97 |
+| dense | sumie_blots | 276.2 | 74.2 | 109 | 100 | 429,608 | 3203 | 95.6 | 25.32 | 4.49 |
+| dense | sumie_blots_lod135 | 237.8 | 69.3 | 73.7 | 84 | 234,916 | 2538 |  |  |  |
+| glade | pixel | 623 | 429.3 | 99.1 | 104 | 1,122,076 |  | 95.8 | 22.32 | 3.42 |
+| glade | sumie_cards | 752.8 | 523.9 | 103.5 | 104 | 1,122,076 |  | 96.5 | 22.94 | 5.36 |
+| glade | sumie_blots | 263.2 | 53.5 | 104.9 | 104 | 479,680 | 4430 | 97.4 | 19.2 | 4.46 |
+| glade | sumie_blots_lod135 | 223.5 | 51 | 67.6 | 76 | 225,752 | 3535 |  |  |  |
+
+`foliage ms` is the leaf-card pass for pixel art and ink cards, and the blot pass for blots (the card pass then costs under 1 ms).
+
+## What this says
+
+1. **This is the saving the hypothesis was looking for.** The frame drops 53–58% against pixel art and 62–65% against
+   sumi-e with leaf cards. Foliage goes from 450–524 ms to 54–74 ms, 7–10 times cheaper. Triangles drop 57–59%.
+   Draw calls stay the same (one blot draw replaces each leaf draw).
+2. **The cost moved to the bark.** At 94–109 ms the bark pass is now the largest. It draws every limb down to twigs that
+   the leaves used to hide and that a painter would leave out. The next step is the same idea for the skeleton: strokes for limbs
+   from level 2 up, and bark geometry only for the trunk and primaries.
+3. **Stereo is better** (95.6–98.0% matching, against 94.6–97.1% for ink cards and 94.8–96.3% for pixel art).
+4. **More temporally stable than ink cards** (flicker 3.6–4.5% vs 5.2–7.0%). This is close to pixel art (3.3–5.1%): fewer, larger marks
+   leave less to shimmer.
+5. **Coarser LOD costs little more.** At 135 rows the frame drops another 14–22%, mostly in bark, while the image changes by 1.3–4.4%
+   of pixels against blots at normal LOD.
+
+## Known weaknesses (visual)
+
+- The graded wash inside a blot reads a little like soft 3D clouds; real ink has harder wet edges and more dry-brush breaks.
+- A clump very close to the eye becomes one large, pale, smooth shape. It needs to split into its tufts' dabs at close range.
+- All broadleaf species share one blot vocabulary. Species character (long horizontal tiers for pine, drooping for willow) would
+  come from the dab layout per species.

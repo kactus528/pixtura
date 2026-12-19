@@ -11,6 +11,7 @@ import { WIND_DIR } from './ecology.js';
 import { installVis, visSig } from './visbake.js';
 import { buildVector, VEC } from './vecimp.js';
 import { BF_INK_FS } from './sumie.js';
+import { installInkBlots } from './inkblots.js';
 
 // programs that draw scene geometry get a battlefield twin linked with the instancing vertex shader
 const BF_FS = { depth: SH.DEPTH_FS, gpass: SH.GPASS_FS, forward: SH.FORWARD_FS, conv: SH.CONV_FS, direct: SH.BF_DIRECT_FS, sbake: SH.SBAKE_FS, ink: BF_INK_FS };
@@ -21,6 +22,7 @@ const NOCLIP = [1 << 29, 1 << 29, 1 << 29, 1 << 29];
 export function installBattlefield(Renderer, Prog, PROGS) {
   const P = Renderer.prototype;
   installVis(Renderer);
+  installInkBlots(Renderer, Prog);
 
   P.bfProgs = function () {
     if (this.progBF) return this.progBF;
@@ -424,7 +426,9 @@ export function installBattlefield(Renderer, Prog, PROGS) {
       groups = this.bfAllGroups;
     } else { key = 'frame'; groups = this.bfFrameGroups; data = R.inst; } // written by bfFrame
     if (this.bfUploaded !== key) { gl.bindBuffer(gl.ARRAY_BUFFER, R.instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); this.bfUploaded = key; }
-    const sun = this.tod ? this.tod.sunDir : [0, 1, 0], mn = v3.norm([-sun[2], 0, sun[0]]);
+    const sun = this.tod ? this.tod.sunDir : [0, 1, 0], mn = v3.norm([-sun[2], 0, sun[0]]); this.bfMirrorN = mn;
+    // sumi-e blots (experiment): broadleaf crowns as ink marks from the branching hierarchy, in the ink frame pass only
+    const blots = !this.bfOnly && !this.bfAll && this.inkBlots && base === this.prog.ink && !!this.inkBlotReady();
     this.ugBind(prog);
     prog.set('uLeafBrush', opt.leafBrush === false ? 0 : 1).set('uMirrorN', mn).set('uLeafCols', BF.leafCols).tex('uCards', R.cards).tex('uCardIdx', R.idx).tex('uHulls', R.hulls).tex('uCluRec', R.cluRec).set('uUseIdx', 0).set('uTight', 0)
       .tex('uTerrHM', R.hm).set('uRootFit', !this.bfOnly && opt.rootFit !== false ? 1 : 0); // before any draw: every sampler needs its own unit
@@ -461,6 +465,7 @@ export function installBattlefield(Renderer, Prog, PROGS) {
       const tightAll = opt.tight === true && !this.bfOnly && !this.bfAll, tightNear = opt.tight !== false && !this.bfOnly && !this.bfAll, tightKAll = opt.tightClu === true;
       for (const g of groups) {
         if (g.f === 3 || g.f === 8) continue;
+        if (blots && this.blotHas(g)) continue;
         if (timed && D.leafTiers != null && !(D.leafTiers >> g.f & 1)) continue;
         const pr = b.protos[g.v], F = pr.fol;
         if (g.f >= 5) { // clusters
@@ -495,12 +500,14 @@ export function installBattlefield(Renderer, Prog, PROGS) {
           ptr(g.start, 1); drawQ(6, g.n); this.tris += 2 * g.n;
           continue;
         }
+        if (blots && this.blotHas(g)) continue;
         const c = b.imp.cells[g.v]; prog.set('uImpGeo', [c.cy, c.rho]).set('uImpCell', [c.x, c.y, c.n]);
         ptr(g.start, 1); drawQ(6, g.n); this.tris += 2 * g.n;
       }
       if (vOn) prog.set('uVimp', 0).set('uImpEl', BF.imp.els).set('uImpBox', [0, 0, 0, 0]).tex('uImp', this.bfT.imp.t);
     }
     prog.set('uIdxd', 0);
+    if (blots) { if (timed) this.seg('blots'); this.inkBlotDraw(base, groups, ptr); }
     if (groups.some((g) => g.f === 8) && this.vecReady && base === this.prog.direct && !this.bfOnly && !this.bfAll) { if (timed) this.seg('vector'); this.vecDraw(base, groups, ptr); }
     if (this.actors && this.actors.n && base === this.prog.direct && !this.bfOnly && !this.bfAll) { if (timed) this.seg('actors'); this.actorDraw(base); }
     if (spec) gl.useProgram(base.p); // callers continue with the general program

@@ -9,7 +9,7 @@ const HEAD = SH.BF_DIRECT_FS.slice(0, SH.BF_DIRECT_FS.indexOf('\n', SH.BF_DIRECT
 
 // shared by the surfaces and the sky: paper, ink and a direction-anchored paper grain (identical in both eyes, fixed to
 // the world's directions, so it neither swims with head rotation nor shows stereo disparity)
-const PAPER = `
+export const PAPER = `
 const vec3 PAPER = vec3(0.925, 0.895, 0.835), INK = vec3(0.075, 0.07, 0.075), VERMILION = vec3(0.82, 0.24, 0.17);
 uniform float uInkGrain; uniform float uInkMist; uniform float uInkDensity; uniform float uInkLod;
 float ih(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }

@@ -45,21 +45,23 @@ const ROWS = (process.env.ROWS || '540,810').split(',').map(Number);
     const diff = (A, B) => { let s = 0, big = 0; const n = A.length / 4; for (let i = 0; i < A.length; i += 4) { const d = Math.abs((A[i] * 0.3 + A[i + 1] * 0.59 + A[i + 2] * 0.11) - (B[i] * 0.3 + B[i + 1] * 0.59 + B[i + 2] * 0.11)); s += d; if (d > 24) big++; } return { mean: +(s / n).toFixed(2), pct: +(100 * big / n).toFixed(2) }; };
     window.__cmp = { stereo, temporal, grab, diff };
   });
-  const cfg = (style, rows, lodRows) => style === 'pixel'
+  const SETS = process.env.SET === 'blots'; // sumi-e foliage study: pixel, sumi-e leaf cards, sumi-e blots (+ blots at coarser LOD)
+  const cfg = (style, rows, lodRows, fol) => style === 'pixel'
     ? { style, align: 1, alignSS: rows / 270, artRows: 270, pixelHeight: rows, lodRows: lodRows || 0 }
-    : { style, align: 1, alignSS: rows / 270, artRows: 270, pixelHeight: rows, lodRows: lodRows || 0 }; // sumi-e ignores alignment: rows = pixelHeight
+    : { style, align: 1, alignSS: rows / 270, artRows: 270, pixelHeight: rows, lodRows: lodRows || 0, inkFoliage: fol || (SETS ? 'cards' : 'cards') }; // sumi-e ignores alignment: rows = pixelHeight
   const res = { note: 'SwiftShader (software GL) timings: relative only, not Quest numbers', rows: ROWS, poses: {} };
   for (const pose of POSES) {
     const r = res.poses[pose] = {};
-    for (const rows of ROWS) for (const [k, c] of [['pixel', cfg('pixel', rows)], ['sumie', cfg('sumie', rows)], ...(rows === ROWS[0] ? [['sumie_lod135', cfg('sumie', rows, 135)], ['sumie_lod90', cfg('sumie', rows, 90)], ['pixel_lod135', cfg('pixel', rows, 135)]] : [])]) {
+    const LIST = (rows) => SETS ? [['pixel', cfg('pixel', rows)], ['sumie_cards', cfg('sumie', rows, 0, 'cards')], ['sumie_blots', cfg('sumie', rows, 0, 'blots')], ['sumie_blots_lod135', cfg('sumie', rows, 135, 'blots')]] : null;
+    for (const rows of ROWS) for (const [k, c] of LIST(rows) || [['pixel', cfg('pixel', rows)], ['sumie', cfg('sumie', rows)], ...(rows === ROWS[0] ? [['sumie_lod135', cfg('sumie', rows, 135)], ['sumie_lod90', cfg('sumie', rows, 90)], ['pixel_lod135', cfg('pixel', rows, 135)]] : [])]) {
       const m = await measure(p, pose, c, 5);
       const extra = await p.evaluate(({ pose, c, k, rows, first }) => {
         const a = window.__app, S = a.S, R = a.R, PF = window.__pf, X = window.__cmp, P = R.scene.presets[pose];
         const keep = {}; for (const q of Object.keys(c)) keep[q] = S[q]; Object.assign(S, c);
         const f = PF.frame(P); PF.frame(P); const img = X.grab();
-        const o = { lh: f.info.h, w: f.info.w, texMB: +(R.texBytesEstimate() / 1048576).toFixed(1), bakedMB: +(R.bfTexBytes() / 1048576).toFixed(1), targetMB: +((f.info.gbytes || 0) / 1048576).toFixed(1) };
+        const o = { marks: S.style === 'sumie' && S.inkFoliage === 'blots' ? R.blotMarks : undefined, lh: f.info.h, w: f.info.w, texMB: +(R.texBytesEstimate() / 1048576).toFixed(1), bakedMB: +(R.bfTexBytes() / 1048576).toFixed(1), targetMB: +((f.info.gbytes || 0) / 1048576).toFixed(1) };
         if (!k.includes('lod')) { o.stereo = X.stereo(P); o.temporal = X.temporal(P); }
-        window.__ref = window.__ref || {}; const rk = c.style + rows;
+        window.__ref = window.__ref || {}; const rk = c.style + (c.inkFoliage || '') + rows;
         if (!k.includes('lod')) window.__ref[rk] = img.px; else if (window.__ref[rk]) o.vsNormalLod = X.diff(window.__ref[rk], img.px);
         o.png = PF.png(0.88);
         Object.assign(S, keep); return o;

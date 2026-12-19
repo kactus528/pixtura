@@ -81,3 +81,39 @@ eye into the right with the distance buffer and counting matching pixels. Tempor
 the share of pixels that change, and flicker (pixels that differ from both neighbouring frames while those agree). It also renders
 sumi-e and pixel art at a more aggressive tree LOD and reports how much the image changes. `tools/sumie/shot_t.js` writes quick
 side-by-side images. Results and their limits are in [SUMIE_RESULTS.md](SUMIE_RESULTS.md).
+
+## Foliage from the branching hierarchy (ink blots)
+
+The first version painted the existing leaf cards in ink: thousands of cards per tree, each still read and shaded. A painter
+does not paint leaves. To show that a tree is there, how big it is and what it is like, the painter needs:
+
+1. **The trunk and main limbs**, as strokes. They carry the tree's character: its lean, its forks, how it reaches.
+2. **One blot per mass of foliage**, placed where the limbs end. A blot is a cluster of a few round dabs ("dotted leaf"),
+   paler on top where the light falls, darker underneath and deep inside the crown.
+3. **Paper between the masses**, so the limbs show through and the crown has air in it.
+4. **Fewer, larger marks with distance**, until a far tree is a trunk stroke and two or three blots, dissolving in mist.
+
+The generator already holds that composition: primary limbs → masses → clumps (one per twig tip) → tufts, with each tuft's
+exposure. `src/inkblots.js` turns it straight into marks, with no leaf geometry:
+
+| Level | Used where the forest would draw | Marks | Per tree (Forest Walk prototypes) |
+|---|---|---|---|
+| B0 | near leaf cards | one blot per clump + the stray tufts that break the outline | 181–258 |
+| B1 | mid cards, clusters | clumps merged in threes along each limb, half the strays | 70–99 |
+| B2 | far clusters | about one blot per eight clumps of a limb (the limb's mass) | 15–21 |
+| B3 | impostor distance | the crown as three masses + trunk and primary limbs as strokes | 11–13 |
+
+(For comparison, each tree has 2,150–2,960 leaf cards.) The table for all prototypes is 1,510 marks: 128 KB, built in about
+12 ms when the scene loads. The bark is still drawn as before, in ink, wherever the forest draws bark.
+
+**Depth and parallax.** Every blot sits at its real place in the crown, a disc turned toward the head and pushed to the front
+of its sphere. Overlap, parallax and stereo depth therefore come from the botanical structure itself. Both eyes see the same plane
+(it faces the head, not each eye), which keeps the two images consistent.
+
+**Shading.** Each blot is the visible half of a sphere. Its ink comes from the sun on the mass normal, the clump's exposure (the
+generator's occlusion) and its height in the crown, darker underneath. The lit top is left as paper. Inside, a graded wash
+and a faint paper grain, with ink settling along the lower edge of each dab. Distance dilution is the same as for every other surface.
+
+Other trees (conifers, logs) keep their leaf cards. Switch between the two under **Render → Sumi-e foliage**, or open the page with
+`?inkFoliage=cards`, for A/B comparisons. Benchmark: `SET=blots ROWS=540 node tools/sumie/compare_t.js out.json`. Results are in
+`SUMIE_RESULTS.md`.
