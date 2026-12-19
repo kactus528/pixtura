@@ -24,7 +24,7 @@ import { buildTerrainScene, terrainSteps, initTerrainLab } from './terrain/lab.j
 import { makeBuilder } from './terrain/builder.js';
 import { ravineScene } from './ravine.js';
 import { initZombieLab } from './zombie/lab.js';
-import { SettingsFinder, loadProfile, saveProfile } from './finder.js';
+import { SettingsFinder, loadProfile, saveProfile, KINDS } from './finder.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -186,8 +186,7 @@ function applyScene(name, built) {
   if (name === 'forest' || name === 'biome' || name === 'zombie' || name === 'village' || name === 'woods' || name === 'ravine') setAlign(1); // Forest Walk opens on its subject: gravity cells, world-space texels, anchored cell rays
   refreshMaterials();
   standInfo();
-  if (loadProfile()) applyFinderProfile(); // the settings finder's result, in every scene
-  else if (finderForgot) { finderForgot = false; applyFinderProfile(null); } // forgotten in a Zombie Lab scene: its leave put the profile's values back
+  syncFinder(); // the settings finder's result for this map type (forest or terrain)
   if ((name === 'zombie' || name === 'village' || name === 'woods' || name === 'ravine') && zl) zl.enter();
   if (ctx) atmo.enable(scene, R, S, ctx).then((ok) => { if (ok) { if (soundLab) soundLab.setOn(true); if (zl) { zl.perfApply(); zl.setSoundButton(true); } } });
   if (name === 'terrain' && tl) tl.enter();
@@ -413,9 +412,11 @@ function adaptLines() { // overlay lines (HUD and page)
   const sel = $('resModeSel'); if (sel) sel.addEventListener('change', () => { AR.cfg.mode = sel.value; AR.calmSince = performance.now(); });
 }
 // the settings finder's result applies to every scene: art rows, internal multiplier, frame-rate target, automatic resolution
-let finderForgot = false;
+let finderOn = false; // the render settings now are a finder result's (a scene without one then gets the page's own back)
+const kindOf = (n = $('sceneSel').value) => (n === 'ravine' || n === 'terrain' ? 'terrain' : 'forest');
+function syncFinder() { const p = loadProfile(kindOf()); if (p) { applyFinderProfile(p); finderOn = true; } else if (finderOn) { finderOn = false; applyFinderProfile(null); } }
 const pageDef = { art: S.artRows, ss: S.alignSS, hz: AR.cfg.hz, mode: AR.cfg.mode }; // the page's own settings (back after "Forget my settings")
-function applyFinderProfile(p = loadProfile()) {
+function applyFinderProfile(p) {
   const v = p ? { art: p.art, ss: p.ss, hz: p.hz, mode: 'auto' } : pageDef;
   setSlider('artR', v.art); setSlider('alSS', v.ss); AR.cfg.hz = v.hz; AR.cfg.mode = v.mode; AR.calmSince = performance.now();
   const hs = $('resHz'); if (hs && [...hs.options].some((o) => +o.value === v.hz)) hs.value = String(v.hz);
@@ -428,7 +429,7 @@ function applyXrRate() {
 }
 // ---------------- main loop (desktop)
 let xrSession = null, bench = null;
-if (loadProfile()) applyFinderProfile(); // at start: the settings finder's result for this headset
+syncFinder(); // at start: the settings finder's result for this headset and map type
 function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -778,21 +779,25 @@ if ($('qtBtn')) {
       qt = new StageTest(S, zl, PRESETS, AR, () => autoBounds(), { name: 'Ravine (Arcade Stage 3)' }); qtStart = now0(); enterVR();
     });
   }
-  if ($('qtFinderBtn')) { // the settings finder: a speed test, then "1 or 2?" between settings this headset can hold; the winner is kept for this headset
-    const fb = $('qtFinderBtn'), fc = $('finderClear'), showSaved = () => { const p = loadProfile(); if (fc) { fc.hidden = !p; fc.textContent = p ? `Forget my settings (${p.art} art rows, ${p.rows} internal, ${p.hz} fps)` : ''; } };
+  // the settings finder, one per map type: forest maps are found in the Woods (the heaviest forest stage), terrain maps in the Ravine
+  const finderBtn = (bid, cid, kind, stage, title, o) => {
+    const fb = $(bid), fc = $(cid); if (!fb) return; const label = fb.textContent;
+    const showSaved = () => { const p = loadProfile(kind); if (fc) { fc.hidden = !p; fc.textContent = p ? `Forget ${KINDS[kind]} settings (${p.art} art rows, ${p.rows} internal, ${p.hz} fps)` : ''; } };
     fb.disabled = $('vrBtn').disabled; showSaved();
     if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { fb.disabled = !ok; }).catch(() => {});
-    if (fc) fc.addEventListener('click', () => { saveProfile(null); showSaved(); applyFinderProfile(null); finderForgot = true; if (zl && zl.active) zl.applyRender(); }); // back to the page's own settings
+    if (fc) fc.addEventListener('click', () => { saveProfile(null, kind); showSaved(); if (kindOf() === kind) { applyFinderProfile(null); if (zl && zl.active) zl.applyRender(); } }); // back to the page's own settings
     fb.addEventListener('click', () => {
       if (xrSession) return;
-      if (!(scene.bf && scene.bf.stage === 'ravine' && zl && zl.active && zl.state.pl)) { fb.textContent = 'Loading the Ravine…'; loadScene('ravine', () => { fb.textContent = 'Ready: press to start the finder in VR'; fb.style.outline = '2px solid #f2c94c'; }); return; } // WebXR needs a fresh press to enter VR
-      fb.style.outline = '';
-      fb.textContent = 'Find my settings (3 min)';
-      qt = new SettingsFinder(S, zl, PRESETS, AR, () => autoBounds(), { name: 'Ravine (Arcade Stage 3)', setArt: setArtRows,
-        onDone: (p) => { saveProfile(p); showSaved(); applyFinderProfile(p); if (zl && zl.active) zl.applyRender(); } });
+      const here = scene.bf && (stage === 'ravine' ? scene.bf.stage === 'ravine' : scene.bf.layout === stage) && zl && zl.active && zl.state.pl;
+      if (!here) { fb.textContent = `Loading the ${title}…`; loadScene(stage, () => { fb.textContent = 'Ready: press to start the finder in VR'; fb.style.outline = '2px solid #f2c94c'; }); return; } // WebXR needs a fresh press to enter VR
+      fb.style.outline = ''; fb.textContent = label;
+      qt = new SettingsFinder(S, zl, PRESETS, AR, () => autoBounds(), { ...o, kind, setArt: setArtRows,
+        onDone: (p) => { saveProfile(p, kind); showSaved(); if (kindOf() === kind) { applyFinderProfile(p); finderOn = true; } if (zl && zl.active) zl.applyRender(); } });
       qtStart = now0(); enterVR();
     });
-  }
+  };
+  finderBtn('qtFinderForestBtn', 'finderClearForest', 'forest', 'woods', 'Woods', { name: 'Woods (Arcade Stage 2)', spots: ['start', 'clearing', 'climb'] });
+  finderBtn('qtFinderBtn', 'finderClear', 'terrain', 'ravine', 'Ravine', { name: 'Ravine (Arcade Stage 3)', spots: ['start', 'slot', 'basin'] });
   $('qtCopy').addEventListener('click', async () => { // the clipboard API first; else a selected text area and the older copy command
     const t = $('qtOut').querySelector('pre').textContent, st = $('qtSendSt');
     try { await navigator.clipboard.writeText(t); if (st) st.textContent = 'Copied.'; return; } catch (e) { /* blocked: fall back */ }
@@ -925,7 +930,7 @@ zl = initZombieLab({ root: $('tZombie'), S, R, atmo, player, cam, keys, canvas, 
   saveLog: (text) => saveForClaude(text, 'arcade'), // the stage log (Arcade Campaign): where a stage stands, saved when you leave VR, finish, or make no progress for 2 minutes
   setMode, setArch, setAlign, setPopulation, setCtl: setSlider, open: () => switchScene('zombie'), load: () => loadScene('zombie'), loadCampaign: (stage = 'village') => loadScene(stage), quit: () => switchScene('forest'), inVR: () => !!xrSession,
   syncCheck: (id, v) => { const e = $(id); if (e && e.checked !== !!v) { e.checked = !!v; e.dispatchEvent(new Event('change')); } },
-  finderProfile: () => loadProfile(), // the settings finder's result for this headset (the Arcade stages use it)
+  finderProfile: () => loadProfile(kindOf()), // the settings finder's result for this headset and the scene's map type
   getCheck: (id) => !!($(id) && $(id).checked),
   syncSelect: (id, v) => { const e = $(id); if (e && e.value !== v) { e.value = v; e.dispatchEvent(new Event('change')); } },
   soundOn: () => soundLab && soundLab.setOn(true), soundOff: () => soundLab && soundLab.setOn(false),
@@ -951,7 +956,7 @@ if ($('qtAtmoBtn')) { // Atmosphere check: cost, direction, places, time and wea
     qt = new AtmoCheck(S, qtPlace, atmo, (k) => PRESETS[k]); qtStart = now0(); enterVR();
   });
 }
-const appApi = { loadScene, SettingsFinder, loadProfile, saveProfile, zl: () => zl, tl: () => tl, builder: () => builder, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene, keys, player };
+const appApi = { loadScene, SettingsFinder, loadProfile, saveProfile, kindOf: () => kindOf(), zl: () => zl, tl: () => tl, builder: () => builder, atmo, AtmoCheck, AR, autoBounds, adaptLines, perf, perfVR, perfSummary, setPopulation, treeCopies, bench: () => bench, S, cam, R, ml, setMode, refreshMaterials, switchScene, rebuildTree, TL, resetTreeView, orbitApply, scene: () => scene, keys, player };
 const bootEl = document.getElementById('boot'); if (bootEl) bootEl.remove(); // the page's own "loading code" panel
 // the first scene loads with the progress bar; window.__app (tests, tools) appears once it is ready
 (initialScene !== 'castle' ? loadScene(initialScene) : Promise.resolve()).then(() => {

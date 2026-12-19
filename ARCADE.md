@@ -306,15 +306,26 @@ replay now waits 5 s (the card counts down), and a replay is logged.
 
 ## Settings finder (`src/finder.js`)
 
-**Find my settings (3 min)** on the page (VR only) loads the Ravine — the heaviest stage, so what holds there holds in
-the others — and in the headset finds the settings this headset can hold *and* the player likes best. The first press loads the
-Ravine; the button then reads **Ready: press to start the finder in VR** (entering VR needs a fresh press). A line of
+**Two results per headset, one per map type.** Forest maps and terrain maps load the headset differently (trees and
+foliage against rock and mesh), and a look that suits one need not suit the other. So there are two buttons, each run
+in the heaviest map of its type, each kept for its own maps:
+
+- **Find my settings: forest maps** runs in the Woods (Arcade Stage 2: spots start, clearing, climb). Used in the
+  Forest Walk, the Zombie Lab sandbox, the Village, the Woods and the other tree scenes.
+- **Find my settings: terrain maps** runs in the Ravine (Arcade Stage 3: spots start, slot, basin). Used in the Ravine
+  and the Terrain Lab.
+
+Each has its own **Forget** button. A result saved before the split (it came from the Ravine) counts as the terrain one.
+On every scene load the result for that scene's map type is set; a map type with no result gets the page's own settings.
+
+Each button (VR only) loads its map and in the headset finds the settings this headset can hold *and* the player likes best. The first press loads the
+map; the button then reads **Ready: press to start the finder in VR** (entering VR needs a fresh press). A line of
 instructions stands under the buttons on the page. In the headset a card explains each part before it starts, and the
 trigger starts it: the speed test card first, then the card with the buttons for the "1 or 2?" part. During the choices
 the panel says which version you see and what to press next. The player is held
 still and cannot be hurt; the only moves are teleport jumps at a fixed heading (no motion, no turning by the program).
 
-1. **Speed test** (about 30 s). At three spots (start, slot, basin) three internal resolutions (about 25 %, 55 % and
+1. **Speed test** (about 30 s). At three spots three internal resolutions (about 25 %, 55 % and
    100 % of the view's rows) are held; the render work is measured with a one-pixel readback after every frame (the GPU
    waited for). Per spot a fit `work = a + b·rows²` (the cost follows the pixel count). From the worst spot: the most
    internal rows that keep the work under 85 % of the frame budget for a 36 fps target and for a 72 fps target, with a
@@ -331,19 +342,19 @@ still and cannot be hurt; the only moves are teleport jumps at a fixed heading (
      "answers held 2/2" when both agree.
    Each question moves to the next spot, so the choices see different views.
 
-The winner (art rows, internal multiplier, frame-rate target) is saved for this headset (`localStorage`
-`pixtura.finder.v1`, keyed by the browser's user agent) and applies to **every scene**: the Forest Walk, the Zombie Lab
-sandbox, the Arcade stages and the rest. Its art rows, internal multiplier and frame-rate target replace the scene's own,
-with the automatic resolution on (rows drop in a heavy view, never under the art rows). It is set at start and on every
-scene load; a slider moved by hand afterwards holds until the next scene load. The stage log's frame line says
-`finder: …` when a profile is in use. **Forget my settings** on the page clears it and puts the page's own settings back.
-Because the speed test ran in the Ravine, the heaviest scene, the other scenes have room to spare (the automatic mode
-climbs up to art rows × multiplier there).
+The winner (art rows, internal multiplier, frame-rate target) is saved for this headset and map type (`localStorage`
+`pixtura.finder.v1`, keyed by the browser's user agent, then `forest` / `terrain`). In every scene of that map type its
+art rows, internal multiplier and frame-rate target replace the scene's own, with the automatic resolution on (rows drop
+in a heavy view, never under the art rows). It is set at start and on every scene load; a slider moved by hand afterwards
+holds until the next scene load. The stage log's frame line says `finder: …` when a result is in use. Each map type's
+**Forget** button clears its result and puts the page's own settings back. Because each speed test runs in the heaviest
+map of its type, the lighter maps have room to spare (the automatic mode climbs up to art rows × multiplier there).
 The whole session (speed table, fits, limits, every choice with the frame rate measured while each version was on screen,
 the consistency checks, the winner) is saved for Claude when you leave VR (kind `finder`).
 
 Desktop check: `tools/arcade/finder_t.js` (a made-up cost model and a simulated player with known tastes, `TASTE` env):
 the fit and limits, no unaffordable setting offered, the walk, the saved profile, the reset after, and that the stage
-uses the profile and goes back to its own settings once it is forgotten; `tools/arcade/finder_all_t.js`: the profile in
-the Forest Walk, the Zombie Lab sandbox and an Arcade stage, and the page's own settings back once it is forgotten. SwiftShader timings say nothing about a headset;
+uses the profile and goes back to its own settings once it is forgotten; `STAGE=woods` runs it as the forest-map finder;
+`tools/arcade/finder_all_t.js`: the forest result in the Forest Walk, the Zombie Lab sandbox and the Woods, the terrain
+result in the Ravine, an older single result read as the terrain one, and the page's own settings back once forgotten. SwiftShader timings say nothing about a headset;
 the headset's own numbers come from the speed test itself.

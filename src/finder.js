@@ -11,7 +11,8 @@
 //    click says "same". The questions walk one setting at a time: pixel size (art rows), then pixel smoothness
 //    (internal rows per art row), then frame rate (36 or 72 fps target); two questions are asked again, sides
 //    swapped, to check the answers hold. Blind: the headset shows only "1" and "2".
-// The winner is saved for this headset (localStorage, keyed by the browser's user agent) and every scene uses it.
+// The winner is saved for this headset and this map type (localStorage, keyed by the browser's user agent): forest maps
+// and terrain maps each keep their own, found in their own map (the Woods, the Ravine).
 
 const SETTLE = 900, SYNC = 1500;
 const ARTS = [180, 220, 270, 320, 360, 420];
@@ -25,11 +26,16 @@ const f1 = (v) => (v == null || !isFinite(v) ? '–' : v.toFixed(1));
 const same = (x, y) => x && y && x.hz === y.hz && x.art === y.art && x.rows === y.rows;
 const desc = (c) => `${c.art} art rows · ${c.rows} internal (${(c.rows / c.art).toFixed(1)}x) · ${c.hz} fps target`;
 
-export function loadProfile(ua = navigator.userAgent) {
-  try { const all = JSON.parse(localStorage.getItem(FINDER_KEY) || '{}'); return all[ua] || null; } catch (e) { return null; }
+// two saved results per headset, one per map type: 'forest' (tree maps: the Forest Walk, the Zombie Lab, the Village,
+// the Woods…) and 'terrain' (rock and mesh maps: the Ravine, the Terrain Lab). An older single result came from the Ravine.
+export const KINDS = { forest: 'forest maps', terrain: 'terrain maps' };
+const rec = (all, ua) => { const r = all[ua]; return !r ? {} : r.art != null ? { terrain: r } : r; };
+export function loadProfile(kind, ua = navigator.userAgent) {
+  try { const all = JSON.parse(localStorage.getItem(FINDER_KEY) || '{}'); return rec(all, ua)[kind] || null; } catch (e) { return null; }
 }
-export function saveProfile(p, ua = navigator.userAgent) {
-  try { const all = JSON.parse(localStorage.getItem(FINDER_KEY) || '{}'); if (p) all[ua] = p; else delete all[ua]; localStorage.setItem(FINDER_KEY, JSON.stringify(all)); return true; } catch (e) { return false; }
+export function saveProfile(p, kind, ua = navigator.userAgent) {
+  try { const all = JSON.parse(localStorage.getItem(FINDER_KEY) || '{}'), r = rec(all, ua); if (p) r[kind] = p; else delete r[kind];
+    if (Object.keys(r).length) all[ua] = r; else delete all[ua]; localStorage.setItem(FINDER_KEY, JSON.stringify(all)); return true; } catch (e) { return false; }
 }
 
 export class SettingsFinder {
@@ -181,7 +187,7 @@ export class SettingsFinder {
   finish(now) {
     const P = this.plan, w = P.choice || this.cands[0];
     const checks = this.qs.filter((q) => q.check && q.agree != null);
-    this.winner = w; this.profile = { art: w.art, ss: w.mult, rows: w.rows, hz: w.hz, at: new Date().toISOString(), stage: this.name,
+    this.winner = w; this.profile = { kind: this.o.kind || 'terrain', art: w.art, ss: w.mult, rows: w.rows, hz: w.hz, at: new Date().toISOString(), stage: this.name,
       consistent: checks.length ? `${checks.filter((q) => q.agree).length}/${checks.length}` : '–' };
     this.cur = null; this.restore(); this.active = false; this.done = true; this.doneAt = now;
     if (this.o.onDone) this.o.onDone(this.profile);
@@ -237,10 +243,10 @@ export class SettingsFinder {
     }
     if (this.error) return ['E FINDER STOPPED: ' + this.error, 'H results so far also on the page'];
     if (!this.winner) return ['H SETTINGS FINDER'];
-    return ['H YOUR SETTINGS', `M ${this.winner.art} art rows · ${this.winner.rows} internal`, `M ${this.winner.hz} fps target · answers held ${this.profile.consistent}`, 'H saved for this headset: every scene uses them', 'M left grip hides this'];
+    return ['H YOUR SETTINGS', `M ${this.winner.art} art rows · ${this.winner.rows} internal`, `M ${this.winner.hz} fps target · answers held ${this.profile.consistent}`, `H saved for ${KINDS[this.o.kind || 'terrain']} on this headset`, 'M left grip hides this'];
   }
   text() {
-    const L = [`Settings finder: ${this.name}`, `${new Date().toISOString()} · ${navigator.userAgent.slice(0, 120)}`,
+    const L = [`Settings finder: ${this.name} · for ${KINDS[this.o.kind || 'terrain']}`, `${new Date().toISOString()} · ${navigator.userAgent.slice(0, 120)}`,
       `roll correction ${this.deroll ? 'on (rows margin ' + ROLL_M + 'x)' : 'off'} · headroom ${HEADROOM * 100} % of the frame budget · view max ${this.maxR || '–'} rows`, ''];
     if (this.error) L.push('STOPPED: ' + this.error, '');
     L.push('1. Speed test (render work with the GPU waited for, median ms)');

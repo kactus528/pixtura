@@ -7,19 +7,20 @@ const fs = require('fs');
 const OUT = process.env.OUT || '/tmp/claude-0/s/584321757176/scratchpad/finder';
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
-  process.env.SCENE = 'ravine';
+  const STAGE = process.env.STAGE || 'ravine', KIND = STAGE === 'woods' ? 'forest' : 'terrain'; // STAGE=woods: the forest-map finder
+  process.env.SCENE = STAGE;
   const { b, p, logs } = await open(100);
   await p.waitForFunction(() => window.__app.zl().active, null, { timeout: 300000 });
   await p.keyboard.press('p');
   const taste = JSON.parse(process.env.TASTE || '{"art":320,"smooth":0.6,"fps72":0.2}');
-  const r = await p.evaluate(async (taste) => {
+  const r = await p.evaluate(async ([taste, KIND]) => {
     const a = window.__app, zl = a.zl(), Z = zl.state, cam = a.cam;
     localStorage.removeItem('pixtura.finder.v1');
     const before = { art: a.S.artRows, ss: a.S.alignSS, hz: a.AR.cfg.hz, mode: a.AR.cfg.mode, inv: Z.pl.cfg.invulnerable, mag: Z.pl.mag };
     const cost = (rows) => 4 + 30e-6 * rows * rows; // ms of render work at these internal rows (made up)
     let profile = null; const stills = {};
-    const qt = new a.SettingsFinder(a.S, zl, a.scene().presets, a.AR, () => [1440, 270], { name: 'Ravine (harness)', deroll: true,
-      onDone: (pr) => { profile = pr; a.saveProfile(pr); zl.applyRender(); } });
+    const qt = new a.SettingsFinder(a.S, zl, a.scene().presets, a.AR, () => [1440, 270], { name: KIND + ' (harness)', deroll: true, kind: KIND, spots: KIND === 'forest' ? ['start', 'clearing', 'climb'] : undefined,
+      onDone: (pr) => { profile = pr; a.saveProfile(pr, KIND); zl.applyRender(); } });
     const util = (c) => -Math.abs(c.art - taste.art) / 50 + taste.smooth * (c.rows / c.art) + (c.hz === 72 ? taste.fps72 : 0);
     let now = 1000; qt.start(now); const offered = [];
     const step = (ms) => { const end = now + ms; while (now < end) { now += 20; const iv = Math.max(1000 / 72, cost(a.S.rtRows || 270) * 1.05); qt.frame(now, iv, cost(a.S.rtRows || 270)); cam.yaw = Z.pl.rig.yaw; zl.deskStep(0.02); } };
@@ -37,16 +38,16 @@ fs.mkdirSync(OUT, { recursive: true });
       step(100);
     }
     const unaffordable = offered.flat().filter((v) => cost(v.rows * 1.1) > (1000 / v.hz) * 0.85 + 0.01);
-    const after = { done: qt.done, error: qt.error || null, profile, saved: a.loadProfile(), art: a.S.artRows, ss: a.S.alignSS, hz: a.AR.cfg.hz, mode: a.AR.cfg.mode, rt: a.S.rtRows, hold: !!Z.hold, inv: Z.pl.cfg.invulnerable, mag: Z.pl.mag, q: qt.qs.length };
+    const after = { done: qt.done, error: qt.error || null, profile, saved: a.loadProfile(KIND), art: a.S.artRows, ss: a.S.alignSS, hz: a.AR.cfg.hz, mode: a.AR.cfg.mode, rt: a.S.rtRows, hold: !!Z.hold, inv: Z.pl.cfg.invulnerable, mag: Z.pl.mag, q: qt.qs.length };
     localStorage.removeItem('pixtura.finder.v1'); zl.applyRender();
     const cleared = { art: a.S.artRows, ss: a.S.alignSS, hz: a.AR.cfg.hz };
     return { before, after1, after, cleared, unaffordable: unaffordable.length, offered: offered.length, text: qt.text(), lines: qt.lines(), stills };
-  }, taste);
+  }, [taste, KIND]);
   for (const [k, u] of Object.entries(r.stills)) fs.writeFileSync(`${OUT}/${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
   delete r.stills;
   console.log(JSON.stringify({ before: r.before, after1: r.after1, after: r.after, cleared: r.cleared, offered: r.offered, unaffordable: r.unaffordable }));
   console.log(r.lines.join('\n')); console.log(r.text);
-  const A = r.after, ok = r.after1.intro1 === 'intro1' && r.after1.intro2 === 'intro2' && A.done && A.profile && A.saved && A.saved.art === A.profile.art && A.art === A.profile.art && A.ss === A.profile.ss && A.hz === A.profile.hz && A.mode === 'auto' && !A.hold && A.inv === r.before.inv && r.unaffordable === 0 && r.cleared.art === r.before.art && r.cleared.hz === 36;
+  const A = r.after, ok = r.after1.intro1 === 'intro1' && r.after1.intro2 === 'intro2' && A.done && A.profile && A.profile.kind === KIND && A.saved && A.saved.art === A.profile.art && A.art === A.profile.art && A.ss === A.profile.ss && A.hz === A.profile.hz && A.mode === 'auto' && !A.hold && A.inv === r.before.inv && r.unaffordable === 0 && r.cleared.art === r.before.art && r.cleared.hz === 36;
   console.log(ok ? 'OK' : 'FAIL');
   const errs = logs.filter((l) => /error/i.test(l)); if (errs.length) console.log('page errors:', errs.slice(0, 5).join('\n'));
   await b.close();
