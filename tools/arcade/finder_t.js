@@ -40,7 +40,7 @@ fs.mkdirSync(OUT, { recursive: true });
       step(100);
     }
     const unaffordable = offered.flat().filter((v) => cost(v.rows * 1.1) > (1000 / v.hz) * 0.85 + 0.01);
-    const after = { done: qt.done, error: qt.error || null, profile, saved: a.loadProfile(KIND), art: a.S.artRows, ss: a.S.alignSS, hz: a.AR.cfg.hz, mode: a.AR.cfg.mode, rt: a.S.rtRows, hold: !!Z.hold, inv: Z.pl.cfg.invulnerable, mag: Z.pl.mag, q: qt.qs.length };
+    const after = { done: qt.done, error: qt.error || null, profile, saved: a.loadProfile(KIND), art: a.S.artRows, ss: a.S.alignSS, hz: a.AR.cfg.hz, mode: a.AR.cfg.mode, rt: a.S.rtRows, hold: !!Z.hold || !!Z.walk, inv: Z.pl.cfg.invulnerable, mag: Z.pl.mag, q: qt.qs.length };
     localStorage.removeItem('pixtura.finder.v1'); zl.applyRender();
     const cleared = { art: a.S.artRows, ss: a.S.alignSS, hz: a.AR.cfg.hz };
     return { before, after1, after, cleared, unaffordable: unaffordable.length, offered: offered.length, text: qt.text(), lines: qt.lines(), stills };

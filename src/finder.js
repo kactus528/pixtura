@@ -1,21 +1,23 @@
 // Settings finder (runs inside VR in an Arcade stage, the Ravine: the heaviest stage, so what holds there holds in
 // the others). Two parts, about 3 minutes in all; the player is held still and cannot be hurt, and is moved only by
-// teleport jumps at a fixed heading (no motion, no turning by the program).
+// teleport jumps at a fixed heading (no motion, no turning by the program) during the speed test; during the choices
+// you walk and turn with the sticks as in play (the game stays paused, the gun does not fire).
 //
 // 1. Speed test (about 30 s): at three spots, three internal resolutions are held and the render work is measured with
 //    a one-pixel readback after every frame (the GPU waited for). Per spot a fit  work = a + b * rows^2  (cost follows
 //    the pixel count). From the worst spot: the most internal rows that keep the work under 85 % of the frame budget,
-//    for a 36 fps target and for a 72 fps target, with a margin for roll correction (its rolled bounding box).
+//    for a 30, a 36 and a 72 fps target, with a margin for roll correction (its rolled bounding box).
 // 2. "1 or 2?" (about 2 min, 8 to 14 choices): only settings this headset can hold are shown. Two versions of the
 //    same view; A or X shows 1, B or Y shows 2, the trigger picks the one on screen (after both were seen), a stick
 //    click says "same". The questions walk one setting at a time: pixel size (art rows), then pixel smoothness
-//    (internal rows per art row), then frame rate (36 or 72 fps target); two questions are asked again, sides
+//    (internal rows per art row), then frame rate (30, 36 or 72 fps target); two questions are asked again, sides
 //    swapped, to check the answers hold. Blind: the headset shows only "1" and "2".
 // The winner is saved for this headset and this map type (localStorage, keyed by the browser's user agent): forest maps
 // and terrain maps each keep their own, found in their own map (the Woods, the Ravine).
 
 const SETTLE = 900, SYNC = 1500;
 const ARTS = [180, 220, 270, 320, 360, 420];
+const HZS = [30, 36, 72]; // frame-rate targets: 30 (sharper, the display at 60 or 90 Hz for an even cadence), 36 (half of 72 Hz), 72
 const MULTS = [1, 2, 3];
 const HEADROOM = 0.85, ROLL_M = 1.1; // budget share; roll correction margin on rows (about 1.2x the pixels, a 5-6 degree roll)
 const MIN_VIEW = 1200, MAX_Q = 14;
@@ -65,7 +67,7 @@ export class SettingsFinder {
     const S = this.S, v = this.saved; if (!v) return; this.saved = null; this.savedHud = { meter: v.meter, hud: v.hud };
     S.sw = v.sw; S.rtRows = 0; this.setArt(v.art); this.ar.cfg.mode = v.mode; this.ar.cfg.hz = v.hz;
     this.adaptiveStep = false; this.noSync = false;
-    const Z = this.zl.state; Z.hold = false; if (Z.pl) { Z.pl.cfg.invulnerable = v.inv; Z.pl.hp = Z.pl.cfg.health; Z.pl.alive = true; }
+    const Z = this.zl.state; Z.hold = false; Z.walk = false; if (Z.pl) { Z.pl.cfg.invulnerable = v.inv; Z.pl.hp = Z.pl.cfg.health; Z.pl.alive = true; }
     if (Z.horde) Z.horde.clear(); if (this.zl.testReset) this.zl.testReset();
     if (Z.pl) { Z.pl.mag = v.mag; Z.pl.reserve = v.reserve; }
   }
@@ -96,8 +98,8 @@ export class SettingsFinder {
     return Math.floor(r);
   }
   buildCands() {
-    this.cap = { 36: this.rMax(36), 72: this.rMax(72) }; this.cands = [];
-    for (const hz of [36, 72]) for (const art of ARTS) {
+    this.cap = Object.fromEntries(HZS.map((h) => [h, this.rMax(h)])); this.cands = [];
+    for (const hz of HZS) for (const art of [...new Set([...ARTS, Math.floor(this.cap[hz] / 10) * 10])].filter((a) => a >= ARTS[0]).sort((x, y) => x - y)) { // plus the finest size each target can hold
       if (art > this.cap[hz]) continue;
       for (const m of MULTS) {
         const rows = Math.max(art, Math.min(art * m, this.cap[hz])), c = { hz, art, rows, mult: m };
@@ -122,7 +124,8 @@ export class SettingsFinder {
     if (!pair) { this.finish(now); return; }
     const [x, y, why, orig] = pair, flip = !orig && this.q % 2 === 1; // sides alternate (no fixed side for the better guess)
     this.cur = { n: this.q + 1, v: flip ? [y, x] : [x, y], why, orig, t0: now, shown: null, seen: [false, false], viewMs: [0, 0], iv: [[], []], lastT: now, switchT: now };
-    this.place(this.spots[this.q % this.spots.length]); this.show(0, now);
+    if (this.q === 0) this.place(this.spots[0]); // then you walk where you like (the sticks, as in play)
+    this.show(0, now);
   }
   nextPair() {
     const P = this.plan;
@@ -137,18 +140,19 @@ export class SettingsFinder {
       }
       if (P.stage === 'smooth') { // pixel smoothness at the chosen pixel size
         const L = this.smooth(P.hz, P.art); P.sm = P.sm || { k: 0 };
-        if (L.length < 2 || P.sm.k >= 2) { P.stage = P.fpsDone ? 'check' : 'fps'; P.sm = null; continue; }
+        if (L.length < 2 || P.sm.k >= 2) { P.stage = 'fps'; P.sm = null; continue; }
         if (P.sm.k === 0) { P.sm.k = 1; return [L[0], L[L.length - 1], 'pixel smoothness']; }
         const mid = L[L.length >> 1]; P.sm.k = 2;
         if (L.length < 3 || same(mid, P.choice)) continue;
         return [P.choice, mid, 'pixel smoothness'];
       }
-      if (P.stage === 'fps') { // the frame-rate target: the chosen look at the other target (the nearest look it can hold)
-        P.fpsDone = true; const oh = P.hz === 36 ? 72 : 36, A = this.arts(oh);
-        if (!A.length || !P.choice) { P.stage = 'check'; continue; }
-        const art = A.filter((a) => a <= P.art).pop() || A[0], alt = this.best(oh, art, P.choice.rows / P.choice.art);
-        if (!alt || same(alt, P.choice)) { P.stage = 'check'; continue; }
-        P.stage = 'check'; return [P.choice, alt, 'frame rate']; // a win for the other target walks pixel size and smoothness again there
+      if (P.stage === 'fps') { // the frame-rate targets not tried yet, one at a time, against the chosen look
+        P.fpsTried = P.fpsTried || [P.hz]; if (!P.fpsTried.includes(P.hz)) P.fpsTried.push(P.hz);
+        const oh = HZS.filter((h) => !P.fpsTried.includes(h)).sort((a, b) => (a < P.hz ? 0 : 1) - (b < P.hz ? 0 : 1) || Math.abs(a - P.hz) - Math.abs(b - P.hz))[0]; // slower (sharper) first
+        if (oh == null || !P.choice) { P.stage = 'check'; continue; }
+        P.fpsTried.push(oh); const alt = this.fpsAlt(oh, P.choice);
+        if (!alt) continue;
+        return [P.choice, alt, 'frame rate']; // a win for the other target walks pixel size and smoothness again there
       }
       if (P.stage === 'check') { // two earlier questions again, sides swapped
         P.checks = P.checks || this.qs.filter((q) => q.pick != null && q.pick !== 'same' && !q.check).slice(0, 1).concat(this.qs.filter((q) => q.why === 'frame rate' && q.pick !== 'same').slice(-1));
@@ -159,11 +163,18 @@ export class SettingsFinder {
     }
     return null;
   }
+  fpsAlt(hz, ch) { // the look at another frame-rate target that shows the difference: a slower target the same pixel size
+    // made smoother (or else the next size up, sharper), a faster one the nearest size it can hold
+    const A = this.arts(hz); if (!A.length) return null;
+    const far = (c) => c && !same(c, ch) && !(c.art === ch.art && Math.max(c.rows, ch.rows) < 1.25 * Math.min(c.rows, ch.rows));
+    if (hz < ch.hz) { for (const a of A.filter((x) => x >= ch.art)) { const c = this.best(hz, a); if (far(c)) return c; } return null; }
+    const art = A.filter((a) => a <= ch.art).pop() || A[0], c = this.best(hz, art, ch.rows / ch.art); return c && !same(c, ch) ? c : null;
+  }
   show(k, now) {
     const c = this.cur; if (!c) return;
     if (c.shown != null) c.viewMs[c.shown] += now - c.lastT;
     c.shown = k; c.seen[k] = true; c.lastT = now; c.switchT = now;
-    const v = c.v[k]; this.setArt(v.art); this.S.rtRows = v.rows; this.ar.cfg.hz = v.hz;
+    const v = c.v[k]; this.setArt(v.art); this.S.rtRows = v.rows; if (this.ar.cfg.hz !== v.hz) { this.ar.cfg.hz = v.hz; if (this.o.onHz) this.o.onHz(v.hz); } // the display rate follows (30: 60 or 90 Hz)
   }
   answer(pick, now) { // pick: 0, 1 or 'same'
     const c = this.cur, P = this.plan; if (!c) return false;
@@ -216,7 +227,7 @@ export class SettingsFinder {
     if (b === 'go') { // the intro cards: the trigger starts the next part (not in the first second: no accidental start)
       if (now - this.introT < 1000) return false;
       if (this.phase === 'intro1') { this.phase = 'speed'; this.nextSpeed(now); return true; }
-      if (this.phase === 'intro2') { this.phase = 'pref'; this.nextQuestion(now); return true; }
+      if (this.phase === 'intro2') { this.phase = 'pref'; this.zl.state.walk = true; this.nextQuestion(now); return true; } // the choices: walk and turn freely (the game stays paused, no firing, no harm)
       return false;
     }
     const c = this.cur; if (!c) return false;
@@ -239,14 +250,14 @@ export class SettingsFinder {
   }
   lines() {
     if (this.active && this.phase === 'intro1') return ['H SETTINGS FINDER', 'M Finds the best look this headset can run.', 'M Step 1 (30 s): stand still, look ahead,', 'M   while it measures the headset.', 'M Step 2 (2 min): pick the better of two looks,', 'M   about 10 times.', 'H Pull the trigger to start step 1'];
-    if (this.active && this.phase === 'intro2') return ['H STEP 2: WHICH LOOKS BETTER?', 'M You get two versions of this view.', 'M A or X button: show version 1', 'M B or Y button: show version 2', 'M Switch back and forth, look around.', 'M Trigger: keep the version you see now', 'M Grip or stick click: the two look the same', 'H Pull the trigger to start step 2'];
+    if (this.active && this.phase === 'intro2') return ['H STEP 2: WHICH LOOKS BETTER?', 'M You get two versions of this view.', 'M A or X button: show version 1', 'M B or Y button: show version 2', 'M Walk, turn and look around as you like.', 'M Trigger: keep the version you see now', 'M Grip or stick click: the two look the same', 'H Pull the trigger to start step 2'];
     if (this.active && this.phase === 'speed') return [`H SETTINGS FINDER 1/2 · speed ${this.i + 1}/${this.steps.length}`, `M ${this.steps[this.i].s} · ${this.steps[this.i].r} rows`, 'H stand still, look straight ahead', 'M about 30 seconds'];
     if (this.active) {
       const c = this.cur; if (!c) return ['H SETTINGS FINDER'];
       const left = Math.max(0, MIN_VIEW - c.viewMs[0] - c.viewMs[1] - (c.shown != null ? performance.now() - c.lastT : 0));
       const fl = this.flash && performance.now() - this.flash.t < 1600 ? [this.flash.text] : [];
       const next = !c.seen[1] ? 'H press B or Y to see version 2' : !c.seen[0] ? 'H press A or X to see version 1' : left > 0 ? 'M keep comparing…' : 'H trigger: keep the version you see now';
-      return [...fl, `H CHOICE ${c.n} · YOU SEE VERSION ${c.shown === 0 ? '1' : '2'}`, next, 'M A or X: version 1 · B or Y: version 2', 'M switch back and forth, look around', 'M grip or stick click: they look the same'];
+      return [...fl, `H CHOICE ${c.n} · YOU SEE VERSION ${c.shown === 0 ? '1' : '2'}`, next, 'M A or X: version 1 · B or Y: version 2', 'M walk and look around as you like', 'M grip or stick click: they look the same'];
     }
     if (this.error) return ['E FINDER STOPPED: ' + this.error, 'H results so far also on the page'];
     if (!this.winner) return ['H SETTINGS FINDER'];
@@ -260,7 +271,7 @@ export class SettingsFinder {
     L.push('1. Speed test (render work with the GPU waited for, median ms)');
     for (const s of this.spots) { const m = this.meas[s]; if (!m) continue; const f = this.fits[s];
       L.push(`${s.padEnd(8)} ` + m.map((p) => `${p.r} rows ${f1(p.w)}`).join(' · ') + (f ? `  fit ${f.a.toFixed(2)} + ${(f.b * 1e6).toFixed(2)}e-6*r^2` : '')); }
-    if (this.cap) L.push(`most internal rows that hold: ${this.cap[36]} at 36 fps · ${this.cap[72]} at 72 fps`, `${this.cands.length} affordable settings: ` + this.cands.map((c) => `${c.hz}/${c.art}/${c.rows}`).join(' '));
+    if (this.cap) L.push(`most internal rows that hold: ` + HZS.map((h) => `${this.cap[h]} at ${h} fps`).join(' · '), `${this.cands.length} affordable settings: ` + this.cands.map((c) => `${c.hz}/${c.art}/${c.rows}`).join(' '));
     L.push('', '2. Choices (shown = the version on screen; fps = measured while it was on screen)');
     for (const q of this.qs) L.push(`${String(q.n).padStart(2)}. ${q.why.padEnd(24)} 1 = ${desc(q.v[0])} [${f1(q.fps[0])} fps]`, `    ${''.padEnd(24)} 2 = ${desc(q.v[1])} [${f1(q.fps[1])} fps]`,
       `    picked ${q.pick === 'same' ? 'same' : q.pick + 1} after ${(q.ms / 1000).toFixed(1)} s (viewed ${q.viewMs[0]} / ${q.viewMs[1]} ms)${q.check ? ` · ${q.agree == null ? 'no verdict' : q.agree ? 'agrees' : 'DISAGREES'} with choice ${q.of}` : ''}`);

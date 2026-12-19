@@ -328,19 +328,23 @@ still and cannot be hurt; the only moves are teleport jumps at a fixed heading (
 1. **Speed test** (about 30 s). At three spots three internal resolutions (about 25 %, 55 % and
    100 % of the view's rows) are held; the render work is measured with a one-pixel readback after every frame (the GPU
    waited for). Per spot a fit `work = a + b·rows²` (the cost follows the pixel count). From the worst spot: the most
-   internal rows that keep the work under 85 % of the frame budget for a 36 fps target and for a 72 fps target, with a
+   internal rows that keep the work under 85 % of the frame budget for a 30, a 36 and a 72 fps target, with a
    1.1× rows margin for roll correction (its rolled bounding box at a 5–6° roll). Only settings under that line are ever
-   shown: art rows 180–420 × internal multiplier 1×/2×/3× (clamped to the limit) × frame-rate target.
+   shown: art rows 180–420 plus the finest size each target can hold × internal multiplier 1×/2×/3× (clamped to the limit) ×
+   frame-rate target (30, 36 or 72 fps). A 30 fps target asks the display for 60 or 90 Hz (an even cadence: every second
+   or third refresh), 36 for 72 Hz.
 2. **"1 or 2?"** (about 2 min, 7–14 choices). Two versions of the same view; **A or X** shows 1, **B or Y** shows 2, the
    **trigger** keeps the one on screen (after both were seen, at least 1.2 s in all), the **grip** or a **stick click**
    says they look the same (the lighter one is kept). Every answer is confirmed on the panel ("got it: …"), and a press
    that is not taken says why ("see both versions first", "look a moment longer"). Versions too close to tell apart
    (the same art rows and frame rate, internal rows within 25 %) are never asked about; when only one look holds, there is
    nothing to ask and the finder says so. The log lists every button the headset reported (hand and index), to check the
-   controller mapping on a new headset. While the finder holds the player, the left grip does not hide the panel. Blind: the headset shows only "1" and "2". The questions walk one setting at a time:
+   controller mapping on a new headset. While the finder holds the player, the left grip does not hide the panel. Blind: the headset shows only "1" and "2". During the choices you walk and turn with the sticks as in play (the
+   game stays paused, the gun does not fire, nothing can hurt you); only the speed test holds you still. The questions walk one setting at a time:
    - pixel size: a staircase from the art row count nearest 270, up or down while the neighbour wins;
    - pixel smoothness at that size: smoothest against roughest, then the winner against the middle;
-   - frame rate: the chosen look at the other target (the nearest look it can hold); if the other target wins, pixel size
+   - frame rate: the chosen look against each other target in turn, the slower (sharper) one first: at 30 fps the same
+     pixel size made smoother, or the next size up; at 72 the nearest size it can hold. If another target wins, pixel size
      and smoothness are walked again there;
    - two questions asked again with the sides swapped (the first pixel-size choice and the frame-rate choice):
      "answers held 2/2" when both agree.

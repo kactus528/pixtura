@@ -424,8 +424,12 @@ function applyFinderProfile(p) {
   applyXrRate();
 }
 // ask the headset for the target refresh rate where the browser allows it (Quest: 72 / 80 / 90 / 120)
-function applyXrRate() {
-  try { if (xrSession && xrSession.supportedFrameRates && xrSession.updateTargetFrameRate && [...xrSession.supportedFrameRates].includes(AR.cfg.hz)) xrSession.updateTargetFrameRate(AR.cfg.hz).catch(() => {}); } catch (e) { /* not supported */ }
+function applyXrRate() { // a target under the display rate asks for a rate it divides evenly: 36 -> 72 Hz, 30 -> 60 or 90 Hz
+  try {
+    if (!(xrSession && xrSession.supportedFrameRates && xrSession.updateTargetFrameRate)) return;
+    const sup = [...xrSession.supportedFrameRates], h = AR.cfg.hz, want = [1, 2, 3, 4].map((k) => h * k).filter((r) => r >= 60);
+    const r = want.find((x) => sup.includes(x)); if (r) xrSession.updateTargetFrameRate(r).catch(() => {});
+  } catch (e) { /* not supported */ }
 }
 // ---------------- main loop (desktop)
 let xrSession = null, bench = null;
@@ -791,7 +795,7 @@ if ($('qtBtn')) {
       const here = scene.bf && (stage === 'ravine' ? scene.bf.stage === 'ravine' : scene.bf.layout === stage) && zl && zl.active && zl.state.pl;
       if (!here) { fb.textContent = `Loading the ${title}…`; loadScene(stage, () => { fb.textContent = 'Ready: press to start the finder in VR'; fb.style.outline = '2px solid #f2c94c'; }); return; } // WebXR needs a fresh press to enter VR
       fb.style.outline = ''; fb.textContent = label;
-      qt = new SettingsFinder(S, zl, PRESETS, AR, () => autoBounds(), { ...o, kind, setArt: setArtRows,
+      qt = new SettingsFinder(S, zl, PRESETS, AR, () => autoBounds(), { ...o, kind, setArt: setArtRows, onHz: () => applyXrRate(),
         onDone: (p) => { saveProfile(p, kind); showSaved(); if (kindOf() === kind) { applyFinderProfile(p); finderOn = true; } if (zl && zl.active) zl.applyRender(); } });
       qtStart = now0(); enterVR();
     });

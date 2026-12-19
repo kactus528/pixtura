@@ -308,7 +308,7 @@ export function initZombieLab(app) {
     const moveSrc = c.hand === 'right' ? offSrc : gunSrc, turnSrc = c.hand === 'right' ? gunSrc : offSrc; // move with the left stick, turn with the right, whichever hand holds the gun
     const L = session.inputSources && [...session.inputSources].find((s) => s.handedness === 'left'), Rr = [...session.inputSources].find((s) => s.handedness === 'right');
     mx = ax(L || moveSrc, 2); my = -ax(L || moveSrc, 3); tx = ax(Rr || turnSrc, 2);
-    if (ZL.hold) { mx = 0; my = 0; tx = 0; } /* a Quest stage test holds the player still (teleports only) */
+    if (ZL.hold && !ZL.walk) { mx = 0; my = 0; tx = 0; } /* a Quest stage test holds the player still (teleports only); the settings finder's choices let you walk (ZL.walk) */
     P.sprint = btn(L, 3);
     let yawRef = Math.atan2(-hf[0], -hf[2]); ZL.viewYaw = yawRef;
     if (c.moveRel === 'controller' && L) { const lp = xf.getPose(L.targetRaySpace, xrRef); if (lp) { const M = m4.mul(pm, new Float32Array(lp.transform.matrix)); yawRef = Math.atan2(M[8], M[10]); } }
