@@ -18,6 +18,7 @@ On a Quest 2, open it over HTTPS in the Quest browser and press **Enter VR**. Pr
 |---|---|
 | `index.html` | The app: viewport, mode bar, control panel, Quest test buttons |
 | `src/` | Renderer, shaders, scenes (castle, Spire, Tree Lab, Battlefield, Forest Walk), botany, ecology, understory, conifers, visibility bake, adaptive density, Quest checks |
+| `src/sumie.js`, `SUMIE.md` | Sumi-e (ink wash) grammar: an optional second artistic mode for the Forest Walk (`?style=sumie`); results in `SUMIE_RESULTS.md` |
 | `src/sound/` | Atmospheric sound grammar: synthesis, acoustic bake, creature ecosystem, Web Audio engine (off by default) |
 | `src/zombie/` | Zombie Lab: shared environment (perception, navigation, collision, sound events), zombies, grounded player, panel |
 | `report/` | One HTML report per experiment, with images and audio clips |

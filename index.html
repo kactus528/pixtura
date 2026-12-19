@@ -184,6 +184,9 @@ li{margin:3px 0}
       <button data-scene="spire" aria-pressed="false">Spire</button>
       <button data-scene="castle" aria-pressed="false">Castle</button>
     </div>
+    <h3>Artistic grammar</h3>
+    <label class="row"><span>Grammar</span><select id="styleSel"><option value="pixel">Pixel art</option><option value="sumie">Sumi-e ink wash (experiment, Forest Walk)</option></select></label>
+    <p class="note" id="styleNote">Sumi-e reuses the forest's geometry and baked surfaces and paints them as ink on paper: no pixel alignment, smooth upscaling. Same internal rows as pixel art, so the two compare directly. Also <code>?style=sumie</code>.</p>
     <h3>Pixel art</h3>
     <div class="ctl"><label for="px">Internal rendering rows</label><output id="pxV"></output><input id="px" type="range" min="90" max="720" step="10"></div>
     <label class="row"><span>Resolution approach</span><select id="resMode">

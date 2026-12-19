@@ -2860,6 +2860,7 @@ void main(){
 }`;
 export const PRESENT_FS = HEAD + `
 uniform sampler2D uSrc; uniform vec4 uSrcRect; uniform vec4 uDstRect; uniform float uPosterize; uniform vec4 uBadge; uniform vec4 uMeter; uniform sampler2D uHud; uniform float uHudOn; uniform vec2 uHudAt; out vec4 frag;
+uniform int uSmooth; // 1: bilinear (sumi-e mode); 0: nearest (pixel art)
 uniform int uRollOn; uniform vec2 uRoll; uniform vec4 uRollSrc; uniform vec4 uRollDst; // roll correction: (cos, sin); P0 P5 P8 P9 of the level and display projections
 void main(){
   vec2 uv = (gl_FragCoord.xy - uDstRect.xy) / uDstRect.zw, su = uv;
@@ -2870,6 +2871,10 @@ void main(){
   }
   ivec2 t = ivec2(uSrcRect.xy + floor(clamp(su, 0.0, 0.9999) * uSrcRect.zw));
   vec3 c = texelFetch(uSrc, t, 0).rgb;
+  if (uSmooth == 1) { // bilinear (the renderer switches the target to linear filtering), kept inside this eye's rectangle
+    vec2 q = clamp(uSrcRect.xy + clamp(su, 0.0, 1.0) * uSrcRect.zw, uSrcRect.xy + 0.5, uSrcRect.xy + uSrcRect.zw - 0.5);
+    c = texture(uSrc, q / vec2(textureSize(uSrc, 0))).rgb;
+  }
   if (uPosterize > 1.5) c = floor(c * uPosterize + 0.5) / uPosterize;
   if (uBadge.x > 0.5) { // brief mode indicator after switching pixel alignment (also visible in VR): 5 squares + art-rows bar
     float sz = max(5.0, floor(uDstRect.w * 0.03)); vec2 o = uDstRect.xy + vec2(uDstRect.z * 0.5 - 2.5 * sz * 1.6, uDstRect.w * 0.33);

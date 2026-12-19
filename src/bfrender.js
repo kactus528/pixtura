@@ -10,9 +10,10 @@ import { UG } from './understory.js';
 import { WIND_DIR } from './ecology.js';
 import { installVis, visSig } from './visbake.js';
 import { buildVector, VEC } from './vecimp.js';
+import { BF_INK_FS } from './sumie.js';
 
 // programs that draw scene geometry get a battlefield twin linked with the instancing vertex shader
-const BF_FS = { depth: SH.DEPTH_FS, gpass: SH.GPASS_FS, forward: SH.FORWARD_FS, conv: SH.CONV_FS, direct: SH.BF_DIRECT_FS, sbake: SH.SBAKE_FS };
+const BF_FS = { depth: SH.DEPTH_FS, gpass: SH.GPASS_FS, forward: SH.FORWARD_FS, conv: SH.CONV_FS, direct: SH.BF_DIRECT_FS, sbake: SH.SBAKE_FS, ink: BF_INK_FS };
 const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const GROUND_N = 1536; // static ground chain: 16 texels/m over the 96 m map at mip 0 (art level 0), 4 mips (levels 0..3)
 const NOCLIP = [1 << 29, 1 << 29, 1 << 29, 1 << 29];
@@ -453,7 +454,7 @@ export function installBattlefield(Renderer, Prog, PROGS) {
       }
     }
     if (timed) this.seg('understory');
-    if (this.ugDraws && this.ugDraws.length && !this.bfOnly && !this.bfAll && (base === this.prog.direct || prog.cellPass) && prog.u.uUgK) this.ugDraw(this.bfS || {}, prog);
+    if (this.ugDraws && this.ugDraws.length && !this.bfOnly && !this.bfAll && (base === this.prog.direct || base === this.prog.ink || prog.cellPass) && prog.u.uUgK) this.ugDraw(this.bfS || {}, prog);
     if (timed) this.seg('leaves');
     if (opt.leaves !== false) {
       gl.bindVertexArray(R.leafVao); gl.bindBuffer(gl.ARRAY_BUFFER, R.instBuf);

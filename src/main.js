@@ -35,6 +35,7 @@ const S = {
   dither: 1, hour: 15.5, overcast: 0, hazeBase: 0.4, snow: 0, wind: 0.6, atmos: 1, fixedL: -99, debug: 0, strokes: true, posterize: true,
   time: 0, fireBoost: 0.4, stages: 127, harmony: 0.5,
   resMode: 'A', artRows: 270, geomRows: 0, strokeScale: 1, hybridExact: false,
+  style: new URLSearchParams(location.search).get('style') === 'sumie' ? 'sumie' : 'pixel', inkSmooth: true, // artistic grammar (sumie.js)
   align: 0, alignSS: 3, deroll: false, gravWorld: true, cellAnchor: 0.5, alignSil: false, badgeUntil: 0,
   cache: false, cacheDim: 1024, cacheScene: 0, meter: false, fps: 0,
   speed: 5, locomotion: true, snapTurn: true, snapAngle: 30, fly: true,
@@ -130,6 +131,8 @@ for (const [bit, id] of [[1, 'stStruct'], [2, 'stHier'], [4, 'stComp'], [8, 'stS
   el.addEventListener('change', () => { S.stages = el.checked ? S.stages | bit : S.stages & ~bit; if (bit === 4) refreshMaterials(); });
 }
 $('dbg').addEventListener('change', (e) => { S.debug = parseInt(e.target.value, 10); });
+$('styleSel').value = S.style;
+$('styleSel').addEventListener('change', (e) => { S.style = e.target.value; if (S.style === 'sumie') { setMode(4); setArch('direct'); } });
 const ALIGN_N = 5;
 function setAlign(a) { S.align = ((a % ALIGN_N) + ALIGN_N) % ALIGN_N; $('alignSel').value = String(S.align); S.badgeUntil = performance.now() + 1600; }
 $('alignSel').value = String(S.align);

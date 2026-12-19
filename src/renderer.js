@@ -7,6 +7,7 @@ import { packBrushes, DEFAULT_BRUSHES } from './brushes.js';
 import { packMaterials, PAL_ROWS, PARAMS, OVERLAY_ROWS } from './materials.js';
 import { buildTiles } from './tiles.js';
 import { installBattlefield } from './bfrender.js';
+import { INK_SKY_FS, inkUniforms, inkNoiseTexture } from './sumie.js';
 const PROGS = new WeakMap(); // GL program -> Prog (the battlefield draw binds per-draw uniforms on whatever program is current)
 
 class Prog {
@@ -104,6 +105,7 @@ export class Renderer {
     lazy('bskyFarMV', () => P(SH.BSKY_FS_MV, 'baked sky after the scene, multiview', SH.FULL_FAR_VS_MV));
     lazy('swSky', () => P(SH.SW_SKY_FS, 'space warp sky', SH.SW_SKY_VS));
     lazy('cellRes', () => P(SH.CELL_RESOLVE_FS, 'per-cell resolve', SH.FULL_VS));
+    lazy('inkSky', () => P(INK_SKY_FS, 'sumi-e sky', SH.FULL_FAR_VS)); // sumi-e mode (sumie.js): paper sky after the forest
     this.progBase = this.prog;
     // per-frame counters (HUD): draw calls and submitted triangles
     this.dc = 0; this.tris = 0;
@@ -561,7 +563,10 @@ export class Renderer {
   }
   render(views, fb, S) {
     const gl = this.gl;
-    const dr = S.deroll && S.mode !== 1 && views.length && views[0].proj ? this.derollViews(views) : null;
+    // sumi-e (optional artistic mode, Forest Walk direct path only): no pixel alignment, roll correction or nearest present
+    const ink = S.style === 'sumie' && !!this.scene.bf && S.arch === 'direct' && S.mode === 4 && (!S.debug || S.debug === 12); // 12: distance (stereo test)
+    this.inkOn = ink; if (ink && !this.inkNoise) this.inkNoise = inkNoiseTexture(gl);
+    const dr = !ink && S.deroll && S.mode !== 1 && views.length && views[0].proj ? this.derollViews(views) : null;
     if (dr) views = dr.views;
     const rk = dr ? dr.k : 1; this.rollCs = dr ? dr.cs : null; this.rollInfo = dr ? { deg: Math.atan2(dr.cs[1], dr.cs[0]) * 180 / Math.PI, k: rk } : null;
     this.beginTimer(S);
@@ -595,7 +600,7 @@ export class Renderer {
     // shaded per framebuffer pixel. C: art density fixed AND shading on the art-cell grid (two-pass resolve).
     // pixel alignment experiment (deferred modes 3/4): any mode but 'head' shades per framebuffer pixel at
     // supersampled rows (alignSS x art rows) and takes each pixel's colour from its aligned cell's sample
-    const align = S.mode >= 3 && S.arch !== 'forward' ? (S.align | 0) : 0;
+    const align = S.mode >= 3 && S.arch !== 'forward' && !ink ? (S.align | 0) : 0;
     const userArt = Math.max(16, Math.round((S.artRows || 270) * rk)); // rolled: the level image is taller, same angular art pixel
     let lh = align > 0 ? Math.max(16, Math.min(Math.round(views[0].vp[3]), 1440, Math.max(Math.round(S.pixelHeight * rk), Math.round((S.alignSS || 3) * userArt))))
       : Math.max(16, Math.round(S.pixelHeight * rk));
@@ -669,8 +674,8 @@ export class Renderer {
       const alignU = (p) => p.set('uAlign', al).set('uAlignSil', S.alignSil ? 1 : 0).set('uGravWorld', S.gravWorld === false ? 0 : 1)
         .set('uHead', cellO).set('uHeadR', head.R).set('uHeadU', head.U).set('uHeadF', head.F).set('uDebug', S.debug | 0).set('uProbe', S.bakedProbe | 0);
       const bo = S.bfOpt || {};
-      const cell = bf && bo.cellShade === true && bo.reference !== true && al === 1 && !S.alignSil && !S.debug && !S.bakedProbe;
-      const mvd = !cell && bf && bo.mvDirect === true && bo.reference !== true && !S.debug && skyOn && skyLast && eyes.length === 2;
+      const cell = !ink && bf && bo.cellShade === true && bo.reference !== true && al === 1 && !S.alignSil && !S.debug && !S.bakedProbe;
+      const mvd = !ink && !cell && bf && bo.mvDirect === true && bo.reference !== true && !S.debug && skyOn && skyLast && eyes.length === 2;
       if (cell) { this.cellPass(S, T, eyes, x, lh, alignU, BT, skyOn, bo); mark('direct'); }
       else if (mvd && this.directMVPass(S, T, eyes, lh, alignU, BT, bo)) mark('direct');
       else for (const e of eyes) {
@@ -685,7 +690,8 @@ export class Renderer {
           gl.bindVertexArray(this.emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
         } else if (!skyOn) { gl.enable(gl.SCISSOR_TEST); gl.scissor(e.x, 0, e.w, lh); gl.clearColor(0.16, 0.15, 0.2, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); }
         gl.enable(gl.DEPTH_TEST);
-        const dp = this.prog.direct.use();
+        const dp = (ink ? this.prog.ink : this.prog.direct).use();
+        if (ink) inkUniforms(dp, S, this.inkNoise);
         if (bf && bo.spec === true && bo.reference !== true && !dp.rec) dp.startLog(); // fix 4: log uniforms for the per-pass variants
         if (bf) dp.tex('uAtlas', BT.atlas.t).tex('uGroundS', BT.ground.t).tex('uClip', BT.clip).tex('uImp', BT.imp.t).tex('uClu', BT.clu.t).set('uClipO', this.bfClipUniform()).set('uImpBake', 0);
         else dp.tex('uAtlas', ST.atlas).tex('uGround', ST.ground);
@@ -698,8 +704,9 @@ export class Renderer {
         if (count) { gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
         if (skyOn && skyLast && !count && S.debug !== 9 && S.debug !== 11 && S.debug !== 12) {
           this.seg('sky'); gl.depthFunc(gl.LEQUAL); gl.depthMask(false);
-          const kp = this.prog.bskyFar.use(); kp.tex('uSkyEq', this.skyEq);
-          alignU(this.common(kp, S, e.v).set('uInvVP', e.v.inv));
+          if (ink) inkUniforms(this.prog.inkSky.use(), S, this.inkNoise).set('uInvVP', e.v.inv).set('uCam', e.v.cam).set('uSunDir', this.tod ? this.tod.sunDir : [0.3, 0.5, 0.8]);
+          else { const kp = this.prog.bskyFar.use(); kp.tex('uSkyEq', this.skyEq);
+            alignU(this.common(kp, S, e.v).set('uInvVP', e.v.inv)); }
           gl.bindVertexArray(this.emptyVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
           gl.depthMask(true); gl.depthFunc(gl.LESS);
         }
@@ -856,6 +863,8 @@ export class Renderer {
     this.seg('present');
     gl.disable(gl.DEPTH_TEST);
     if (!Array.isArray(fb)) gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    const smooth = ink && S.inkSmooth !== false;
+    if (smooth !== !!T.linear) { gl.bindTexture(gl.TEXTURE_2D, T.color); const f = smooth ? gl.LINEAR : gl.NEAREST; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); T.linear = smooth; } // sumi-e: one filtered read
     const pp = this.prog.present.use().tex('uSrc', T.color);
     // overlay anchor: a point 1.5 m straight ahead of the head and slightly up, projected into each eye (fixed in view, correct stereo depth)
     const hc = [0, 1, 2].map((k) => eyes.reduce((t, e) => t + e.v.cam[k], 0) / eyes.length);
@@ -868,7 +877,7 @@ export class Renderer {
       if (Array.isArray(fb)) gl.bindFramebuffer(gl.FRAMEBUFFER, fb[i]);
       const ov = dr ? dr.orig[i] : e.v; // the display eye (rolled) when the image was rendered level
       gl.viewport(...ov.vp);
-      pp.set('uRollOn', dr ? 1 : 0); if (dr) pp.set('uRoll', dr.cs).set('uRollSrc', e.v.rollSrc).set('uRollDst', e.v.rollDst);
+      pp.set('uRollOn', dr ? 1 : 0).set('uSmooth', smooth ? 1 : 0); if (dr) pp.set('uRoll', dr.cs).set('uRollSrc', e.v.rollSrc).set('uRollDst', e.v.rollDst);
       pp.set('uSrcRect', [e.x, 0, e.w, lh]).set('uDstRect', ov.vp).set('uPosterize', S.mode === 2 && S.posterize ? S.palSize * 1.5 : 0)
         .set('uBadge', [performance.now() < (S.badgeUntil || 0) ? 1 : 0, S.align | 0, (S.artRows || 270) / 540, S.alignSil ? 1 : 0])
         .set('uMeter', [S.meter || this.hudForce ? 1 : 0, S.fps || 0, cached ? 1 : 0, direct ? 2 : baked ? 1 : 0]).set('uHudOn', ((S.meter && S.hud) || this.hudForce) && this.hudTex ? 1 : 0).set('uHudAt', hudAt(ov));
