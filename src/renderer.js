@@ -863,7 +863,7 @@ export class Renderer {
     this.seg('present');
     gl.disable(gl.DEPTH_TEST);
     if (!Array.isArray(fb)) gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    const smooth = ink && S.inkSmooth !== false;
+    const up = ink ? ({ nearest: 0, sharp: 1, soft: 2 })[S.inkUpscale || 'sharp'] ?? 1 : 0, smooth = up > 0; // sumi-e upscale
     if (smooth !== !!T.linear) { gl.bindTexture(gl.TEXTURE_2D, T.color); const f = smooth ? gl.LINEAR : gl.NEAREST; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); T.linear = smooth; } // sumi-e: one filtered read
     const pp = this.prog.present.use().tex('uSrc', T.color);
     // overlay anchor: a point 1.5 m straight ahead of the head and slightly up, projected into each eye (fixed in view, correct stereo depth)
@@ -877,7 +877,7 @@ export class Renderer {
       if (Array.isArray(fb)) gl.bindFramebuffer(gl.FRAMEBUFFER, fb[i]);
       const ov = dr ? dr.orig[i] : e.v; // the display eye (rolled) when the image was rendered level
       gl.viewport(...ov.vp);
-      pp.set('uRollOn', dr ? 1 : 0).set('uSmooth', smooth ? 1 : 0); if (dr) pp.set('uRoll', dr.cs).set('uRollSrc', e.v.rollSrc).set('uRollDst', e.v.rollDst);
+      pp.set('uRollOn', dr ? 1 : 0).set('uSmooth', up); if (dr) pp.set('uRoll', dr.cs).set('uRollSrc', e.v.rollSrc).set('uRollDst', e.v.rollDst);
       pp.set('uSrcRect', [e.x, 0, e.w, lh]).set('uDstRect', ov.vp).set('uPosterize', S.mode === 2 && S.posterize ? S.palSize * 1.5 : 0)
         .set('uBadge', [performance.now() < (S.badgeUntil || 0) ? 1 : 0, S.align | 0, (S.artRows || 270) / 540, S.alignSil ? 1 : 0])
         .set('uMeter', [S.meter || this.hudForce ? 1 : 0, S.fps || 0, cached ? 1 : 0, direct ? 2 : baked ? 1 : 0]).set('uHudOn', ((S.meter && S.hud) || this.hudForce) && this.hudTex ? 1 : 0).set('uHudAt', hudAt(ov));

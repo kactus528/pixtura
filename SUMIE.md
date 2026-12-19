@@ -54,7 +54,7 @@ geometry, culling, tiers, clusters, impostors, understory   (shared, unchanged)
 baked surface atlas, ground layers                           (shared, unchanged)
 fragment program:   pixel art: palette + gravity cells + leaf brush        sumi-e: ink grammar (sumie.js)
 sky:                baked sky                                              paper, mountains, sun
-present:            nearest neighbour                                      bilinear
+present:            nearest neighbour                                      sharp upscale (or bilinear)
 alignment / roll:   gravity cells, optional roll correction                none (no pixel grid)
 ```
 
@@ -71,7 +71,7 @@ surface information to marks, plus a sky and a present filter.
 | `mist` | distance at which ink dissolves (larger = clearer far trees) | 1 |
 | `lod` | distance at which mark detail drops out | 1 |
 | `grain` | paper texture strength | 1 |
-| `S.inkSmooth` | bilinear present (false = nearest) | true |
+| `S.inkUpscale` | `sharp` (flat pixels, one blended display pixel at each border), `soft` (bilinear), `nearest` | `sharp` |
 
 ## Testing
 
