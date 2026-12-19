@@ -307,7 +307,11 @@ replay now waits 5 s (the card counts down), and a replay is logged.
 ## Settings finder (`src/finder.js`)
 
 **Find my settings (3 min)** on the page (VR only) loads the Ravine — the heaviest stage, so what holds there holds in
-the others — and in the headset finds the settings this headset can hold *and* the player likes best. The player is held
+the others — and in the headset finds the settings this headset can hold *and* the player likes best. The first press loads the
+Ravine; the button then reads **Ready: press to start the finder in VR** (entering VR needs a fresh press). A line of
+instructions stands under the buttons on the page. In the headset a card explains each part before it starts, and the
+trigger starts it: the speed test card first, then the card with the buttons for the "1 or 2?" part. During the choices
+the panel says which version you see and what to press next. The player is held
 still and cannot be hurt; the only moves are teleport jumps at a fixed heading (no motion, no turning by the program).
 
 1. **Speed test** (about 30 s). At three spots (start, slot, basin) three internal resolutions (about 25 %, 55 % and

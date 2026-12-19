@@ -53,7 +53,7 @@ export class SettingsFinder {
     this.levels = (this.o.levels || [0.25, 0.55, 1].map((f) => Math.round(Math.max(180, mx * f)))).filter((r, i, a) => a.indexOf(r) === i);
     this.steps = []; for (const s of this.spots) for (const r of this.levels) this.steps.push({ s, r });
     this.deroll = this.o.deroll != null ? !!this.o.deroll : !!S.deroll;
-    this.tAll = now; this.phase = 'speed'; this.i = -1; this.active = true; this.nextSpeed(now);
+    this.tAll = now; this.i = -1; this.active = true; this.noSync = true; this.place(this.spots[0]); this.phase = 'intro1'; this.introT = now; // a card first: what happens, then the trigger starts it
   }
   restore() {
     const S = this.S, v = this.saved; if (!v) return; this.saved = null; this.savedHud = { meter: v.meter, hud: v.hud };
@@ -66,7 +66,7 @@ export class SettingsFinder {
   // ---- part 1: speed test
   nextSpeed(now) {
     this.i++; this.t0 = now; this.work = [];
-    if (this.i >= this.steps.length) { this.fit(); this.buildCands(); this.phase = 'pref'; this.noSync = true; this.q = 0; this.plan = { stage: 'art', hz: 36 }; this.nextQuestion(now); return; }
+    if (this.i >= this.steps.length) { this.fit(); this.buildCands(); this.phase = 'intro2'; this.introT = now; this.noSync = true; this.q = 0; this.plan = { stage: 'art', hz: 36 }; return; } // the card for part 2: the buttons
     const st = this.steps[this.i], prev = this.steps[this.i - 1];
     if (!prev || prev.s !== st.s) this.place(st.s);
     this.setArt(Math.min(ARTS[0], st.r)); this.S.rtRows = st.r; this.noSync = false;
@@ -188,17 +188,25 @@ export class SettingsFinder {
   }
   // ---- input: either hand; A/X show 1, B/Y show 2, trigger picks the one on screen, a stick click says "same"
   input(sources, now, pulse) {
-    if (!this.active || this.phase !== 'pref') return;
+    if (!this.active) return;
     for (const src of sources) {
       const gp = src.gamepad; if (!gp) continue;
       const key = src.handedness, prev = this.btn[key] || [], on = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), edge = (i) => on(i) && !prev[i];
-      if (edge(4)) this.press('1', now); else if (edge(5)) this.press('2', now);
+      if (this.phase === 'intro1' || this.phase === 'intro2') { if (edge(0) && this.press('go', now) && pulse) pulse(gp, 1); }
+      else if (this.phase !== 'pref') { /* the speed test: nothing to press */ }
+      else if (edge(4)) { if (this.press('1', now) && pulse) pulse(gp, 1); } else if (edge(5)) { if (this.press('2', now) && pulse) pulse(gp, 2); }
       else if (edge(0)) { if (this.press('pick', now) && pulse) pulse(gp, 2); }
       else if (edge(3)) { if (this.press('same', now) && pulse) pulse(gp, 1); }
       this.btn[key] = gp.buttons.map((b) => b.pressed);
     }
   }
   press(b, now) { // also the desktop test's way in
+    if (b === 'go') { // the intro cards: the trigger starts the next part (not in the first second: no accidental start)
+      if (now - this.introT < 1000) return false;
+      if (this.phase === 'intro1') { this.phase = 'speed'; this.nextSpeed(now); return true; }
+      if (this.phase === 'intro2') { this.phase = 'pref'; this.nextQuestion(now); return true; }
+      return false;
+    }
     const c = this.cur; if (!c) return false;
     if (b === '1' || b === '2') { const k = b === '1' ? 0 : 1; if (c.shown !== k) this.show(k, now); return true; }
     if (b === 'pick') return this.answer(c.shown, now);
@@ -218,12 +226,14 @@ export class SettingsFinder {
     const c = this.cur; if (c && c.shown != null && now - c.switchT > 300 && iv > 0 && iv < 200) c.iv[c.shown].push(iv);
   }
   lines() {
-    if (this.active && this.phase === 'speed') return [`H SETTINGS FINDER 1/2 · speed ${this.i + 1}/${this.steps.length}`, `M ${this.steps[this.i].s} · ${this.steps[this.i].r} rows`, 'H stand still, look straight ahead', 'H then: which looks better, 1 or 2?'];
+    if (this.active && this.phase === 'intro1') return ['H SETTINGS FINDER', 'M Finds the best look this headset can run.', 'M Step 1 (30 s): stand still, look ahead,', 'M   while it measures the headset.', 'M Step 2 (2 min): pick the better of two looks,', 'M   about 10 times.', 'H Pull the trigger to start step 1'];
+    if (this.active && this.phase === 'intro2') return ['H STEP 2: WHICH LOOKS BETTER?', 'M You get two versions of this view.', 'M A or X button: show version 1', 'M B or Y button: show version 2', 'M Switch back and forth, look around.', 'M Trigger: keep the version you see now', 'M Stick click: the two look the same', 'H Pull the trigger to start step 2'];
+    if (this.active && this.phase === 'speed') return [`H SETTINGS FINDER 1/2 · speed ${this.i + 1}/${this.steps.length}`, `M ${this.steps[this.i].s} · ${this.steps[this.i].r} rows`, 'H stand still, look straight ahead', 'M about 30 seconds'];
     if (this.active) {
       const c = this.cur; if (!c) return ['H SETTINGS FINDER'];
       const left = Math.max(0, MIN_VIEW - c.viewMs[0] - c.viewMs[1] - (c.shown != null ? performance.now() - c.lastT : 0));
-      return [`H SETTINGS FINDER 2/2 · choice ${c.n}`, `H now showing  ${c.shown === 0 ? '1' : '2'}`, 'M A or X: 1 · B or Y: 2 · look around',
-        c.seen[0] && c.seen[1] ? (left > 0 ? 'M keep looking…' : 'H trigger: keep the one on screen') : 'M see both, then pull the trigger', 'M stick click: they look the same'];
+      const next = !c.seen[1] ? 'H press B or Y to see version 2' : !c.seen[0] ? 'H press A or X to see version 1' : left > 0 ? 'M keep comparing…' : 'H trigger: keep the version you see now';
+      return [`H CHOICE ${c.n} · YOU SEE VERSION ${c.shown === 0 ? '1' : '2'}`, next, 'M A or X: version 1 · B or Y: version 2', 'M switch back and forth, look around', 'M stick click: the two look the same'];
     }
     if (this.error) return ['E FINDER STOPPED: ' + this.error, 'H results so far also on the page'];
     if (!this.winner) return ['H SETTINGS FINDER'];

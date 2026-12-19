@@ -785,7 +785,8 @@ if ($('qtBtn')) {
     if (fc) fc.addEventListener('click', () => { saveProfile(null); showSaved(); applyFinderProfile(null); finderForgot = true; if (zl && zl.active) zl.applyRender(); }); // back to the page's own settings
     fb.addEventListener('click', () => {
       if (xrSession) return;
-      if (!(scene.bf && scene.bf.stage === 'ravine' && zl && zl.active && zl.state.pl)) { loadScene('ravine', () => { fb.textContent = 'Ravine loaded: press again'; }); return; }
+      if (!(scene.bf && scene.bf.stage === 'ravine' && zl && zl.active && zl.state.pl)) { fb.textContent = 'Loading the Ravine…'; loadScene('ravine', () => { fb.textContent = 'Ready: press to start the finder in VR'; fb.style.outline = '2px solid #f2c94c'; }); return; } // WebXR needs a fresh press to enter VR
+      fb.style.outline = '';
       fb.textContent = 'Find my settings (3 min)';
       qt = new SettingsFinder(S, zl, PRESETS, AR, () => autoBounds(), { name: 'Ravine (Arcade Stage 3)', setArt: setArtRows,
         onDone: (p) => { saveProfile(p); showSaved(); applyFinderProfile(p); if (zl && zl.active) zl.applyRender(); } });
